@@ -126,7 +126,7 @@ directory, so several people can check their own rows at once.
 ## Parity harness coverage
 
 A mapped method says where the port is, not that it behaves like vanilla; the parity harnesses check that
-(`tools/test_*_parity.py`: a vanilla oracle in `mods/horizon/src/test/java/dev/horizonlab/parity/` and a Rust
+(`tools/test_*_parity.py`: a vanilla oracle in `tools/java/src/test/java/dev/horizonlab/parity/` and a Rust
 fixture or probe under `crates/*/examples/` run on the same inputs). The ledger links them: a harness covers a
 ported method when its fixture reaches the port and the vanilla side is in reach (the oracle calls into the
 method, or the harness or oracle names its class). `where` lists a method's harnesses, and

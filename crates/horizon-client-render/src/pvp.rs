@@ -752,7 +752,7 @@ impl ChatOptions {
 }
 
 /// Combat feel (`docs/pvp.md`): how fights look. Legacy draws them as 1.8.9 did; what the
-/// game sends to a server never changes, so a vanilla server and its anticheat see 26.3.
+/// game sends to a server still matches vanilla 26.3.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Combat {
     /// Legacy (1.8.9) instead of Modern.

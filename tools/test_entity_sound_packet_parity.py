@@ -51,7 +51,7 @@ def main():
              'crates/horizon-protocol/src/packets/play.rs', 'crates/horizon-protocol/src/packets/mod.rs',
              'crates/horizon-client/examples/probe/main.rs',
              'crates/horizon-client/examples/probe/entity_sound_packet_fixture.rs',
-             'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaEntitySoundPacketOracle.java']
+             'tools/java/src/test/java/dev/horizonlab/parity/VanillaEntitySoundPacketOracle.java']
     sources = [lab.ROOT / p for p in paths]
     hashes = h.base.source_hashes(sources)
     inputs = build / 'inputs.jsonl'

@@ -29,8 +29,8 @@ def main():
                lab.ROOT / 'Cargo.lock', lab.ROOT / 'tools/oracle_harness.py',
                lab.ROOT / 'tools/test_rust_parity.py', lab.ROOT / 'tools/lab.py',
                lab.ROOT / 'tools/integration_env.py',
-               lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaNativeEntityMovesOracle.java',
-               lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/ParityData.java']
+               lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaNativeEntityMovesOracle.java',
+               lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/ParityData.java']
     sources += sorted((lab.ROOT / 'crates').rglob('*.rs'))
     hashes = base.source_hashes(sources)
     expected = rows(golden)

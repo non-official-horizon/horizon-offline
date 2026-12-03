@@ -22,9 +22,9 @@ pub use horizon_client_render::{
     poi_sections, post_chain, potent_sulfur, preedit, providers, pvp, pvp_hud, screen_draw,
     screen_effects, sculk, section_mask, server_terrain, settings, shader_options,
     shader_pack_list, signs, skins, sound_engine, sound_events, sound_preview, spans, split_layout,
-    split_map, split_profiles, sprites, streaming, structure_block, tab_list, telemetry,
-    terrain_model, test_block, test_instance_block, testgen, title_edition, trims, ui, vault,
-    weather, widgets, world, worldborder, zip,
+    split_map, split_profiles, sprites, streaming, structure_block, tab_list, terrain_model,
+    test_block, test_instance_block, testgen, title_edition, trims, ui, vault, weather, widgets,
+    world, worldborder, zip,
 };
 pub mod attack_strength;
 pub mod attribute_updates;
@@ -75,8 +75,6 @@ pub mod game_rules_screen;
 pub mod gizmos;
 pub mod gossip;
 pub mod health;
-#[cfg(feature = "heartbeat")]
-pub mod heartbeat;
 pub mod hotbar;
 pub mod hunger;
 pub mod inv_sort;
@@ -94,7 +92,6 @@ pub mod menu;
 pub mod merchant;
 pub mod mobs;
 pub mod mod_content;
-pub mod mod_registry;
 pub mod motion;
 pub mod multiplayer;
 pub mod music;
@@ -126,7 +123,7 @@ pub mod screen_layout;
 pub mod screen_narrator;
 pub mod social_screen;
 pub mod sound_playback;
-pub use horizon_server_files as server;
+pub mod server;
 pub mod controller_notice;
 pub mod server_packs;
 pub mod shadows;

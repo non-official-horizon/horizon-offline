@@ -8,7 +8,7 @@ impl Game<'_> {
         if self.rest_loader.is_none() {
             return Ok(false);
         }
-        self.perf.world_opening();
+        horizon_client::spans::startup::world_opening();
         if self.title.is_none() {
             self.title = Some(
                 Title::new(
@@ -241,9 +241,8 @@ impl Game<'_> {
             &self.motion.health
         };
         let health = base.with_packs(root, &overlay, reload)?;
-        // With no pack, `res` holds the tables, unless content mods switched
-        // live since it was loaded: their data is in the new root.
-        if files.is_empty() && !self.mods.data_switched {
+        // With no data pack, `res` already holds the tables.
+        if files.is_empty() {
             return Ok((None, health));
         }
         let mut items = Items::load(root, self.pack.assets.registry, self.res.facts(), &overlay)?;

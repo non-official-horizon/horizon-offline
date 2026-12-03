@@ -39,7 +39,7 @@ def main():
         'crates/horizon-protocol/src/buf.rs',
         'crates/horizon-client/examples/probe/main.rs',
         'crates/horizon-client/examples/probe/late_entity_pair_fixture.rs',
-        'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaLateEntityPairOracle.java',
+        'tools/java/src/test/java/dev/horizonlab/parity/VanillaLateEntityPairOracle.java',
     ]
     sources = [lab.ROOT / p for p in paths]
     hashes = h.base.source_hashes(sources)

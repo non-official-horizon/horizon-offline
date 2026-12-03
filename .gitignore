@@ -14,7 +14,7 @@
 /run/
 /logs/
 /dist/
-/mods/horizon/build/
+/tools/java/build/
 /saves/
 /backups/
 /tools/logs/

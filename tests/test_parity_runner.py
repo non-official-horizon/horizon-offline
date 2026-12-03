@@ -270,7 +270,7 @@ class DependencyPathTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp, mock.patch.object(parity, "ROOT", Path(temp)):
             found = {"probe": Path(temp, "tools/test_probe_parity.py")}
             for path in ("crates/w/examples/probe.rs", "crates/w/src/bin/probe.rs",
-                         "mods/horizon/src/test/java/Oracle.java"):
+                         "tools/java/src/test/java/Oracle.java"):
                 with self.subTest(path=path), mock.patch.object(parity, "changed_files", return_value={path}):
                     records = {"probe": {"dependencies": [path.replace("/", "\\")]}}
                     self.assertEqual(parity.changed_harnesses(found, records, "main"), {"probe"})

@@ -362,11 +362,6 @@ impl Settings {
             .and_then(|dir| fs::read_to_string(dir.join(crate::extras::FILE)).ok())
             .unwrap_or_default();
         let mut extras = crate::extras::Extras::parse(&extras_text);
-        // The enabled mods are the game folder's, shared by its players (`--player-dir`).
-        let mods = path
-            .parent()
-            .map(|dir| crate::mod_list::ModList::load(&crate::logging::shared_dir(dir)))
-            .unwrap_or_default();
         let mut settings = match fs::read(path) {
             Ok(bytes) => {
                 let text = String::from_utf8_lossy(&bytes);
@@ -375,7 +370,6 @@ impl Settings {
                     horizon,
                     controller,
                     extras,
-                    mods,
                     ..Self::parse(&text)
                 }
             }
@@ -383,7 +377,6 @@ impl Settings {
                 horizon,
                 controller,
                 extras,
-                mods,
                 ..Self::default()
             },
         };
@@ -686,7 +679,6 @@ impl Settings {
             let mut extras = self.extras.clone();
             extras.emote_key = self.keys.get("key.emote").to_owned();
             extras.save(dir);
-            self.mods.save(&crate::logging::shared_dir(dir));
         }
     }
     /// Volume of a sound source (master excluded).

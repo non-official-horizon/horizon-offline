@@ -345,7 +345,7 @@ def main():
     lock, jars, libraries = base.verify_artifacts()
     build = lab.LOCAL / 'item-model-parity'; build.mkdir(parents=True, exist_ok=True)
     report_path = build / 'report.json'; report_path.unlink(missing_ok=True)
-    oracle = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaItemModelOracle.java'
+    oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaItemModelOracle.java'
     crate = lab.ROOT / 'crates/horizon-assets'
     sources = [oracle, Path(__file__), lab.ROOT / 'tools/lab.py', lab.ROOT / 'tools/test_rust_parity.py', lab.ROOT / 'Cargo.toml',
                lab.ROOT / 'Cargo.lock', crate / 'Cargo.toml', *sorted(crate.rglob('*.rs'))]

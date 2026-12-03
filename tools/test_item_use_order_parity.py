@@ -62,9 +62,9 @@ def main():
     classes = build / 'classes'
     classes.mkdir(exist_ok=True)
     dependencies = os.pathsep.join(map(str, [jars['server'], *libraries]))
-    oracle = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/KnockbackClient.java'
+    oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/KnockbackClient.java'
     subprocess.run(['javac', '--release', str(lock['minecraft']['java_major']), '-proc:none', '-nowarn',
-                    '-sourcepath', lab.ROOT / 'mods/horizon/src/test/java', '-cp', dependencies,
+                    '-sourcepath', lab.ROOT / 'tools/java/src/test/java', '-cp', dependencies,
                     '-d', classes, oracle], cwd=lab.ROOT, check=True, capture_output=True)
     subprocess.run(['cargo', 'build', '--profile', 'fast', '-p', 'horizon-client', '--bin', 'horizon-client'],
                    cwd=lab.ROOT, check=True, capture_output=True)

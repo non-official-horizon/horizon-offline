@@ -18,7 +18,13 @@ def prohibited(path):
     # Original JDK-only tools are an exact allowlist; recovered game Java stays private.
     if path in ORIGINAL_JDK_TOOLS:
         return False
-    # Original Horizon mod sources may also be tracked.
+    # Only Horizon's development Java packages may be tracked in the new source tree.
+    if parsed.suffix == ".java" and path.startswith("tools/java/"):
+        return not path.startswith(
+            tuple(f"tools/java/src/{suite}/java/dev/horizonlab/"
+                  for suite in ("test", "bench", "neoforge-bench", "neoforge-oracle"))
+        )
+    # Keep checking the original source location when auditing Git history.
     if parsed.suffix == ".java" and path.startswith(("mods/horizon/src/", "mods/horizon-lab/src/")):
         return not ("/dev/horizonlab/" in path)
     return (

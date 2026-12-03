@@ -81,10 +81,6 @@
       "target": "horizon_client::game::native_server::Game<'_>::native_set_nickname"
     },
     {
-      "name": "text_allowed",
-      "target": "horizon_client::game::native_server::Game<'_>::native_text_allowed"
-    },
-    {
       "name": "broadcast",
       "target": "horizon_client::game::native_server::Game<'_>::native_broadcast"
     },

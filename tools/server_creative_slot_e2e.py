@@ -11,10 +11,9 @@ A creative bot sends creative-slot packets, then the console reads its inventory
 A second bot sends stone ×100: its codec takes counts of 1 to 99, so vanilla fails the packet and
 disconnects the player.
 
-horizon-bots stand in for the clients (`--give`). The server runs in a fresh folder with fresh HORIZON_HOME
+Set `HORIZON_TEST_CLIENT` to a compatible external test client (`--give`). The server runs in a fresh folder with fresh HORIZON_HOME
 and XDG folders (lab.game_env), on a free port. Build first:
     cargo build --profile fast -p horizon-client --bin horizon-client
-    cargo build --profile fast -p horizon-bots
 """
 import argparse
 import json
@@ -30,8 +29,8 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
 from server_horizon_only_e2e import Failed, server  # noqa: E402
+from server_bench import fixture_client  # noqa: E402
 
-EXE = '.exe' if os.name == 'nt' else ''
 STONE, DIAMOND_SWORD, ENDER_PEARL = 1, 1050, 1265
 GIVE = [(36, STONE, 64), (45, STONE, 1), (37, DIAMOND_SWORD, 2), (38, ENDER_PEARL, 17), (0, STONE, 5),
         (46, STONE, 7)]
@@ -39,11 +38,11 @@ GIVE = [(36, STONE, 64), (45, STONE, 1), (37, DIAMOND_SWORD, 2), (38, ENDER_PEAR
 KEPT = {0: ('minecraft:stone', 64)}
 
 
-def bot(bins, port, out, name, give, seconds):
+def bot(port, out, name, give, seconds):
     report = out / f'{name}.json'
     spec = ','.join(f'{s}:{i}:{c}' for s, i, c in give)
     return report, subprocess.Popen(
-        [bins / f'horizon-bots{EXE}', '--server', f'127.0.0.1:{port}', '--bots', '1', '--behaviour', 'idle',
+        [fixture_client(), '--server', f'127.0.0.1:{port}', '--bots', '1', '--behaviour', 'idle',
          '--height', '0', '--seconds', str(seconds), '--name', name, '--give', spec, '--report', report],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -78,12 +77,12 @@ def parse_items(data):
 def check(bins, scratch, out):
     s, port = server(bins, scratch / 'server', out, 'server', {})
     try:
-        report, give = bot(bins, port, out, 'Give', GIVE, 20)
+        report, give = bot(port, out, 'Give', GIVE, 20)
         s.wait_for(r'Give0 joined the game', 60)
         time.sleep(4)
         items = parse_items(entity_data(s, 'Give0', 'Inventory'))
         offhand = entity_data(s, 'Give0', 'equipment.offhand')
-        over_report, over = bot(bins, port, out, 'Over', [(36, STONE, 100)], 8)
+        over_report, over = bot(port, out, 'Over', [(36, STONE, 100)], 8)
         over.wait(timeout=120)
         give.wait(timeout=120)
         lines = s.since(0)
@@ -108,6 +107,7 @@ def main():
     parser.add_argument('--bin-dir', default=str(lab.ROOT / 'target/fast'))
     parser.add_argument('--out', default=str(lab.LOCAL / 'server-creative-slot-e2e'))
     args = parser.parse_args()
+    fixture_client()
     bins, out = Path(args.bin_dir).resolve(), Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

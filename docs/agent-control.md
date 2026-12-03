@@ -59,8 +59,8 @@ command that game does not know answers with an error, and `game_hello` tells wh
 
 ## Protocol revisions
 
-All three servers share one implementation, `crates/horizon-mcp`, so they advertise and answer
-the same revisions. There are two of them.
+The shared implementation, [`horizon-mcp`](https://github.com/non-official-horizon/horizon-mcp),
+handles both protocol revisions for `horizon-ctl mcp`.
 
 - `2026-07-28` is stateless: there is no handshake, and every request carries its version and
   its capabilities in `_meta` (`io.modelcontextprotocol/protocolVersion`,
@@ -254,14 +254,12 @@ turn the switch off.
 - **Confirm what can't be undone.** A command that deletes the player's things requires
   `confirm` and carries the MCP `destructiveHint`. In the game these are `world-delete`, `fill`
   and `setblock` (the table's `DESTRUCTIVE`); in the launcher, `remove`, `modpack remove`,
-  `mods remove`, `servers forget`, `account sign-out` and `data delete` (`cli_tools::DESTRUCTIVE`).
+  `mods remove`, `servers forget` and `account sign-out` (`cli_tools::DESTRUCTIVE`).
   Without `confirm: true` the call is refused and the message says to ask the player. In the game
   CLI the flag is `--confirm`. The launcher CLI asks nothing: a person typing `remove` meant it.
 - **Ask before reaching out.** A command that sends data or reaches other people carries
   `openWorldHint`, and its description says "only when the player asks". In the game these are
-  `connect`, `lan`, `friends`, `chat` and `command`; in the launcher, `data allow`, `data send`,
-  `data bug`, `data benchmark` and `servers create`. `play`'s `join` argument says the same.
-  Telemetry stays opt-in, and only `data allow` turns it on.
+  `connect`, `lan`, `friends`, `chat` and `command`.
 - **No secrets.** No surface returns tokens, session files, keychain entries or invite secrets
   the player didn't ask to share:
   - accounts are names and UUIDs;

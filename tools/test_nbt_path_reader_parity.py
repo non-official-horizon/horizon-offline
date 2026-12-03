@@ -48,7 +48,7 @@ def main():
     report.unlink(missing_ok=True)
     paths = ['crates/horizon-client-core/src/nbt_path.rs',
              'crates/horizon-client-core/examples/nbt_path_reader_probe.rs',
-             'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaNbtPathReaderOracle.java',
+             'tools/java/src/test/java/dev/horizonlab/parity/VanillaNbtPathReaderOracle.java',
              'tools/test_nbt_path_reader_parity.py']
     sources = [lab.ROOT / path for path in paths]
     hashes = base.source_hashes(sources)

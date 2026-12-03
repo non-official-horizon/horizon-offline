@@ -102,7 +102,7 @@ def main():
     build = lab.LOCAL / 'trident-parity'
     build.mkdir(parents=True, exist_ok=True)
     resources = lab.LOCAL / 'horizon-client' / lock['minecraft']['version']
-    oracle = ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaArrowOracle.java'
+    oracle = ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaArrowOracle.java'
     sources = [Path(__file__), ROOT / 'tools/oracle_harness.py', ROOT / 'tools/lab.py',
                ROOT / 'tools/test_rust_parity.py', ROOT / 'tools/test_model_baking_parity.py', oracle,
                ROOT / 'Cargo.toml', ROOT / 'Cargo.lock',

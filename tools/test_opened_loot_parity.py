@@ -38,9 +38,9 @@ def main():
                lab.ROOT / 'crates/horizon-client/src/save.rs',
                lab.ROOT / 'crates/horizon-client/src/save/loot_tests.rs',
                lab.ROOT / 'crates/horizon-client-render/src/chunk.rs',
-               lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaOpenedLootOracle.java',
-               lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaBlockUpdateOracle.java',
-               lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/ParityData.java']
+               lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaOpenedLootOracle.java',
+               lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaBlockUpdateOracle.java',
+               lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/ParityData.java']
     hashes = base.source_hashes(sources)
     rows = list(cases())
     inputs = build / 'inputs.txt'

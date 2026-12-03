@@ -6,7 +6,6 @@
 //! decoded packets with these threads, so a world that is not open to the
 //! network pays nothing.
 mod advancements;
-pub mod anticheat;
 pub mod arrivals;
 pub mod attributes;
 pub mod border;
@@ -29,7 +28,6 @@ pub mod import;
 mod io_pool;
 pub mod menu;
 pub mod playerdata;
-pub mod prediction;
 pub mod recipes;
 pub mod scoreboard;
 mod sound_order;

@@ -194,7 +194,7 @@ def main():
         'rust-first-person-parity', 'VanillaFirstPersonOracle', 'first_person_probe', make_cases, scope,
         sources=[lab.ROOT / 'crates/horizon-client/src/first_person.rs', lab.ROOT / 'crates/horizon-client/src/attack_strength.rs',
                  lab.ROOT / 'crates/horizon-client-render/src/camera.rs',
-                 lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/ParityData.java'])
+                 lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/ParityData.java'])
 
 
 if __name__ == '__main__':

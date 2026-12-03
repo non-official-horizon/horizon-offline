@@ -9,10 +9,9 @@ throws (click type 4, button 1: the whole stack) from slot 63, past the menu: no
 stone in the player's first inventory row (slot 9) stays. Before the fix, slot 63 reached that stone and
 threw it.
 
-horizon-bots stand in for the client (`--click`). The server runs in a fresh folder with fresh HORIZON_HOME
+Set `HORIZON_TEST_CLIENT` to a compatible external test client (`--click`). The server runs in a fresh folder with fresh HORIZON_HOME
 and XDG folders (lab.game_env), on a free port. Build first:
     cargo build --profile fast -p horizon-client --bin horizon-client
-    cargo build --profile fast -p horizon-bots
 """
 import argparse
 import os
@@ -27,8 +26,8 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
 from server_horizon_only_e2e import Failed, server  # noqa: E402
+from server_bench import fixture_client  # noqa: E402
 
-EXE = '.exe' if os.name == 'nt' else ''
 CHEST = (2, -60, 0)
 THROW = 4
 
@@ -56,7 +55,7 @@ def check(bins, scratch, out):
             s.console(line)
         click = '{},{},{}:{}:1:{}'.format(*CHEST, 63, THROW)
         bot = subprocess.Popen(
-            [bins / f'horizon-bots{EXE}', '--server', f'127.0.0.1:{port}', '--bots', '1', '--behaviour', 'idle',
+            [fixture_client(), '--server', f'127.0.0.1:{port}', '--bots', '1', '--behaviour', 'idle',
              '--height', '0', '--seconds', '8', '--name', 'Click', '--click', click],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
@@ -83,6 +82,7 @@ def main():
     parser.add_argument('--bin-dir', default=str(lab.ROOT / 'target/fast'))
     parser.add_argument('--out', default=str(lab.LOCAL / 'server-container-click-e2e'))
     args = parser.parse_args()
+    fixture_client()
     bins, out = Path(args.bin_dir).resolve(), Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

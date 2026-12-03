@@ -22,7 +22,7 @@ def main():
     paths = ['crates/horizon-client/src/entity_nbt.rs',
              'crates/horizon-client/src/game/creatures.rs',
              'crates/horizon-client/examples/probe/conversion_tags_fixture.rs',
-             'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaConversionTagsOracle.java',
+             'tools/java/src/test/java/dev/horizonlab/parity/VanillaConversionTagsOracle.java',
              'tools/test_conversion_tags_parity.py']
     sources = [lab.ROOT / p for p in paths]
     hashes = base.source_hashes(sources)

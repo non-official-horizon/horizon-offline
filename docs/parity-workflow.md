@@ -81,7 +81,7 @@ A harness can declare, at the top level of its script:
 
 `tools/gate.py` is what a branch must pass before it is integrated: the public-tree check, rustfmt, clippy with warnings denied, the Rust and Python tests, then the harnesses whose inputs changed. It stops at the first failure and writes `.local/gate.json`. `--known-failures a,b` lets harnesses that already fail on the integration branch keep failing. `--quick` checks formatting, lints and Python tests only; `--no-parity` skips the harnesses.
 
-The gate also looks for flaky harnesses: a harness whose script, oracle (Java under `mods/horizon/src/test`) or probe (a crate's example or binary) is new or changed since the merge base with `--flake-base` (default `parity-base`) must pass three runs in a row. The later runs reuse the first one's oracle results, so they cost only the Rust side, and run on the same machine; a harness whose runs disagree is reported `FLAKY` and fails the gate. A pass records how many runs it held over, so a later gate doesn't repeat it.
+The gate also looks for flaky harnesses: a harness whose script, oracle (Java under `tools/java/src/test`) or probe (a crate's example or binary) is new or changed since the merge base with `--flake-base` (default `parity-base`) must pass three runs in a row. The later runs reuse the first one's oracle results, so they cost only the Rust side, and run on the same machine; a harness whose runs disagree is reported `FLAKY` and fails the gate. A pass records how many runs it held over, so a later gate doesn't repeat it.
 
 ## Parallel work: worktrees and the integration branch
 
@@ -138,10 +138,11 @@ Besides the Vineflower sources in `.local/minecraft/<version>/sources/`, `tools/
 
 `python3 tools/lan_e2e.py` runs every LAN check with an integrated server thread,
 the same path as normal single player. `python3 tools/test_friends.py --client
-target/fast/horizon-client --relay target/fast/horizon-relay --baseline` covers
-plain LAN, direct invitations, a local relay and ended invitations in that mode.
+target/fast/horizon-client --baseline` covers plain LAN, direct invitations and ended invitations.
+Add `--relay /path/to/relay` to test short codes through a compatible relay running locally.
+The parity wrapper accepts the executable path via `HORIZON_RELAY_BIN`.
 Run Linux games under `xvfb-run -a` when no display is available. Each
-process gets scratch game, launcher, XDG data and config homes; telemetry, audio
+process gets scratch game, launcher, XDG data and config homes; audio
 and launcher self-update are disabled.
 
 `lan_integration` and `friends_integration` register these suites with `parity.py`.

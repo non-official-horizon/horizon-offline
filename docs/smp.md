@@ -22,8 +22,7 @@ only what vanilla's protocol already carries and the Horizon client already rend
   buttons and displays; the server rules every click, the client only shows them;
 - vanilla sounds, titles, the action bar, boss bars and the scoreboard sidebar for what a player should notice.
 
-Only the Horizon client may join the official server; that gate is anticheat-1's work, not the SMP's. The SMP may rely
-on what the stock client renders, never on a client mod.
+The SMP may rely on what the stock client renders, never on a client mod.
 
 ## Architecture
 

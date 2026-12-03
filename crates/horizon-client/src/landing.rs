@@ -331,7 +331,7 @@ impl MotionWorld<'_, '_, '_> {
         let mut distance = distance;
         let mut multiplier = multiplier;
         let mut cancel = false;
-        if !self.player.replaying {
+        if !self.player.simulating_bot {
             native_living_fall(
                 self.player.entity_id as u32,
                 "minecraft:player",

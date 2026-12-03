@@ -40,7 +40,7 @@ def main():
         major = str(lock['minecraft']['java_major'])
     classes = build / 'classes'
     classes.mkdir(exist_ok=True)
-    source = lab.ROOT / 'mods/horizon/src/test/java'
+    source = lab.ROOT / 'tools/java/src/test/java'
     oracle = source / 'dev/horizonlab/parity'
     def run(command, name, **kwargs):
         with (build / (name + '.log')).open('w') as log:

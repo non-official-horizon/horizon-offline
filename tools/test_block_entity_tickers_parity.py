@@ -23,7 +23,7 @@ except ImportError:
     import lab
     import test_rust_parity as base
 
-PARITY = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity'
+PARITY = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity'
 TICKING = ['hopper', 'furnace', 'blast_furnace', 'smoker', 'beacon', 'spawner', 'trial_spawner', 'vault',
            'beehive', 'bee_nest', 'crafter', 'brewing_stand', 'jukebox_record']
 KINDS = TICKING + ['jukebox', 'chest', 'barrel']

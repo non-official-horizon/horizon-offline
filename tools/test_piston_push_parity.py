@@ -117,7 +117,7 @@ def main():
     if args.prepare:
         lab.prepare()
     lock, jars, libraries = base.verify_artifacts()
-    oracle = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaPistonPushOracle.java'
+    oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaPistonPushOracle.java'
     helpers = [oracle.with_name(name + '.java')
                for name in ['VanillaCollisionOracle', 'VanillaBlockStateCodecOracle', 'VanillaFaceSupportOracle']]
     sources = [oracle, *helpers, Path(__file__), lab.ROOT / 'tools/test_rust_parity.py', lab.ROOT / 'tools/lab.py',
@@ -136,7 +136,7 @@ def main():
 
     dependency_path = os.pathsep.join(map(str, libraries))
     run(['javac', '--release', lock['minecraft']['java_major'], '-proc:none',
-         '-sourcepath', str(lab.ROOT / 'mods/horizon/src/test/java'),
+         '-sourcepath', str(lab.ROOT / 'tools/java/src/test/java'),
          '-cp', str(jars['server']) + os.pathsep + dependency_path,
          '-d', classes, oracle, *helpers], 'compile-java')
 

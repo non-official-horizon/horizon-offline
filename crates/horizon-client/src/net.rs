@@ -691,7 +691,7 @@ fn connect_tcp(
     Ok((c, host, port))
 }
 
-/// Whether joining servers of older releases is on (roadmap `older-servers`): off by default while the
+/// Whether joining servers of older releases is on: off by default while the
 /// adapter is incomplete; `HORIZON_OLDER_SERVERS=1` turns it on.
 pub fn older_servers_enabled() -> bool {
     std::env::var_os("HORIZON_OLDER_SERVERS").is_some_and(|v| v == "1")
@@ -1125,17 +1125,6 @@ fn configure(
                 reply(cfg::Serverbound::CustomPayload(cfg::CustomPayload {
                     channel: crate::content_identity::CHANNEL.into(),
                     data: hash.to_vec(),
-                }))?;
-            }
-            // The server names its mods; the answer is ours, and the server judges.
-            cfg::Clientbound::CustomPayload(p)
-                if p.channel == horizon_protocol::mod_list::CHANNEL =>
-            {
-                reply(cfg::Serverbound::CustomPayload(cfg::CustomPayload {
-                    channel: horizon_protocol::mod_list::CHANNEL.into(),
-                    data: horizon_protocol::mod_list::encode(&horizon_protocol::mod_list::shared(
-                        &horizon_protocol::mod_list::local(),
-                    )),
                 }))?;
             }
             cfg::Clientbound::CustomPayload(p) => {

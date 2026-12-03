@@ -1,8 +1,5 @@
-//! Trait mods implement `Hooks` and link into the game executable.
-//! The executable passes the ordered `Mods` to `entry::main_with`.
-//! Trait mods are process-wide, like mixin module statics.
-//! Hooks use `&self + Send + Sync` for shared and reentrant calls; see `docs/native-mods.md`.
-//! Cargo generates the trait and dispatch from the catalog and source signatures into OUT_DIR.
+//! Internal dispatch hooks used by engine tests. Cargo generates the signatures and dispatch
+//! from the hook catalog. The standalone executable never installs a hook implementation.
 use std::sync::{
     Arc, OnceLock,
     atomic::{AtomicBool, Ordering},
@@ -854,18 +851,22 @@ pub struct NativeLifecycleContext {
 /// The ordered list of mods shared by the client and server.
 pub type Mods = Arc<[Box<dyn Hooks>]>;
 
+#[cfg(test)]
 pub(crate) static MODS: OnceLock<Mods> = OnceLock::new();
 
 /// The process-wide list in dispatch order, or an empty list before installation.
 pub fn mods() -> &'static [Box<dyn Hooks>] {
-    MODS.get().map_or(&[], |mods| mods.as_ref())
+    #[cfg(test)]
+    if let Some(mods) = MODS.get() {
+        return mods;
+    }
+    &[]
 }
 
 /// The bundles' `[mod] id`s, one a [`mods`] entry in the same order.
 static MOD_IDS: OnceLock<&'static [&'static str]> = OnceLock::new();
 
 /// Names the entries of [`mods`] by their bundles' `[mod] id`s, so a panic in a hook names its mod.
-/// The launcher's generated executable calls it before `entry::main_with`.
 pub fn name_mods(ids: &'static [&'static str]) {
     if MOD_IDS.set(ids).is_err() {
         log::warn!("Trait mods already named; ignoring the second list");

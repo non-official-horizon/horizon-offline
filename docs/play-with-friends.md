@@ -97,8 +97,7 @@ run at once there, and each must finish within 10 seconds however slowly its byt
 - **A relay** (only if one is configured) sees the IP addresses of the host and the guests, the short
   code's first half, when sessions start and end and the size of encrypted frames. It can't see the
   secret, the key or the game (names, chat, the world). It logs counts every five minutes, nothing else.
-- **Horizon** runs no service for it. The game's anonymous "I'm playing" ping says only whether a
-  LAN or friends world is open, never its address, code or name ([telemetry.md](telemetry.md)).
+- **Horizon** runs no service for it.
 
 ## Identity
 
@@ -110,9 +109,8 @@ reaches the integrated server from `127.0.0.1`.
 
 ## Relays (optional)
 
-For networks nothing can reach (CGNAT on both sides, no VPN), a **relay** carries the session: one small
-binary, `horizon-relay`, that anyone can run on their own PC, a VPS, a Raspberry Pi or a free tier.
-There is no default relay. With one configured:
+For networks that cannot connect directly (CGNAT on both sides, no VPN), a compatible
+**external relay** can carry the session. There is no default relay. With one configured:
 
 - the host also registers there and gets a **short code** (`K7QM-3XPD`: a 4-symbol nameplate the relay
   allocates, a 4-symbol secret it never sees), and the full code names the relay and carries the short
@@ -129,24 +127,6 @@ Configuring it: the **Relay** field on the Join a friend page (saved to `horizon
 The relay needs one TCP port reachable by your friends and almost nothing else (a few MB of memory, no
 disk). Relayed players cost what the game sends: a join is a few MB, play is about 10–50 KB/s, flying
 over new terrain up to a few hundred KB/s (capped per session).
-
-**From a release or source** (any OS with Rust):
-
-```
-cargo build --release -p horizon-relay
-PORT=7000 ./target/release/horizon-relay
-```
-
-**With Docker** (build context: the repository root):
-
-```
-docker build -f crates/horizon-relay/Dockerfile -t horizon-relay .
-docker run -d --restart unless-stopped -p 7000:7000 horizon-relay
-```
-
-**As a service** (Linux, including a Raspberry Pi): copy the binary to `/usr/local/bin/horizon-relay`,
-`crates/horizon-relay/horizon-relay.service` to `/etc/systemd/system/`, then
-`systemctl enable --now horizon-relay`.
 
 Then forward TCP port 7000 on your router to that machine (or run it on a VPS with a public address),
 check `curl http://<address>:7000/health` from outside, and give friends `<address>:7000`. `GET /whoami`
@@ -217,18 +197,16 @@ host's version), `host_unreachable`, `full`, `rate_limited`, `bad_request`.
 
 ## Testing
 
-- Unit tests (`horizon-friends`): code format (round trips, every single-symbol typo caught, versions),
+- Unit tests in the [`horizon-friends` repository](https://github.com/non-official-horizon/horizon-friends):
+  code format (round trips, every single-symbol typo caught, versions),
   STUN against a mock server, PCP / NAT-PMP against a mock router (map, renew, delete; NAT-PMP when PCP
   is unsupported), UPnP against a mock IGD (description, chunked replies, `AddPortMapping`, permanent-only
   leases (725), taken ports (718), `DeletePortMapping`), the verdicts and endpoint order, gateway
   parsing for Linux, macOS and Windows, the key exchange and frames (wrong secret, tampering), the direct
   race.
-- `crates/horizon-relay/tests/tunnel.rs`: the code alone with no server (1 MiB, two guests at once); a
-  self-hosted relay with the short code (relayed, then its direct race); dead endpoints falling back to
-  the relay named in the code; wrong secrets (full and short codes, the short code retired after five);
-  unknown and ended codes, version mismatch, rate limits, bandwidth caps, `/health`.
 - `tools/test_friends.py`: real games: a host Horizon sharing a world and a guest Horizon joining over
-  plain LAN (`--baseline`), with the **code alone** (no relay running), and through a **locally run
-  relay** with the short code; chat, movement and blocks both ways, then the ended invite.
+  plain LAN (`--baseline`), with the **code alone** (no relay running), and, with `--relay` pointing to
+  an external executable, through a **locally run relay** with the short code; chat, movement and
+  blocks both ways, then the ended invite.
 - Two machines over a tailnet with the code alone (`--role host` on one, `--role guest --code …` on the
   other).

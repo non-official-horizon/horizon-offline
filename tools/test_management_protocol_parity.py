@@ -539,6 +539,8 @@ def wait_for_exit(server, side, timeout):
 
 
 def main():
+    if not (lab.ROOT / 'crates/horizon-server/Cargo.toml').is_file():
+        raise SystemExit('This harness requires the upstream standalone server supervisor.')
     lock, jars, libraries = base.verify_artifacts()
     build = lab.LOCAL / NAME
     shutil.rmtree(build, ignore_errors=True)

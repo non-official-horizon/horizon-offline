@@ -219,7 +219,7 @@ impl Game<'_> {
                     Ok(true)
                 } else {
                     if save.close && self.title.is_none() {
-                        self.finish_perf();
+                        horizon_client::spans::startup::cancel_world_opening();
                         self.finish_close_world()?;
                     }
                     self.clock.reset();

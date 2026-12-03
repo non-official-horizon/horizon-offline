@@ -122,7 +122,7 @@ def main():
     if args.prepare:
         lab.prepare()
     lock, jars, libraries = base.verify_artifacts()
-    oracle = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaLiveAttributeUpdatesOracle.java'
+    oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaLiveAttributeUpdatesOracle.java'
     helper = oracle.with_name('VanillaEntityAttributeOracle.java')
     live_helper = oracle.with_name('VanillaLiveAttributesOracle.java')
     sources = [oracle, helper, live_helper, Path(__file__),
@@ -142,7 +142,7 @@ def main():
             base.run(list(map(str, command)), stdout=log, stderr=subprocess.STDOUT)
 
     dependency_path = os.pathsep.join(map(str, libraries))
-    run(['javac', '--release', lock['minecraft']['java_major'], '-proc:none','-sourcepath',str(lab.ROOT/'mods/horizon/src/test/java'), '-cp',
+    run(['javac', '--release', lock['minecraft']['java_major'], '-proc:none','-sourcepath',str(lab.ROOT/'tools/java/src/test/java'), '-cp',
          str(jars['server']) + os.pathsep + dependency_path, '-d', classes, oracle, helper, live_helper], 'compile-java')
 
     def java(side, mode):

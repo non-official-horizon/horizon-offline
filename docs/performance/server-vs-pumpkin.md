@@ -5,7 +5,7 @@ is measured against. It is GPL-3.0: we build it and run it as a black box, and n
 source. Only its binary, its log and the configuration file it writes run here.
 
 Both servers speak the same protocol: Pumpkin 0.2.1+26.3-26.60 says "Java Minecraft (Protocol 777)", the
-protocol of 26.3 that Horizon and `horizon-bots` speak. Each server gets the same bots, the same world seed and
+protocol of 26.3 that Horizon and the test clients speak. Each server gets the same clients, the same world seed and
 the same settings.
 
 ## Result (2026-10-31)
@@ -70,17 +70,17 @@ Not compared:
 
 ## Run it again
 
-On a Linux machine with the vanilla data prepared (`python3 tools/lab.py prepare`, docs/parity-workflow.md):
+On a Linux machine with the vanilla data prepared (`python3 tools/lab.py prepare`, docs/parity-workflow.md),
+provide a compatible external load-test client with `--bots-bin`.
 
 ```sh
 # Pumpkin: your own build, run as a black box (GPL-3.0: don't read or copy its source into Horizon)
 git clone https://github.com/Pumpkin-MC/Pumpkin && cd Pumpkin && git checkout 55cb804cc && cargo build --release && cd -
 # Horizon
 cargo build --release -p horizon-client --bin horizon-client
-cargo build --release -p horizon-server -p horizon-bots
 # The comparison: 0, 20, 60 and 100 bots, three rounds, the servers alternated
 taskset -c 0-3 python3 tools/server_bench.py --servers horizon,pumpkin --pumpkin Pumpkin/target/release/pumpkin \
-  --bots 0,20,60,100 --behaviour mixed --join-every 0.5 --warmup 60 --seconds 120 --repeat 3 \
+  --bots-bin /path/to/client --bots 0,20,60,100 --behaviour mixed --join-every 0.5 --warmup 60 --seconds 120 --repeat 3 \
   --out benchmarks/server-vs-pumpkin-$(date -u +%F).json
 ```
 

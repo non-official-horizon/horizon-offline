@@ -9,8 +9,7 @@ places it in the design system; `candidates/` keeps the two alternatives that we
 
 | File | What |
 |------|------|
-| `icon.svg` | the app icon on the 16 grid: the full square with 22 % corners (Windows, Linux, favicons) |
-| `icon-macos.svg` | the same tile on Apple's 1024 grid (824 px tile, 185 px corners, transparent margin) |
+| `icon.svg` | the app icon on the 16 grid: the full square with 22 % corners (Windows and favicons) |
 | `avatar.svg` | full-bleed square for services that round or crop the image (GitHub, Discord) |
 | `mark.svg`, `mark-dark.svg` | the mark alone, for light and for dark backgrounds |
 | `social/card.html` | the GitHub social preview, as a page |
@@ -21,13 +20,10 @@ places it in the design system; `candidates/` keeps the two alternatives that we
 
 | Output | Used by |
 |--------|---------|
-| `packaging/icons/hicolor/<size>/apps/horizon.png` (16–512) and `scalable/apps/horizon.svg` | Linux: copy the tree into `~/.local/share/icons/hicolor` (or `/usr/share/icons/hicolor`) |
-| `packaging/linux/horizon-launcher.desktop`, `horizon.desktop` (hand-written) | Linux: the launcher installs both and the hicolor icons itself, under `$XDG_DATA_HOME` (`~/.local/share`), with its own path in `Exec` (`launcher/src/desktop.rs`; `horizon-launcher desktop-entry --remove` takes them out). Wayland matches the windows' app ids `horizon-launcher` and `horizon` |
-| `packaging/icons/horizon.ico` | Windows: embedded in `horizon-client.exe`, its tools and `horizon-launcher.exe` as icon resource 1 (`build.rs` of each, Windows builds only) |
-| `packaging/icons/horizon.icns` | macOS: `Horizon.app/Contents/Resources/horizon.icns`, packaged with the .dmg by `packaging/macos/package.sh` |
-| `crates/horizon-theme/icons/horizon-64.png` | the game window's icon at run time (X11 and Windows title bars, `window::icon`) |
+| `packaging/icons/horizon.ico` | embedded in `horizon-client.exe` and `horizon-ctl.exe` as icon resource 1 |
+| `crates/horizon-theme/icons/horizon-64.png` | the game window's icon at run time (`window::icon`) |
 | `web/favicon.svg`, `web/favicon-32.png`, `web/apple-touch-icon.png` | the website (its `npm run assets` copies them into its `public/`) |
-| `icon-1024.png`, `icon-macos-1024.png` | previews, store listings |
+| `icon-1024.png` | previews |
 | `social/github-avatar-500.png` | GitHub: the organisation or account avatar |
 
 The page in `social/` is a screenshot, at their exact size, with Playwright, from the repository's root:

@@ -53,7 +53,7 @@ MAX_WAIT = dt.timedelta(hours=6)
 # Kept as typed in release titles, where the clauses after the first are lowercased.
 PROPER = {"Horizon", "Horizon's", "Minecraft", "Mojang", "Microsoft", "Java", "Xbox", "PlayStation", "Steam", "Windows",
           "Linux", "LAN", "Kira", "Discord", "Wayland", "Hyprland", "F3", "GUI", "UI"}
-EXPORTERS = "mods/horizon/src/test/java/dev/horizonlab/parity/"
+EXPORTERS = "tools/java/src/test/java/dev/horizonlab/parity/"
 # The release line (docs/versioning.md): MAJOR.MINOR. Without the file, releases keep the tags from before 0.2.
 LINE_FILE = ROOT / ".github" / "release-line.txt"
 SEMVER = r"(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
@@ -69,19 +69,14 @@ GAME_PATHS = ["crates/", "xtask/", "packaging/", "Cargo.toml", "Cargo.lock", "re
 LAUNCHER_PATHS = [
     "launcher/",
     "crates/horizon-bench/",
-    "crates/horizon-friends/",
-    "crates/horizon-mcp/",
     "crates/horizon-mod-api-gen/",
     "crates/horizon-mods/",
     "crates/horizon-port-pack/",
     "crates/horizon-prepare/",
     "crates/horizon-release-sign/",
-    "crates/horizon-telemetry/",
     "crates/horizon-theme/",
-    # Its icon, its menu entries and its AppImage are compiled or packaged into a release
-    # (launcher/build.rs, src/desktop.rs, packaging/linux/appimage.sh).
+    # Its Windows icon was embedded by launcher/build.rs.
     "packaging/icons/",
-    "packaging/linux/",
 ]
 LAUNCHER_IGNORED = ["launcher/links.json", "launcher/docs/", "launcher/tests/"]
 
@@ -387,9 +382,7 @@ def line_intro(kind, version, previous):
     before = (previous or "").removeprefix(GAME_PREFIX)
     return (f"Horizon is numbered from now on: this is Horizon {line}.0" + (f", the release after {before}" if before else "")
             + ". Releases used to be named after the day they came out; from now on they count up from "
-            f"{line}.0, and the launcher's too. The launcher installs it by itself once it has updated itself. A server "
-            "installed with install.sh that still says it is up to date takes it with "
-            f"`horizon-server update --version {version}`.")
+            f"{line}.0. Extract the Windows ZIP and follow PLAY.txt.")
 
 
 def notes(kind, version, prs, issues, previous=None):

@@ -57,10 +57,9 @@ impl Game<'_> {
     /// play it (`LocalPlayer.aiStep` and `Player.travel`): walking and strafing (`forward` and
     /// `strafe`, -1..1), jumping, sneaking (slower, and held at edges), sprinting (with a
     /// forward input only), looking `yaw` and `pitch`; gravity, friction, block speed factors,
-    /// stepping up, swimming and climbing as the server's movement prediction replays a client
-    /// tick. It starts from where the player is now, with `input.velocity` when given (the
-    /// velocity the last call returned: the server doesn't keep a bot's own), else the server's
-    /// copy. Nothing is changed: the player stays where they are until the mod moves them (a
+    /// stepping up, swimming and climbing. It starts from the player's current position and uses
+    /// `input.velocity` if supplied (typically the velocity returned by the last call), or the
+    /// server's copy otherwise. The player stays where they are until the mod moves them (a
     /// move packet from its bot, `native_teleport_player`), and the level is only read.
     ///
     /// None off a server, for a player not here (another level than the one in place, a
@@ -88,7 +87,7 @@ impl Game<'_> {
         if let Some([x, y, z]) = input.velocity {
             body.velocity = Vec3::new(x, y, z);
         }
-        // Game.sync_player_body's part that depends on the blocks, as the replay does.
+        // Game.sync_player_body's part that depends on the blocks.
         body.nudge = super::closest_space_nudge(&body, &self.world, self.res.facts());
         MotionWorld {
             entities: &[],
@@ -99,7 +98,7 @@ impl Game<'_> {
             resources: self.motion,
             health: &self.health_resources,
         }
-        .replayed_tick(keys, sprints(&input))
+        .simulated_bot_tick(keys, sprints(&input))
         .ok()?;
         let (p, v) = (body.position, body.velocity);
         Some(NativeSimulatedMove {

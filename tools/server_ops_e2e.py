@@ -10,14 +10,13 @@ only way.
 
 A survival dedicated server (offline mode, a flat world) with the player Opal in ops.json, at level 2, 3 and 4 in
 turn. Opal joins with Horizon's game, driven by horizon-ctl, and types each command in the chat as a player does;
-horizon-bots players stand in as the moderated ones. Each command her level allows must give vanilla's feedback in
+The moderated players use a compatible external test client (`HORIZON_TEST_CLIENT`). Each allowed command must give vanilla's feedback in
 her chat and change what it changes (the bot leaves, banned-players.json, banned-ips.json, whitelist.json,
 ops.json); at level 2 the admins' commands must do nothing.
 
 The game and the server run with fresh HORIZON_HOME, launcher and XDG folders and without audio. Logs go to --out.
 Build first:
     cargo build --profile fast -p horizon-client -p horizon-client-lib --bins
-    cargo build --profile fast -p horizon-bots
 """
 import argparse
 import json
@@ -32,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
 from agent_control_e2e import Failed  # noqa: E402
 from lan_e2e import Game  # noqa: E402
-from server_bench import DONE, Server  # noqa: E402
+from server_bench import DONE, Server, fixture_client  # noqa: E402
 
 EXE = '.exe' if os.name == 'nt' else ''
 PLAYER = 'Opal'
@@ -78,8 +77,8 @@ def chat(game):
     return game.raw('messages', 50)['chat']
 
 
-def bot(bins, port, name, seconds):
-    return subprocess.Popen([bins / f'horizon-bots{EXE}', '--server', f'127.0.0.1:{port}', '--bots', '1',
+def bot(port, name, seconds):
+    return subprocess.Popen([fixture_client(), '--server', f'127.0.0.1:{port}', '--bots', '1',
                              '--behaviour', 'stand', '--seconds', str(seconds), '--name', name],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -108,7 +107,7 @@ def run(bins, level, out):
         game.raw('connect', f'127.0.0.1:{port}', PLAYER)
         game.raw('wait-for', 'loaded', '--timeout', 300)
         server.wait_for(rf'{PLAYER} joined the game', 60)
-        bots = [bot(bins, port, name, 600) for name in ('Kim', 'Lou')]
+        bots = [bot(port, name, 600) for name in ('Kim', 'Lou')]
         for name in ('Kim0', 'Lou0'):
             server.wait_for(rf'{name} joined the game', 120)
         game.wait(20)
@@ -147,6 +146,7 @@ def main():
     parser.add_argument('--level', type=int, action='append', choices=[2, 3, 4],
                         help='only this ops.json level (repeatable; default 2, 3 and 4)')
     args = parser.parse_args()
+    fixture_client()
     bins, out = Path(args.bin_dir).resolve(), Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

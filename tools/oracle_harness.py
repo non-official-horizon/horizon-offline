@@ -23,12 +23,12 @@ def run_logged(command, build, name, timeout=900, **kwargs):
 
 
 def compile_oracle(build, oracle_name, jars, libraries, java_major):
-    oracle = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity' / (oracle_name + '.java')
+    oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity' / (oracle_name + '.java')
     classes = build / 'classes'
     classes.mkdir(parents=True, exist_ok=True)
     dependencies = os.pathsep.join(map(str, [jars['client'], *libraries]))
     run_logged(['javac', '--release', java_major, '-proc:none', '-sourcepath',
-                lab.ROOT / 'mods/horizon/src/test/java', '-cp', dependencies, '-d', classes, oracle],
+                lab.ROOT / 'tools/java/src/test/java', '-cp', dependencies, '-d', classes, oracle],
                build, 'compile-java-' + oracle_name)
     return classes, dependencies, oracle
 
@@ -64,7 +64,7 @@ def differential(name, oracle, probe, make_input, scope, sources=(), expected_li
     build.mkdir(exist_ok=True)
     report = build / 'report.json'
     report.unlink(missing_ok=True)
-    oracle_path = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity' / (oracle + '.java')
+    oracle_path = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity' / (oracle + '.java')
     all_sources = [Path(__file__).resolve(), lab.ROOT / 'tools/oracle_harness.py', lab.ROOT / 'tools/test_rust_parity.py',
                    lab.ROOT / 'tools/lab.py', oracle_path, lab.ROOT / 'Cargo.toml', lab.ROOT / 'Cargo.lock',
                    lab.ROOT / 'crates/horizon-client/Cargo.toml', lab.ROOT / 'crates/horizon-client/src/lib.rs',

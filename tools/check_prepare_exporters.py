@@ -106,7 +106,7 @@ def main():
             folder = work / name
             folder.mkdir()
             shutil.copyfile(ROOT / 'research-lock.json', folder / 'research-lock.json')
-            shutil.copytree(ROOT / 'mods/horizon/src/test/java', folder / 'mods/horizon/src/test/java')
+            shutil.copytree(ROOT / 'tools/java/src/test/java', folder / 'tools/java/src/test/java')
             shutil.copytree(ROOT / 'exporters', folder / 'exporters')
             (folder / '.local').mkdir()
             (folder / '.local/minecraft').symlink_to((ROOT / '.local/minecraft').resolve(), target_is_directory=True)

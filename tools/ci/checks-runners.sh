@@ -16,8 +16,8 @@
 #   its own work folder, rustup home and cargo target folder (outside the checkout, so the checkout's clean leaves it),
 #   and they share one cargo home (registry and git sources).
 # - horizon-light-<n> (labels playhorizon-light and horizon-light, LIGHT_RUNNERS, default 12): the bots that run main's
-#   own scripts on pull_request_target, comment, schedule and main's push events (pr labels, overlap note,
-#   cancel-on-close, claim command...). No Rust. Their jobs last seconds, so they are many; horizon-light is the label
+#   own scripts on pull_request_target, comment, schedule and main's push events (overlap note,
+#   cancel-on-close...). No Rust. Their jobs last seconds, so they are many; horizon-light is the label
 #   the workflows ask for.
 # All of them run nice, pinned to CPUs 4-7 inside horizon-ci.slice (linux-runner.sh: CPU quota and memory cap for
 # all CI on the machine), so CPUs 0-3 stay for tools/remote.sh runs, benchmarks and the servers.
@@ -141,9 +141,7 @@ EOF
       echo "LANG=C.UTF-8"
       echo "HOME=$dir/home"
       echo "ACTIONS_RUNNER_HOOK_JOB_STARTED=$shared/job-started.sh"
-      echo "HORIZON_TELEMETRY_URL=off"
       echo "HORIZON_NO_AUDIO=1"
-      echo "HORIZON_NO_HEARTBEAT=1"
       echo "HORIZON_LAUNCHER_NO_SELF_UPDATE=1"
       echo "GH_PROMPT_DISABLED=1"
       if [ "$label" = playhorizon-ci ]; then

@@ -8,7 +8,7 @@ refuse what the range doesn't allow.
 
     python3 tools/server_reach_e2e.py --bin-dir target/fast
 
-A survival dedicated server in a flat world; pairs of horizon-bots stand on the ground (`--behaviour stand`),
+A survival dedicated server in a flat world; pairs of test clients stand on the ground (`--behaviour stand`),
 placed by the console's /tp 200 blocks from the other pairs (side by side first, so the attacker knows its
 victim's entity id, as a cheat would). In each pair the attacker sends
 ServerboundAttackPacket at its victim twice a second (`--attack`) from:
@@ -23,7 +23,7 @@ ServerboundAttackPacket at its victim twice a second (`--attack`) from:
 A hit shows in the victim's health (SetHealth, in the bots' report). The server runs in a fresh folder with
 fresh HORIZON_HOME and XDG folders (lab.game_env), on a free port. Build first:
     cargo build --profile fast -p horizon-client --bin horizon-client
-    cargo build --profile fast -p horizon-bots
+Set `HORIZON_TEST_CLIENT` to a compatible external test client.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -38,7 +38,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
-from server_bench import DONE, Server  # noqa: E402
+from server_bench import DONE, Server, fixture_client  # noqa: E402
 
 EXE = '.exe' if os.name == 'nt' else ''
 PROPERTIES = {
@@ -71,9 +71,9 @@ class Failed(Exception):
     pass
 
 
-def bot(bins, port, out, name, *extra):
+def bot(port, out, name, *extra):
     report = out / f'{name}.json'
-    subprocess.run([bins / f'horizon-bots{EXE}', '--server', f'127.0.0.1:{port}', '--bots', '1',
+    subprocess.run([fixture_client(), '--server', f'127.0.0.1:{port}', '--bots', '1',
                     '--behaviour', 'stand', '--seconds', str(SECONDS), '--name', name, '--report', report, *extra],
                    check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=SECONDS + 180)
     return json.loads(report.read_text())['per_bot'][0]
@@ -92,8 +92,8 @@ def run(bins, folder, out):
         with ThreadPoolExecutor(2 * len(CASES)) as pool:
             jobs = []
             for i, _ in enumerate(CASES):
-                jobs.append((pool.submit(bot, bins, port, out, f'V{i}'),
-                             pool.submit(bot, bins, port, out, f'A{i}', '--attack', f'V{i}0',
+                jobs.append((pool.submit(bot, port, out, f'V{i}'),
+                             pool.submit(bot, port, out, f'A{i}', '--attack', f'V{i}0',
                                          '--attack-after', '6')))
             # Bots are named PREFIX0: place each pair once both are in, side by side first, so the
             # attacker sees its victim (AddEntity gives it the id a cheat would have kept), then apart.
@@ -131,6 +131,7 @@ def main():
     parser.add_argument('--bin-dir', default=str(lab.ROOT / 'target/fast'))
     parser.add_argument('--out', default=str(lab.LOCAL / 'server-reach-e2e'))
     args = parser.parse_args()
+    fixture_client()
     bins, out = Path(args.bin_dir).resolve(), Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

@@ -304,7 +304,7 @@ def main():
         return {"minecraft:"+name[len(prefix):-5]:text for name,text in resources.items()}
     bundle = build/"registries.json"
     named_settings = named(settings,"noise_settings")
-    source = lab.ROOT/"mods/horizon/src/test/java/dev/horizonlab/parity/VanillaWorldgenOracle.java"
+    source = lab.ROOT/"tools/java/src/test/java/dev/horizonlab/parity/VanillaWorldgenOracle.java"
     exporter = source.with_name("VanillaBiomeExport.java")
     tag_exporter = source.with_name("VanillaTagExport.java")
     sources = [source,exporter,tag_exporter,Path(__file__),lab.ROOT/"tools/test_rust_parity.py",lab.ROOT/"tools/lab.py",

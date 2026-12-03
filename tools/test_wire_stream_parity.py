@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The packets a Horizon client sends, tick by tick and field by field, against a real vanilla 26.3 client's
-for the same scripted play: an anticheat (Grim, Vulcan, Polar, Watchdog, Intave...) judges the serverbound
-stream, also after ViaVersion translated it for an older server, so Horizon's must be vanilla's.
+for the same scripted play. The serverbound stream must match vanilla's, including after ViaVersion
+translates it for an older server.
 
 A vanilla 26.3 dedicated server (flat world, offline) runs behind tools/net_capture.py. Each client joins it in
 turn as Steve and plays every scenario below: the harness resets the place and the player from the server's
@@ -226,7 +226,7 @@ class VanillaClient:
         classes.mkdir(parents=True)
         jars = os.pathsep.join(map(str, vanilla_client.classpath()))
         release = str(lab.config()[0]['minecraft']['java_major'])
-        source = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaTickScript.java'
+        source = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaTickScript.java'
         subprocess.run(['javac', '--release', release, '-proc:none', '-nowarn', '-cp', jars, '-d', classes, source],
                        check=True, capture_output=True)
         args = argparse.Namespace(name=PLAYER, join=address, world=None, game_dir=work / 'client', assets=None,
@@ -284,7 +284,7 @@ class HeadlessGame(Game):
             (self.home / 'horizon-extras.txt').write_text(extras)
         self.env = lab.game_env(HORIZON_HOME=self.home, HORIZON_LAUNCHER_HOME=work / 'launcher',
                                 XDG_DATA_HOME=work / 'data', XDG_CONFIG_HOME=work / 'config',
-                                HORIZON_TELEMETRY_URL='off', HORIZON_TICK_SCRIPT=scripts / 'scenario.json')
+                                HORIZON_TICK_SCRIPT=scripts / 'scenario.json')
         self.base = [str(bins / 'horizon-ctl'), '--socket', str(work / 'c.sock')]
         self.log = self.home / 'logs' / 'latest.log'
         reply = self('launch', '--game', bins / 'horizon-client', '--headless', '--resources', resources)
@@ -380,7 +380,7 @@ def run(args, out):
                      ('XDG_CONFIG_HOME', 'config')):
         (work / 'env' / sub).mkdir(parents=True)
         os.environ[var] = str(work / 'env' / sub)
-    os.environ.update(lab.game_env(HORIZON_TELEMETRY_URL='off'))
+    os.environ.update(lab.game_env())
     directory = work / 'server'
     directory.mkdir()
     port = free_port()

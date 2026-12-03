@@ -177,13 +177,15 @@ class PublicationTests(unittest.TestCase):
                      "fixtures/26.3/horizon-data.bin"]:
             self.assertTrue(check_public_tree.prohibited(path), path)
         for path in ["tools/lab.py", "crates/horizon-core/src/lib.rs", "Cargo.lock", "docs/analysis.md",
+                     "tools/java/src/test/java/dev/horizonlab/parity/VanillaHeightmapOracle.java",
                      "mods/horizon/src/main/java/dev/horizonlab/HorizonLab.java",
                      "mods/horizon-lab/src/main/java/dev/horizonlab/HorizonLab.java"]:
             self.assertFalse(check_public_tree.prohibited(path), path)
         self.assertTrue(check_public_tree.prohibited("mods/horizon/src/main/java/net/minecraft/Client.java"))
         for path in ["tools/JfrSummary.java", "tests/java/JfrFixture.java"]:
             self.assertFalse(check_public_tree.prohibited(path), path)
-        for path in ["tools/Minecraft.java", "tests/java/Client.java", ".local/tools/JfrSummary.java"]:
+        for path in ["tools/Minecraft.java", "tests/java/Client.java", ".local/tools/JfrSummary.java",
+                     "tools/java/src/test/java/net/minecraft/Client.java"]:
             self.assertTrue(check_public_tree.prohibited(path), path)
 
     def test_force_added_ignored_file_is_detected_in_index_and_history(self):

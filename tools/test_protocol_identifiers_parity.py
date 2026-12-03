@@ -49,7 +49,7 @@ def main():
              'crates/horizon-protocol/src/packets/play.rs',
              'crates/horizon-protocol/examples/protocol_identifiers_probe.rs',
              'crates/horizon-protocol/tests/identifier_codec.rs',
-             'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaProtocolIdentifierOracle.java',
+             'tools/java/src/test/java/dev/horizonlab/parity/VanillaProtocolIdentifierOracle.java',
              'tools/test_protocol_identifiers_parity.py']
     sources = [lab.ROOT / path for path in paths]
     hashes = base.source_hashes(sources)

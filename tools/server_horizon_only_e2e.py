@@ -9,10 +9,9 @@
   client whose `minecraft:brand` is "horizon" joins. (Any client can send that brand: the gate keeps out
   players who didn't install Horizon, not cheaters.)
 
-horizon-bots stand in for the clients (`--brand`). Each server runs in a fresh folder with fresh HORIZON_HOME
+A compatible external test client (`HORIZON_TEST_CLIENT`) sends the brand. Each server runs in a fresh folder with fresh HORIZON_HOME
 and XDG folders (lab.game_env), on a free port. Build first:
     cargo build --profile fast -p horizon-client --bin horizon-client
-    cargo build --profile fast -p horizon-bots
 """
 import argparse
 import json
@@ -25,7 +24,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
-from server_bench import DONE, Server  # noqa: E402
+from server_bench import DONE, Server, fixture_client  # noqa: E402
 
 EXE = '.exe' if os.name == 'nt' else ''
 REASON = 'This server is for the Horizon client: playhorizon.dev'
@@ -45,10 +44,10 @@ class Failed(Exception):
     pass
 
 
-def bot(bins, port, out, name, *extra):
+def bot(port, out, name, *extra):
     """One bot for a few seconds: its report's entry."""
     report = out / f'{name}.json'
-    subprocess.run([bins / f'horizon-bots{EXE}', '--server', f'127.0.0.1:{port}', '--bots', '1',
+    subprocess.run([fixture_client(), '--server', f'127.0.0.1:{port}', '--bots', '1',
                     '--behaviour', 'idle', '--seconds', '3', '--name', name, '--report', report, *extra],
                    check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
     return json.loads(report.read_text())['per_bot'][0]
@@ -73,7 +72,7 @@ def joined(entry):
 def check(bins, scratch, out):
     s, port = server(bins, scratch / 'off', out, 'off', {})
     try:
-        plain = bot(bins, port, out, 'Plain')
+        plain = bot(port, out, 'Plain')
     finally:
         s.stop()
     if not joined(plain):
@@ -81,7 +80,7 @@ def check(bins, scratch, out):
     print('off: a client without a brand joins')
     s, port = server(bins, scratch / 'on', out, 'on', {'horizon-clients-only': 'true'})
     try:
-        results = {name: bot(bins, port, out, name, *extra) for name, extra in
+        results = {name: bot(port, out, name, *extra) for name, extra in
                    [('None', ()), ('Vanilla', ('--brand', 'vanilla')), ('Horizon', ('--brand', 'horizon'))]}
         lines = s.since(0)
     finally:
@@ -102,6 +101,7 @@ def main():
     parser.add_argument('--bin-dir', default=str(lab.ROOT / 'target/fast'))
     parser.add_argument('--out', default=str(lab.LOCAL / 'server-horizon-only-e2e'))
     args = parser.parse_args()
+    fixture_client()
     bins, out = Path(args.bin_dir).resolve(), Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

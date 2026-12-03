@@ -49,9 +49,7 @@ pub fn enable(on: bool) {
 pub fn enabled() -> bool {
     ENABLED.load(Ordering::Relaxed)
 }
-/// Record this thread's spans even with spans off, their wall time only (no CPU clock read):
-/// what the render thread's slow frames spent their time in, for the opt-in performance
-/// statistics (`telemetry::Session::frame`). The thread takes them every frame ([`take`]).
+/// Record this thread's spans even with spans off, using wall time only (no CPU clock read).
 pub fn record_here(on: bool) {
     HERE.with(|h| h.set(on));
 }
@@ -223,50 +221,6 @@ pub fn take_raw() -> Vec<Span> {
 /// The frame's spans, summed by name, slowest first; clears them.
 pub fn take() -> Vec<Span> {
     merge(&take_raw())
-}
-/// What a frame spent its time in, from its spans as recorded ([`take_raw`]): the slowest of
-/// the outermost spans (summed by name, as a frame can tick several times), then the slowest
-/// span inside it while that one took at least half of it, and so on. The path of names
-/// (`tick/tick_mobs`) and the last one's milliseconds; `None` without spans.
-pub fn culprit(raw: &[Span]) -> Option<(String, f32)> {
-    // The spans directly inside each one: recorded just before it, one level deeper.
-    let mut inside: Vec<Vec<usize>> = vec![Vec::new(); raw.len()];
-    let mut outer: Vec<usize> = Vec::new();
-    for (i, span) in raw.iter().enumerate() {
-        while let Some(&j) = outer.last()
-            && raw[j].depth > span.depth
-        {
-            outer.pop();
-            inside[i].push(j);
-        }
-        outer.push(i);
-    }
-    let slowest = |group: &[usize]| {
-        let mut sums: Vec<(&'static str, f32, Vec<usize>)> = Vec::new();
-        for &i in group {
-            match sums.iter_mut().find(|s| s.0 == raw[i].name) {
-                Some(sum) => {
-                    sum.1 += raw[i].ms;
-                    sum.2.push(i);
-                }
-                None => sums.push((raw[i].name, raw[i].ms, vec![i])),
-            }
-        }
-        sums.into_iter().max_by(|a, b| a.1.total_cmp(&b.1))
-    };
-    let (name, mut ms, mut at) = slowest(&outer)?;
-    let mut path = name.to_owned();
-    loop {
-        let next: Vec<usize> = at.iter().flat_map(|&i| inside[i].iter().copied()).collect();
-        match slowest(&next) {
-            Some((name, inner_ms, spans)) if inner_ms >= ms * 0.5 => {
-                path.push('/');
-                path.push_str(name);
-                (ms, at) = (inner_ms, spans);
-            }
-            _ => return Some((path, ms)),
-        }
-    }
 }
 /// Spans summed by name, slowest first.
 pub fn merge(spans: &[Span]) -> Vec<Span> {
@@ -589,6 +543,31 @@ pub mod startup {
         }
     }
 
+    pub fn title_shown() {
+        static SHOWN: AtomicBool = AtomicBool::new(false);
+        mark_once(&SHOWN, "title.shown");
+    }
+
+    static OPENING_WORLD: AtomicBool = AtomicBool::new(false);
+
+    pub fn world_opening() {
+        if on() && !OPENING_WORLD.swap(true, Ordering::Relaxed) {
+            arm("world.opening");
+        }
+    }
+
+    pub fn cancel_world_opening() {
+        if OPENING_WORLD.swap(false, Ordering::Relaxed) {
+            FILLING.store(false, Ordering::Relaxed);
+        }
+    }
+
+    pub fn world_frame() {
+        if OPENING_WORLD.swap(false, Ordering::Relaxed) {
+            mark("world.first_frame");
+        }
+    }
+
     /// Set while a world opens, a server is joined or the dimension changes,
     /// until the view first fills ([`view_filled`]).
     static FILLING: AtomicBool = AtomicBool::new(false);
@@ -788,39 +767,6 @@ mod tests {
         })
         .join()
         .unwrap();
-    }
-
-    /// A slow frame is put down to the slowest outer span, then to the span inside it that took
-    /// at least half of it; repeated spans (several ticks a frame) add up.
-    #[test]
-    fn a_frame_is_put_down_to_the_step_that_took_most_of_it() {
-        let span = |name, ms, depth| Span {
-            name,
-            ms,
-            cpu_ms: ms,
-            depth,
-        };
-        let frame = [
-            span("tick_mobs", 90.0, 1),
-            span("tick_items", 5.0, 1),
-            span("tick", 100.0, 0),
-            span("tick_mobs", 90.0, 1),
-            span("tick", 100.0, 0),
-            span("r_uploads", 120.0, 1),
-            span("renderer", 150.0, 0),
-        ];
-        assert_eq!(
-            super::culprit(&frame),
-            Some(("tick/tick_mobs".to_owned(), 180.0))
-        );
-        // Spread over many steps: the outer span alone.
-        let spread = [
-            span("tick_mobs", 40.0, 1),
-            span("tick_items", 40.0, 1),
-            span("tick", 300.0, 0),
-        ];
-        assert_eq!(super::culprit(&spread), Some(("tick".to_owned(), 300.0)));
-        assert_eq!(super::culprit(&[]), None);
     }
 
     /// Laps record the steps between them while spans are on, and nothing while off.

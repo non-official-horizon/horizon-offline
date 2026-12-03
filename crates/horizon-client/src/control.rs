@@ -123,8 +123,8 @@ fn random_token() -> String {
 }
 
 /// Writes the endpoint file so that only this user can read it, even over an older file
-/// (`horizon_server_files::private_file`).
-use horizon_server_files::private_file::write_private;
+/// (`crate::server::private_file`).
+use crate::server::private_file::write_private;
 
 /// Constant-time comparison of the presented token.
 fn same_token(a: &str, b: &str) -> bool {

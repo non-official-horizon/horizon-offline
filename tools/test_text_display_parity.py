@@ -28,7 +28,7 @@ def main():
     fixtures.write_text(''.join(json.dumps(c, ensure_ascii=False) + '\n' for c in cases))
     classes = build / 'classes'
     classes.mkdir(exist_ok=True)
-    source = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaTextDisplayOracle.java'
+    source = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaTextDisplayOracle.java'
     sources = [Path(__file__).resolve(), source,
         lab.ROOT / 'crates/horizon-client/src/text_display.rs',
         lab.ROOT / 'crates/horizon-protocol/src/entity_data.rs', lab.ROOT / 'Cargo.lock']
@@ -36,7 +36,7 @@ def main():
     cp = os.pathsep.join(map(str, [jars['server'], *libraries]))
     run = lambda command, name: harness.run_logged(command, build, name)
     run(['javac', '--release', lock['minecraft']['java_major'], '-proc:none', '-sourcepath',
-         lab.ROOT / 'mods/horizon/src/test/java', '-cp', cp, '-d', classes, source], 'compile-java')
+         lab.ROOT / 'tools/java/src/test/java', '-cp', cp, '-d', classes, source], 'compile-java')
     run(['java', '-Xmx1G', '-cp', str(classes) + os.pathsep + cp,
          'dev.horizonlab.parity.VanillaTextDisplayOracle', fixtures, build / 'java.jsonl'], 'java')
     command = harness.build_probe(build, 'text_display_fixture')

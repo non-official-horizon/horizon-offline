@@ -36,7 +36,7 @@ def main():
     inputs.write_text("".join(json.dumps(case) + "\n" for case in fixtures), encoding="utf-8")
     classes = build / "classes"
     classes.mkdir(exist_ok=True)
-    sources = lab.ROOT / "mods/horizon/src/test/java/dev/horizonlab/parity"
+    sources = lab.ROOT / "tools/java/src/test/java/dev/horizonlab/parity"
     tested_paths = [Path(__file__), sources / "ParityData.java", sources / "VanillaBrewingFuelOracle.java",
                     lab.ROOT / "crates/horizon-client-render/examples/brewing_fuel_probe.rs",
                     lab.ROOT / "crates/horizon-client-render/src/brewing.rs",

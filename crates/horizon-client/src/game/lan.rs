@@ -2062,17 +2062,6 @@ impl Game<'_> {
                 event @ (HostEvent::Chat { .. } | HostEvent::Warn(_) | HostEvent::Error(_)) => {
                     self.lan_log_event(event);
                 }
-                HostEvent::Ban { uuid, name, reason } => {
-                    self.anticheat_ban(&mut host.hub, uuid, &name, &reason);
-                }
-                HostEvent::ChatFiltered {
-                    sender,
-                    name,
-                    place,
-                    text,
-                    count,
-                    action,
-                } => self.chat_filtered(&mut host, sender, &name, place, &text, count, action),
                 HostEvent::PlayerChat { sender, text } => {
                     if let Some(g) = host.hub.guests.iter().find(|g| g.uuid == sender) {
                         if self.options.dedicated.is_some() {
@@ -2820,7 +2809,6 @@ impl Game<'_> {
         self.lan_update_waypoints(&mut host);
         self.lan_sync_scoreboard(&mut host);
         self.lan_sync_border(&mut host);
-        host.hub.anticheat_ping();
         drop(holding);
         self.flush_attachment_sync(&mut host);
         self.flush_native_net(&mut host);
@@ -3422,10 +3410,8 @@ fn event_kind(event: &HostEvent) -> EventKind {
         HostEvent::Flight { conn, .. } => ("flight", Some(*conn), None),
         HostEvent::Chat { .. } => ("chat line", None, None),
         HostEvent::PlayerChat { .. } => ("chat", None, None),
-        HostEvent::ChatFiltered { name, .. } => ("filtered chat", None, Some(name.clone())),
         HostEvent::Warn(_) => ("warning", None, None),
         HostEvent::Error(_) => ("error", None, None),
-        HostEvent::Ban { name, .. } => ("ban", None, Some(name.clone())),
     }
 }
 

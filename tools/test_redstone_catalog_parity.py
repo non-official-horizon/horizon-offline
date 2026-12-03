@@ -215,7 +215,7 @@ def main():
     classes = work / 'classes'
     classes.mkdir(exist_ok=True)
     deps = os.pathsep.join(map(str, [jars['server'], *libraries]))
-    java_root = lab.ROOT / 'mods/horizon/src/test/java'
+    java_root = lab.ROOT / 'tools/java/src/test/java'
     oracle = java_root / 'dev/horizonlab/parity/VanillaRedstoneCatalogOracle.java'
     started = time.time()
     run(['javac', '--release', str(lock['minecraft']['java_major']), '-proc:none', '-nowarn', '-sourcepath', str(java_root),

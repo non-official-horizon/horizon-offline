@@ -1,7 +1,7 @@
 //! The machine a report was measured on. CPU, RAM and OS are detected here; the GPU and the display
 //! come from the program that rendered (the game knows its adapter, the launcher its window).
 
-use horizon_telemetry::system::command_output as output;
+use crate::system::{self, command_output as output};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -63,7 +63,7 @@ pub struct Display {
 
 impl Hardware {
     pub fn detect() -> Hardware {
-        let probes = probes();
+        let probes = system::cpu_and_form();
         Hardware {
             os: std::env::consts::OS.to_owned(),
             os_version: os_version(),
@@ -71,11 +71,11 @@ impl Hardware {
             cpu: cpu(),
             cpu_threads: std::thread::available_parallelism().ok().map(|n| n.get()),
             cpu_cores: probes.cores,
-            cpu_base_mhz: probes.base,
-            cpu_boost_mhz: probes.boost,
+            cpu_base_mhz: probes.base_mhz,
+            cpu_boost_mhz: probes.boost_mhz,
             ram_mb: ram_bytes().map(|b| b >> 20),
             storage: None,
-            form: probes.form,
+            form: probes.form.map(str::to_owned),
             gpu: None,
             display: None,
         }
@@ -84,28 +84,9 @@ impl Hardware {
     /// [`Hardware::detect`] with the kind of drive `game_dir` is on.
     pub fn detect_in(game_dir: &std::path::Path) -> Hardware {
         Hardware {
-            storage: horizon_telemetry::system::storage(game_dir).map(str::to_owned),
+            storage: system::storage(game_dir).map(str::to_owned),
             ..Hardware::detect()
         }
-    }
-}
-
-/// What the telemetry probes read (`horizon_telemetry::system`).
-struct Probes {
-    cores: Option<u16>,
-    base: Option<u32>,
-    boost: Option<u32>,
-    form: Option<String>,
-}
-
-fn probes() -> Probes {
-    let s = horizon_telemetry::payload::System::detect();
-    let some = |n: u32| (n > 0).then_some(n);
-    Probes {
-        cores: (s.cores > 0).then_some(s.cores),
-        base: some(s.cpu_base_mhz),
-        boost: some(s.cpu_boost_mhz),
-        form: (!s.form.is_empty()).then_some(s.form),
     }
 }
 
@@ -131,7 +112,7 @@ pub fn load_average() -> Option<f64> {
 
 /// `ac` or `battery`; `None` where it can't be read (and on machines without a battery on Linux).
 pub fn power_source() -> Option<&'static str> {
-    horizon_telemetry::system::power()
+    system::power()
 }
 
 /// Resident memory of a process, in bytes (macOS, Linux).
@@ -203,7 +184,7 @@ fn os_version() -> Option<String> {
 fn cpu() -> Option<String> {
     let info = std::fs::read_to_string("/proc/cpuinfo").ok()?;
     // x86 names the CPU per core; arm64 only gives the core's implementer and part.
-    horizon_telemetry::system::linux_cpu_name(&info)
+    system::linux_cpu_name(&info)
 }
 
 #[cfg(target_os = "linux")]
@@ -225,12 +206,12 @@ fn key_value<'a>(text: &'a str, key: &str, sep: char) -> Option<&'a str> {
 
 #[cfg(target_os = "windows")]
 fn os_version() -> Option<String> {
-    horizon_telemetry::system::windows_version()
+    system::windows_version()
 }
 
 #[cfg(target_os = "windows")]
 fn cpu() -> Option<String> {
-    horizon_telemetry::system::windows_cpu()
+    system::windows_cpu()
 }
 
 #[cfg(target_os = "windows")]

@@ -3578,11 +3578,6 @@ impl Game<'_> {
             );
             return;
         }
-        // The chat filter's mute commands (game/chat_filter.rs), on servers that filter.
-        if super::chat_filter::MUTE_COMMANDS.contains(&words[0]) && host.hub.chat_filter_on() {
-            self.guest_mute_command(host, conn, &words);
-            return;
-        }
         // Horizon's `/tempban` (game/tempban.rs), on dedicated servers.
         if super::tempban::TEMPBAN_COMMANDS.contains(&words[0]) && self.server_lists.is_some() {
             self.guest_tempban_command(host, conn, &words);
@@ -4910,7 +4905,6 @@ impl Game<'_> {
     /// regeneration and the food tick (ServerPlayer.doTick). Their hurt
     /// sounds are heard at the guest.
     fn guest_server_tick(&mut self, host: &mut LanHost, conn: u32) {
-        self.guest_replay(host, conn);
         self.guest_vehicle_tick(host, conn);
         // The last move's fall stands in for the server's delta movement.
         let fell = host

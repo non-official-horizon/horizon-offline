@@ -17,12 +17,12 @@ def pr(number, title="Fix a thing", labels=(), paths=("crates/horizon-client/src
 
 class ReleaseTrainTests(unittest.TestCase):
     def test_player_facing_paths(self):
-        exporters = {"mods/horizon/src/test/java/dev/horizonlab/parity/VanillaMobDataExporter.java"}
+        exporters = {"tools/java/src/test/java/dev/horizonlab/parity/VanillaMobDataExporter.java"}
         self.assertTrue(train.player_facing("crates/horizon-client/src/game.rs", "game"))
         self.assertTrue(train.player_facing("Cargo.lock", "game"))
         self.assertTrue(train.player_facing("xtask/src/main.rs", "game"))
         self.assertTrue(train.player_facing(next(iter(exporters)), "game", exporters))
-        self.assertFalse(train.player_facing("mods/horizon/src/test/java/dev/horizonlab/parity/VanillaFoodOracle.java", "game", exporters))
+        self.assertFalse(train.player_facing("tools/java/src/test/java/dev/horizonlab/parity/VanillaFoodOracle.java", "game", exporters))
         self.assertFalse(train.player_facing("crates/horizon-world/examples/probe.rs", "game"))
         self.assertFalse(train.player_facing("crates/horizon-client/README.md", "game"))
         self.assertFalse(train.player_facing("tools/test_food_parity.py", "game"))
@@ -109,7 +109,7 @@ class ReleaseTrainTests(unittest.TestCase):
         self.assertTrue(title.startswith("Horizon 0.2.0: "), title)
         body = body.removeprefix(train.PLAYERS + "\n\n")
         self.assertTrue(body.startswith("Horizon is numbered from now on: this is Horizon 0.2.0, the release after 2026.10.21."))
-        self.assertIn("`horizon-server update --version v0.2.0`", body)
+        self.assertIn("Extract the Windows ZIP and follow PLAY.txt.", body)
         title, body = train.notes("launcher", "launcher@0.2.0", [], [], previous="launcher-v0.17.0")
         self.assertEqual(title, "Horizon launcher 0.2.0")
         self.assertIn("the release after launcher 0.17.0", body)

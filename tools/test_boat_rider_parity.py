@@ -38,9 +38,9 @@ SOURCES = [
     'crates/horizon-client/src/game/boats.rs',
     'crates/horizon-client/src/game/remote_objects.rs',
     'crates/horizon-client/src/game/hand.rs',
-    'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaBoatRiderOracle.java',
-    'mods/horizon/src/test/java/dev/horizonlab/parity/ParityData.java',
-    'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaVehicleContainerOracle.java',
+    'tools/java/src/test/java/dev/horizonlab/parity/VanillaBoatRiderOracle.java',
+    'tools/java/src/test/java/dev/horizonlab/parity/ParityData.java',
+    'tools/java/src/test/java/dev/horizonlab/parity/VanillaVehicleContainerOracle.java',
     'tools/test_boat_rider_parity.py',
 ]
 
@@ -109,7 +109,7 @@ def main():
     lab.write_json(work / 'inputs.json', inputs)
     classes = work / 'classes'
     classes.mkdir(exist_ok=True)
-    sources = lab.ROOT / 'mods/horizon/src/test/java'
+    sources = lab.ROOT / 'tools/java/src/test/java'
     package = sources / 'dev/horizonlab/parity'
     dependencies = os.pathsep.join(map(str, [jars['client'], *baking.client_libraries()]))
 

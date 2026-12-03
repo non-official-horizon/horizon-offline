@@ -121,7 +121,7 @@ def main():
     resources = lab.LOCAL / 'horizon-client' / lock['minecraft']['version']
     resources_before = client.resource_fingerprint(resources)
     oracle = 'VanillaAutoJumpOracle'
-    parity = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity'
+    parity = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity'
     sources = [Path(__file__).resolve(), lab.ROOT / 'tools/oracle_harness.py', lab.ROOT / 'tools/lab.py',
                parity / (oracle + '.java'), parity / 'VanillaSceneCollisionOracle.java',
                parity / 'VanillaRegistryCollisionScanOracle.java', lab.ROOT / 'Cargo.lock',

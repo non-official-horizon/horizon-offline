@@ -44,7 +44,7 @@ def main():
                lab.ROOT / 'crates/horizon-client/src/game/remote_mob_data.rs',
                lab.ROOT / 'crates/horizon-client/src/mobs.rs',
                lab.ROOT / 'crates/horizon-client/src/lan/entity.rs',
-               lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaMobAirOracle.java']
+               lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaMobAirOracle.java']
     hashes = base.source_hashes(sources)
     rows = list(cases())
     inputs = build / 'inputs.txt'

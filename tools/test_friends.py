@@ -3,7 +3,7 @@
 
 (a) The code alone: a host Horizon opens a world and shares it (`friends
 host`) with no relay anywhere; a guest Horizon joins with the full invite
-code (`connect friend:CODE`) by dialling the endpoints in it. (b) A
+code (`connect friend:CODE`) by dialling the endpoints in it. (b) With `--relay`, a
 self-hosted relay run locally (`horizon-relay`): the host also gets a short
 code from it, and a guest started with HORIZON_FRIENDS_PATH=relay joins with
 the short code through it. Each time both sides must see the other's chat
@@ -13,7 +13,7 @@ why it can't join. `--baseline` first runs the same checks over plain LAN.
 The router is never asked to open a port (HORIZON_FRIENDS_UPNP=0) and STUN
 is off: nothing leaves the machine.
 
-    python3 tools/test_friends.py --client target/fast/horizon-client --relay target/fast/horizon-relay
+    python3 tools/test_friends.py --client target/fast/horizon-client --relay /path/to/horizon-relay
 
 The host runs on its integrated server thread (the window is a client of it).
 
@@ -246,7 +246,13 @@ def full(args, work):
     # this machine, so the code also holds 127.0.0.1 (a firewall such as
     # macOS's may hold back connections to the LAN address from an unsigned
     # binary started over SSH, which can't show its prompt).
-    env = {'HORIZON_FRIENDS_UPNP': '0', 'HORIZON_STUN_SERVERS': 'none', 'HORIZON_FRIENDS_LOOPBACK': '1'}
+    env = {
+        'HORIZON_FRIENDS_UPNP': '0',
+        'HORIZON_STUN_SERVERS': 'none',
+        'HORIZON_FRIENDS_LOOPBACK': '1',
+        'HORIZON_FRIENDS_PATH': '',
+        'HORIZON_RELAY_URL': '',
+    }
     host = Game(args.client, args.resources, work, 'host', env)
     games = [host]
     relay = None
@@ -290,6 +296,8 @@ def full(args, work):
         assert host_world(host) != code
         host('friends stop')
         print('leaving the world ends its code')
+        if args.relay is None:
+            return
         # (b) A self-hosted relay, run locally: the short code, relayed.
         relay, relay_log, relay_url = start_relay(args, work)
         set_relay(host, relay_url)
@@ -315,7 +323,6 @@ def full(args, work):
         reason = guest.wait('screen', lambda v: v['menu']['disconnected'], 30, 'the ended invite')['menu']['disconnected']
         assert 'invite has ended' in reason, reason
         print(f'after stopping: "{reason}"')
-        return code + short
     except Exception:
         for g in games:
             print(f'--- {g.home.name} log tail ---')
@@ -367,7 +374,7 @@ def one_side(args, work):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--client', type=Path, required=True)
-    parser.add_argument('--relay', type=Path, help='horizon-relay binary (started on a free local port)')
+    parser.add_argument('--relay', type=Path, help='optional external relay executable (started on a free local port)')
     parser.add_argument('--relay-url', help='--role: a relay already running elsewhere, HOST:PORT')
     parser.add_argument('--resources', type=Path, default=lab.RESOURCES)
     parser.add_argument('--role', choices=['host', 'guest'])
@@ -381,6 +388,8 @@ def main():
     parser.add_argument('--server-thread', action='store_true', help=argparse.SUPPRESS)
     parser.add_argument('--xvfb', action='store_true', help='run the games under xvfb-run (headless Linux)')
     args = parser.parse_args()
+    if args.relay is not None and not args.relay.is_file():
+        parser.error(f'--relay is not a file: {args.relay}')
     Game.prefix = ['xvfb-run', '-a'] if args.xvfb else []
     Game.extra = ['--offscreen'] if args.offscreen else []
     args.client, args.resources = args.client.resolve(), args.resources.resolve()
@@ -393,9 +402,9 @@ def main():
         work = Path(directory)
         if args.role:
             return one_side(args, work)
-        assert args.relay, 'give --relay (the relay binary, run locally for the relay half)'
         full(args, work)
-    print('Play with friends passed: the code alone and a self-hosted relay; chat, movement and blocks both ways')
+    paths = 'direct invitations and a self-hosted relay' if args.relay else 'direct invitations'
+    print(f'Play with friends passed: {paths}; chat, movement and blocks both ways')
 
 
 if __name__ == '__main__':

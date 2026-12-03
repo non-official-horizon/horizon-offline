@@ -107,7 +107,7 @@ and of 2 (Windows) or 1 (Linux) for `fast`.
 
 Crates recompiled: an edit in `horizon-world` recompiles `horizon-world` and the eight crates above it
 (`horizon-items`, `horizon-protocol`, `horizon-command`, `horizon-client-core`, `horizon-client-input`,
-`horizon-server-files`, `horizon-client-render` and `horizon-client`); one in `horizon-items` recompiles it,
+`horizon-client-render` and `horizon-client`); one in `horizon-items` recompiles it,
 `horizon-client-render` and `horizon-client`; one in `horizon-client-render` recompiles it and `horizon-client`;
 one in `game.rs` only `horizon-client`.
 

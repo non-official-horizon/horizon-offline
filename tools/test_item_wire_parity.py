@@ -141,7 +141,7 @@ def main():
     if args.prepare:
         lab.prepare()
     lock, jars, libraries = base.verify_artifacts()
-    oracle = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaItemWireOracle.java'
+    oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaItemWireOracle.java'
     classes = build / 'classes'
     classes.mkdir(exist_ok=True)
 
@@ -150,7 +150,7 @@ def main():
             base.run(list(map(str, command)), stdout=log, stderr=subprocess.STDOUT)
     dependency_path = os.pathsep.join(map(str, libraries))
     run(['javac', '--release', lock['minecraft']['java_major'], '-proc:none', '-sourcepath',
-         lab.ROOT / 'mods/horizon/src/test/java', '-cp', str(jars['server']) + os.pathsep + dependency_path,
+         lab.ROOT / 'tools/java/src/test/java', '-cp', str(jars['server']) + os.pathsep + dependency_path,
          '-d', classes, oracle], 'compile-java')
     fixtures = build / 'fixtures.tsv'
     fixtures.write_text(''.join(f'{label}\t{{id:"minecraft:{ITEMS.get(label, "stick")}",count:1,components:{snbt}}}\n'

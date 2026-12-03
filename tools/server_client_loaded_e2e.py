@@ -8,10 +8,9 @@ pass, vanilla ignores the player's moves and actions. A bot that never sends tha
 spawn (0.5 blocks a tick): after 1.5 s the server still has it where it spawned; after 6 s its moves
 are taken. A bot that sends it moves at once.
 
-horizon-bots stand in for the clients (`--no-loaded`). The server runs in a fresh folder with fresh
+Set `HORIZON_TEST_CLIENT` to a compatible external test client (`--no-loaded`). The server runs in a fresh folder with fresh
 HORIZON_HOME and XDG folders (lab.game_env), on a free port. Build first:
     cargo build --profile fast -p horizon-client --bin horizon-client
-    cargo build --profile fast -p horizon-bots
 """
 import argparse
 import os
@@ -26,13 +25,13 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
 from server_horizon_only_e2e import Failed, server  # noqa: E402
+from server_bench import fixture_client  # noqa: E402
 
-EXE = '.exe' if os.name == 'nt' else ''
 
 
-def bot(bins, port, name, *extra):
+def bot(port, name, *extra):
     return subprocess.Popen(
-        [bins / f'horizon-bots{EXE}', '--server', f'127.0.0.1:{port}', '--bots', '1', '--behaviour', 'idle',
+        [fixture_client(), '--server', f'127.0.0.1:{port}', '--bots', '1', '--behaviour', 'idle',
          '--seconds', '10', '--name', name, *extra],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -53,9 +52,9 @@ def height(s, player):
     raise Failed(f'no answer to `data get entity {player} Pos[1]`')
 
 
-def watch(s, port, bins, name, *extra):
+def watch(s, port, name, *extra):
     """The bot's height on the server when it joins, 1.5 s later and 6 s later."""
-    b = bot(bins, port, name, *extra)
+    b = bot(port, name, *extra)
     try:
         s.wait_for(rf'{name}0 joined the game', 60)
         start = height(s, f'{name}0')
@@ -72,8 +71,8 @@ def watch(s, port, bins, name, *extra):
 def check(bins, scratch, out):
     s, port = server(bins, scratch / 'server', out, 'server', {})
     try:
-        late = watch(s, port, bins, 'Late', '--no-loaded')
-        loaded = watch(s, port, bins, 'Loaded')
+        late = watch(s, port, 'Late', '--no-loaded')
+        loaded = watch(s, port, 'Loaded')
     finally:
         s.stop()
     start, early, after = late
@@ -93,6 +92,7 @@ def main():
     parser.add_argument('--bin-dir', default=str(lab.ROOT / 'target/fast'))
     parser.add_argument('--out', default=str(lab.LOCAL / 'server-client-loaded-e2e'))
     args = parser.parse_args()
+    fixture_client()
     bins, out = Path(args.bin_dir).resolve(), Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

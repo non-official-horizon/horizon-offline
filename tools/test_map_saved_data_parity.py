@@ -43,10 +43,10 @@ def main():
     inputs = out / "cases.json"
     inputs.write_text(json.dumps(cases, sort_keys=True) + "\n", encoding="utf-8")
     lock, jars, libraries = base.verify_artifacts()
-    source = lab.ROOT / "mods/horizon/src/test/java/dev/horizonlab/parity/VanillaMapSavedDataOracle.java"
+    source = lab.ROOT / "tools/java/src/test/java/dev/horizonlab/parity/VanillaMapSavedDataOracle.java"
     tested_sources = base.source_hashes([
         Path(__file__), source,
-        lab.ROOT / "mods/horizon/src/test/java/dev/horizonlab/parity/ParityData.java",
+        lab.ROOT / "tools/java/src/test/java/dev/horizonlab/parity/ParityData.java",
         lab.ROOT / "crates/horizon-client/src/game/maps.rs",
         lab.ROOT / "crates/horizon-client/src/game/maps/save_tests.rs",
         lab.ROOT / "crates/horizon-client/Cargo.toml",
@@ -60,7 +60,7 @@ def main():
             base.run(list(map(str, command)), stdout=log, stderr=subprocess.STDOUT, env=env)
 
     run(["javac", "--release", lock["minecraft"]["java_major"], "-proc:none",
-         "-sourcepath", lab.ROOT / "mods/horizon/src/test/java", "-cp", classpath,
+         "-sourcepath", lab.ROOT / "tools/java/src/test/java", "-cp", classpath,
          "-d", classes, source], "compile-java")
     java = out / "java.txt"
     run(["java", "-Xmx1G", "-cp", str(classes) + os.pathsep + classpath,

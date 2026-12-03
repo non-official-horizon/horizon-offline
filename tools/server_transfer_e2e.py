@@ -5,7 +5,7 @@ Two engines (`horizon-client --dedicated`) run with `[transfer]` on (`--transfer
 (`forwarding.secret`), as docs/server.md requires. This harness is the proxy: a small relay per engine answers
 the engine's `velocity:player_info` request with a signed payload (docs/velocity-forwarding.md), then copies
 bytes both ways, and the control requests are sent on each engine's control socket. The player is a
-horizon-bots client; the hand-over's two connections are two bot processes with the same name, as a proxy
+external test client; the hand-over's two connections are two client processes with the same name, as a proxy
 holds two connections for one client.
 
     python3 tools/server_transfer_e2e.py --bin-dir target/fast
@@ -34,7 +34,7 @@ The engines run in a fresh folder with fresh HORIZON_HOME and XDG folders (lab.g
 window. Every request, reply (records shortened) and check goes to --out/steps.json, with both servers' logs.
 Build first:
     cargo build --profile fast -p horizon-client --bin horizon-client
-    cargo build --profile fast -p horizon-bots
+Set `HORIZON_TEST_CLIENT` to a compatible external test client.
 """
 import argparse
 import base64
@@ -56,12 +56,12 @@ import uuid as uuidlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
-from server_bench import DONE, Server  # noqa: E402
+from server_bench import DONE, Server, fixture_client  # noqa: E402
 
 EXE = '.exe' if os.name == 'nt' else ''
 SECRET = b'server-transfer-e2e-secret'
 NAME = 'Mover'
-PLAYER = NAME + '0'  # horizon-bots names its bots PREFIX0, PREFIX1...
+PLAYER = NAME + '0'  # The test client names its players PREFIX0, PREFIX1...
 PROPERTIES = {
     'online-mode': 'false',
     'white-list': 'false',
@@ -148,7 +148,7 @@ def send_frame(sock, body):
 
 
 def offline_uuid(name):
-    """UUID.nameUUIDFromBytes("OfflinePlayer:" + name), as an offline server and horizon-bots derive it."""
+    """UUID.nameUUIDFromBytes("OfflinePlayer:" + name), as an offline server derives it."""
     md5 = bytearray(hashlib.md5(('OfflinePlayer:' + name).encode()).digest())
     md5[6] = (md5[6] & 0x0F) | 0x30
     md5[8] = (md5[8] & 0x3F) | 0x80
@@ -396,13 +396,13 @@ def short(reply):
 
 
 class Bot:
-    """One horizon-bots client standing still, through a relay."""
+    """One test client standing still, through a relay."""
 
-    def __init__(self, bins, port, out, label, seconds, *extra):
+    def __init__(self, port, out, label, seconds, *extra):
         self.report = out / f'bot-{label}.json'
         self.log = (out / f'bot-{label}.log').open('w')
         self.process = subprocess.Popen(
-            [str(bins / f'horizon-bots{EXE}'), '--server', f'127.0.0.1:{port}', '--bots', '1',
+            [str(fixture_client()), '--server', f'127.0.0.1:{port}', '--bots', '1',
              '--behaviour', 'stand', '--seconds', str(seconds), '--name', NAME, '--report', str(self.report),
              *extra],
             stdout=self.log, stderr=subprocess.STDOUT, env=lab.game_env())
@@ -439,7 +439,7 @@ def run(bins, resources, scratch, out):
         steps.note('both engines up, transfers on, forwarding on', True, ports={'a': a.port, 'b': b.port})
 
         # 1. The player on A, through the proxy; a direct login is refused.
-        direct = Bot(bins, a.port, out, 'direct', 20)
+        direct = Bot(a.port, out, 'direct', 20)
         bots.append(direct)
         direct.process.wait(60)
         steps.check('a login that skips the proxy is refused',
@@ -449,7 +449,7 @@ def run(bins, resources, scratch, out):
         # slot 36, where the diamonds go) and puts it in the 2x2 crafting grid (slot 1): two
         # ServerboundContainerClickPackets (window 0, a pickup each, no predicted slots).
         clicks = ','.join(f'{tick}:{CONTAINER_CLICK}:{click_body(slot)}' for tick, slot in ((60, 36), (64, 1)))
-        first = Bot(bins, relay_a.port, out, 'first', 240, '--raw', clicks)
+        first = Bot(relay_a.port, out, 'first', 240, '--raw', clicks)
         bots.append(first)
         a.server.wait_for(rf'{PLAYER} joined the game', 60)
         a.server.console(f'give {PLAYER} minecraft:diamond 5')
@@ -507,7 +507,7 @@ def run(bins, resources, scratch, out):
 
         # 4. The second connection logs in to B, held.
         mark_b = b.server.count()
-        second = Bot(bins, relay_b.port, out, 'second', 240)
+        second = Bot(relay_b.port, out, 'second', 240)
         bots.append(second)
         b.server.wait_for(rf'{PLAYER} is held: it arrives from another server', 60)
         steps.check('4. the login on B is held, and announced to no one',
@@ -587,7 +587,7 @@ def run(bins, resources, scratch, out):
         reply = b.ask(f'player-export {player_uuid} freeze')
         back = (reply.get('record') or {}).get('handover')
         steps.check('cancel: player-export freeze on B', reply.get('ok') is True and back, reply=short(reply))
-        third = Bot(bins, relay_a.port, out, 'third', 60)
+        third = Bot(relay_a.port, out, 'third', 60)
         bots.append(third)
         a.server.wait_for(rf'{PLAYER} is held: it arrives from another server', 60)
         reply = a.ask(f'player-drop {player_uuid}')
@@ -628,6 +628,7 @@ def main():
     parser.add_argument('--resources', default=str(lab.RESOURCES), help='the prepared game files')
     parser.add_argument('--out', default=str(lab.LOCAL / 'server-transfer-e2e'))
     args = parser.parse_args()
+    fixture_client()
     bins, out = Path(args.bin_dir).resolve(), Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

@@ -78,7 +78,7 @@ def main():
              'crates/horizon-world/tests/snbt_unicode_order.rs',
              'crates/horizon-world/examples/probe/main.rs',
              'crates/horizon-world/examples/probe/snbt_unicode_fixture.rs',
-             'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaSnbtUnicodeOracle.java',
+             'tools/java/src/test/java/dev/horizonlab/parity/VanillaSnbtUnicodeOracle.java',
              'tools/test_snbt_unicode_parity.py']
     sources = [lab.ROOT / path for path in paths]
     hashes = base.source_hashes(sources)

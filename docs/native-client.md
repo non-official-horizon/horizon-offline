@@ -8,64 +8,19 @@ hardness/tool rules, collect drops from the block loot tables, place blocks,
 craft in the 2x2 inventory grid or on a crafting table, and save and reload worlds
 in vanilla's Anvil format.
 
-**Status:** playable; players get it through [the launcher](../launcher/README.md). The [Java parity table](../README.md#project-status)
-in the README scores each subsystem against vanilla and lists what is still
-missing; [Rust rewrite status](rust-parity.md) has the details.
-
-On Windows, the launcher uses a stable executable path for each game home across
-release and native-mod updates. Its private runtime copy lives under the launcher's
-data folder in `run/<home key>/game/`; installed versions remain intact. Opening a
-world to other machines can still require an initial Windows Firewall permission.
-The launcher does not create firewall rules or change network-profile settings.
-
-## musl Linux: manual installation
-
-On x86-64 musl distributions, download `horizon-linux-musl-x86_64.tar.gz` from the
-[Nightly release](https://github.com/horizon-rust/horizon/releases/tag/nightly), when available. This optional
-build is omitted if its build fails. The launcher does not install or update it. Its desktop gameplay and
-vanilla parity are still unverified; see the [musl build limitations](release-flow.md#builds).
-
-You need a working X11 or Wayland desktop, musl, libgcc, ALSA and libudev. For Vulkan, install both the loader
-(`libvulkan.so.1`) and your GPU's driver. On Alpine, the common runtime packages are:
-
-```sh
-sudo apk add musl libgcc alsa-lib eudev-libs vulkan-loader
-```
-
-Install the appropriate Mesa/Vulkan driver and window-system libraries for your desktop separately; OpenGL
-also needs a working musl-compatible OpenGL/EGL stack. NVIDIA's proprietary userspace drivers require glibc
-and cannot be loaded by this build; see [Alpine's GPU requirements](https://wiki.alpinelinux.org/wiki/Requirements).
-
-Resource preparation needs a **musl-compatible system JDK 25** (including `java` and `javac`). Mojang's bundled
-Linux Java runtime needs glibc. Install JDK 25 from your distribution or another musl-compatible provider,
-set `JAVA_HOME` to that JDK, and check `"$JAVA_HOME/bin/java" -version`. You also need your own Minecraft Java
-Edition 26.3 installation and its server jar. Download the server jar yourself from the `downloads.server.url`
-in that version's launcher JSON. Horizon's preparer does not download it.
-
-Extract the archive and, inside its folder, run the following with your actual paths:
-
-```sh
-./horizon-prepare --prepare --minecraft-dir /path/to/minecraft --server-jar /path/to/server.jar
-./horizon-prepare sounds --minecraft-dir /path/to/minecraft
-./horizon-client --resources "$PWD/.local/horizon-client/26.3"
-```
-
-The sounds command copies the sounds from your Minecraft installation's asset store. If that store is
-incomplete, obtain the missing assets through your Minecraft launcher first. Preparation details and alternative
-layouts are described below.
-
-Updates are manual: download and extract the next musl archive, prepare its resources, and use that version's
-programs. Keep your saves in a separate `HORIZON_HOME` and point each version at it. Back up saves before
-updating. The bundled `horizon-server` also refuses automatic updates because the server update archives use
-glibc. An absent musl archive is not a reason to install the glibc archive on a musl system.
+**Status:** playable on Windows with `horizon-client.exe`; see the [instructions included in the ZIP](../packaging/PLAY.txt).
+[Rust rewrite status](rust-parity.md) tracks parity against vanilla.
 
 ## Run from a checkout
+
+Run `git submodule update --init` before building a fresh checkout. Cargo uses the
+local contents of `crates/horizon-friends` and `crates/horizon-mcp`.
 
 Use current stable Rust (1.90+) and JDK 25 (Python 3.10+ only for the development
 harnesses). A checkout never
 downloads the game: resource preparation imports **your own copy** (the 26.3
 client from your official launcher install, and the 26.3 server jar you
-downloaded yourself; see [Build from source](../README.md#build-from-source)),
+downloaded yourself; see [the preparation instructions](../packaging/PLAY.txt)),
 verifies it against the pinned checksums, runs vanilla's data generator and small
 exporters against those jars, and extracts the jar's assets and data into ignored
 `.local/horizon-client/26.3/`. Sounds (about 380 MB) are copied from your
@@ -78,9 +33,8 @@ later without rerunning the Java exporters, run `horizon-prepare panorama` (or
 `--minecraft-dir PATH` when using a different Minecraft installation.
 Prepared resources are private; never commit them.
 
-Preparation is `horizon-prepare` (`crates/horizon-prepare`, Rust): it needs no Python, only
-the JDK, for the small exporters that call Mojang's own code. Release folders ship it beside
-`horizon-client`, and the launcher prepares with it and copies the sounds as part of preparing.
+The release runs the preparer as `horizon-client.exe prepare`; developers can also run the
+`horizon-prepare` crate directly. It needs JDK 25 for the Java exporters.
 
 `--output DIR` puts the resources elsewhere (the exporters' scratch files stay in the version
 folder's `.local/`), for preparing and for the asset commands alike. `horizon-prepare --check`
@@ -113,9 +67,8 @@ verified, it is reused and the named files aren't read. Two things no such launc
   Java of the pinned version from `JAVA_HOME`, the `PATH`, `--java-home`, then the official
   launcher's runtimes.
 
-```sh
-cargo run --release -p horizon-prepare -- --prepare --server-jar ~/Downloads/server.jar
-cargo run --release -p horizon-prepare -- sounds
+```powershell
+cargo run --release -p horizon-prepare -- --complete --server-jar "$HOME\Downloads\server.jar"
 cargo run --release -p horizon-client -- --render-distance 12
 ```
 
@@ -150,20 +103,10 @@ Optional Windows allocator build features are documented in
 | Esc | Pause menu (Save and Quit) |
 
 Worlds autosave every 6000 ticks (5 minutes), when chunks unload and on quit.
-On headless Linux use `vscreen start ./target/release/horizon-client` and
-`vscreen shot`.
 
 Sound: the game prints the output it opened (`Horizon: audio output ...`) or
 why it has none (`Horizon: no sound: ...`). It opens none with
-`HORIZON_NO_AUDIO` set, nor on a `vscreen`, where tests run beside someone
-listening; `HORIZON_AUDIO=1` opens it there anyway, so send it to a null sink
-(`PIPEWIRE_PROPS='{ target.object=<sink> node.dont-fallback=true }'`). Don't
-mute a test run's stream in the mixer: PipeWire remembers the mute for every
-later `horizon-client`. The launcher starts the game as "Horizon" for that
-reason. On Linux, Horizon requests a 1024-frame fixed buffer for lower latency;
-if your audio server underruns (e.g. PipeWire with `min-quantum` ≥ 1024), set
-`HORIZON_AUDIO_BUFFER=2048` or `HORIZON_AUDIO_BUFFER=default` to use the backend's
-default buffer size.
+`HORIZON_NO_AUDIO` set.
 
 ### Agent control (`horizon-ctl` and MCP)
 
@@ -278,14 +221,11 @@ JSON schema for each; `screenshot` returns the frame as an image. Register it
 in an MCP client as a stdio server with the command `horizon-ctl` and the
 argument `mcp` (`--socket PATH` before `mcp` to pick a socket).
 
-**Transport.** On Linux and macOS the endpoint is a Unix socket:
-`$HORIZON_CONTROL`, else `$XDG_RUNTIME_DIR/horizon-control.sock`, or
-`--control-socket PATH` (`horizon-ctl --socket PATH`). Windows has no Unix
-sockets: there the game listens on a random `127.0.0.1` port and writes
+**Transport.** The game listens on a random `127.0.0.1` port and writes
 `{"transport":"tcp","port":N,"token":"..."}` to the endpoint path
 (`%TEMP%\horizon-control.json` by default), readable only by its user; the
-client's first line must be `auth TOKEN`. Any endpoint path ending in `.json`
-selects that transport on Linux and macOS too.
+client's first line must be `auth TOKEN`. Set `--control-socket PATH` on the
+game and `horizon-ctl --socket PATH` to use a different endpoint file.
 
 `tools/agent_control_e2e.py` checks it all on a virtual screen: it creates a
 world through the title menus, walks to a tree, breaks a log, crafts planks in
@@ -324,21 +264,9 @@ the large one; there are no game-mode images yet.
 
 ### Play on another of your machines
 
-Horizon targets desktop Linux, macOS and Windows (see [Windows ARM64](windows-arm64.md)).
-To play on another machine without Rust, JDK or prepared resources,
-package a release build where they exist:
-
-```sh
-cargo build --release -p horizon-client
-python3 tools/package_native_client.py --out ~/builds/horizon
-```
-
-The archive holds the binary, the prepared resources and `horizon.sh`. Copy it
-to the target machine (same OS and architecture), unpack it and run
-`horizon/horizon.sh`; `horizon.sh --install` adds an application menu entry.
-Saves and `options.txt` go to `~/.local/share/horizon` (or `$HORIZON_HOME`), so
-unpacking an update keeps them. The archive contains Mojang assets: keep it
-private.
+From a checkout, run `.\build.ps1 -Resources '.local\horizon-client\26.3'` in Developer PowerShell.
+Copy the resulting `dist\Horizon-Portable` folder to a Windows PC of the same architecture and open `Run.bat`.
+Keep the prepared resources private. Saves and settings stay in `partida\`.
 
 ## How it fits together
 

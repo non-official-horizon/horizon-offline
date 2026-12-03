@@ -175,7 +175,7 @@ def main():
     lines = fixtures()
     matched, report = h.run_harness(
         'ambient', 'VanillaAmbientOracle', 'ambient_fixture', ''.join(l + '\n' for l in lines),
-        extra_sources=[h.lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaSoundRig.java',
+        extra_sources=[h.lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaSoundRig.java',
                        h.lab.ROOT / 'crates/horizon-client/src/ambience.rs',
                        h.lab.ROOT / 'crates/horizon-client/examples/probe/audio_common/mod.rs'],
         java_args=[h.RESOURCES], rust_args=[h.RESOURCES],

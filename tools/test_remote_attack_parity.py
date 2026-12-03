@@ -70,7 +70,7 @@ def main():
         'and the server\'s view of the hit are server_knockback\'s; the path through Game to this decision is '
         'lan_e2e\'s.',
         sources=[lab.ROOT / 'crates/horizon-client/src/attack_strength.rs',
-                 lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/ParityData.java'],
+                 lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/ParityData.java'],
         expected_lines=sum(1 for _ in cases()))
 
 

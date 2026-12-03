@@ -1,6 +1,9 @@
 //! Horizon: native Rust client for Minecraft Java Edition 26.3 gameplay.
 #![forbid(unsafe_code)]
 
+#[cfg(not(windows))]
+compile_error!("This fork of Horizon supports Windows only.");
+
 #[cfg(not(any(feature = "system-allocator", feature = "alloc-census")))]
 #[global_allocator]
 static ALLOCATOR: horizon_threads::Allocator = horizon_threads::ALLOCATOR;
@@ -8,12 +11,11 @@ static ALLOCATOR: horizon_threads::Allocator = horizon_threads::ALLOCATOR;
 #[global_allocator]
 static ALLOCATOR: horizon_threads::CensusAllocator = horizon_threads::CensusAllocator;
 
-/// The mod API level this game serves, kept in the program for the launcher
-/// to read without running it (`horizon_mods::api_level::MARK`). `main`
-/// reads it, so the linker keeps it.
-static MOD_API_LEVEL: [u8; 27] = horizon_mods::api_level::MARK;
-
-fn main() {
-    std::hint::black_box(&MOD_API_LEVEL);
+fn main() -> std::process::ExitCode {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().is_some_and(|arg| arg == "prepare") {
+        return horizon_prepare::cli::run(args);
+    }
     horizon_client::entry::main();
+    std::process::ExitCode::SUCCESS
 }

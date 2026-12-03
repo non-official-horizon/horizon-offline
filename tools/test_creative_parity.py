@@ -33,7 +33,7 @@ except ImportError:
     import test_rust_parity as base
     import test_model_baking_parity as baking
 
-PARITY = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity'
+PARITY = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity'
 # Players' reports (anvil, crafting table, smithing table), other blocks of the
 # functional tab, case, spaces, colons and tag searches.
 QUERIES = ['', 'anvil', 'Anvil', 'ANVIL', 'crafting', 'crafting table', 'smithing', 'smithing table', 'table', 'chest',

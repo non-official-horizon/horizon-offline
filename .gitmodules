@@ -1,0 +1,8 @@
+[submodule "crates/horizon-friends"]
+	path = crates/horizon-friends
+	url = https://github.com/non-official-horizon/horizon-friends.git
+	branch = main
+[submodule "crates/horizon-mcp"]
+	path = crates/horizon-mcp
+	url = https://github.com/non-official-horizon/horizon-mcp.git
+	branch = main

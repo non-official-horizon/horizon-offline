@@ -1,5 +1,5 @@
 //! 1.21.5 to 1.21.4 (protocol 770 to 769): the mirror of `translate`'s `v1_21_4` (1.21.4 to 1.21.5), for a
-//! [`super::ClientSession`] whose client is 1.21.4 (roadmap `older-clients`).
+//! [`super::ClientSession`] whose client is 1.21.4.
 //!
 //! Clientbound, what 1.21.5 added is taken out again: the explosion's player knockback is a double and two floats,
 //! the player chat has no leading global index, the team's name tag visibility and collision rule are names rather

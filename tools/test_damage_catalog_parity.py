@@ -69,7 +69,7 @@ def main():
     build = lab.LOCAL / "rust-damage-catalog-parity"
     build.mkdir(parents=True, exist_ok=True)
     (build / "report.json").unlink(missing_ok=True)
-    source = lab.ROOT / "mods/horizon/src/test/java/dev/horizonlab/parity/VanillaDamageCatalogOracle.java"
+    source = lab.ROOT / "tools/java/src/test/java/dev/horizonlab/parity/VanillaDamageCatalogOracle.java"
     sources = [source, Path(__file__).resolve(),
                lab.ROOT / "crates/horizon-world/examples/damage_catalog_probe.rs",
                lab.ROOT / "crates/horizon-world/src/damage_source.rs",

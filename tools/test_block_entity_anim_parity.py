@@ -27,7 +27,7 @@ try:
 except ImportError:
     import lab, test_rust_parity as base, test_model_baking_parity as baking
 
-PARITY = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity'
+PARITY = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity'
 HORIZONTAL = ['north', 'south', 'west', 'east']
 ALL = ['down', 'up'] + HORIZONTAL
 FRAME = ['minecraft:prismarine', 'minecraft:prismarine_bricks', 'minecraft:sea_lantern', 'minecraft:dark_prismarine']

@@ -21,13 +21,13 @@ A ported mod pack against the same mods on their own loader (docs/modpacks.md, "
 Games:
   horizon       target/release/horizon-client, driven over its control socket
   vanilla       your own 26.3 client.jar + Fabric Loader + a dev-only driver
-                mod (mods/horizon/src/bench), built here; nothing of the game
+                mod (tools/java/src/bench), built here; nothing of the game
                 is redistributed
   vanilla-mods  the same + Sodium, Lithium, FerriteCore and ImmediatelyFast
                 (pinned in tools/benchmark-deps/mods.lock.json)
   neoforge      Minecraft 1.21.1 on NeoForge (dev-only, tools/neoforge_oracle.py
                 installs it under .local/neoforge-oracle) + a driver mod
-                (mods/horizon/src/neoforge-bench) + the jars of --mod-jars and
+                (tools/java/src/neoforge-bench) + the jars of --mod-jars and
                 --deps, the user's own; 26.3 options it does not know are ignored
 
 Many-entity stress scenes (tools/stress_scenes.py: mobs, dropped items, item frames, armor stands,
@@ -538,7 +538,7 @@ class LocalServer:
     def __enter__(self):
         self.log_path = self.dir / "server.log"
         self.log = self.log_path.open("w")
-        env = lab.game_env(HORIZON_TELEMETRY_URL="off") if self.kind == "horizon" else None
+        env = lab.game_env() if self.kind == "horizon" else None
         self.proc = subprocess.Popen(self.command, cwd=self.dir, env=env, stdin=subprocess.PIPE, text=True,
                                      stdout=self.log, stderr=subprocess.STDOUT)
         deadline = time.time() + 600
@@ -550,9 +550,9 @@ class LocalServer:
         return self
 
     def crowd(self, args):
-        """--server-bots: horizon-bots walking around the spawn for the whole run (they need a few seconds to join
+        """--server-bots: external test clients walking around spawn (they need a few seconds to join
         and settle), and the scene that flies over them: (name, from, to, pitch)."""
-        binary = Path(args.bots_build or args.build).resolve() / ("horizon-bots.exe" if sys.platform == "win32" else "horizon-bots")
+        binary = args.bots_bin.resolve()
         self.bots = subprocess.Popen([str(binary), "--server", self.address, "--bots", str(args.server_bots),
                                       "--behaviour", "walk", "--view-distance", "10", "--join-every", "0.1",
                                       "--seconds", "100000", "--seed", str(SEED)],
@@ -563,12 +563,12 @@ class LocalServer:
                 sx, sy, sz = json.loads(line)["spawn"]
                 break
             if time.time() > deadline:
-                raise RuntimeError("horizon-bots: no spawn position")
+                raise RuntimeError("Test client did not report a spawn position")
         else:
-            raise RuntimeError("horizon-bots ended before a bot spawned")
+            raise RuntimeError("Test client exited before a bot spawned")
         threading.Thread(target=self.bots.stdout.read, daemon=True).start()
         time.sleep(args.server_bots * 0.1 + 10)
-        # Bots fly 24 blocks above the spawn, 8 to 48 blocks out (horizon-bots' walk).
+        # The walk workload stays 24 blocks above spawn and 8 to 48 blocks from it.
         return ("crowd", (sx - 32.0, sy + 40.0, sz), (sx + 32.0, sy + 40.0, sz), 50.0)
 
     def __exit__(self, *_):
@@ -610,8 +610,7 @@ def run_horizon(args, distance):
         command.append("--offscreen")
     for carry in dev_mods(args):
         command += ["--dev-mod", str(carry)]
-    # Benchmark runs stay out of the live count and send nothing (docs/telemetry.md).
-    env = lab.game_env(HORIZON_TELEMETRY_URL="off")
+    env = lab.game_env()
     if args.warm:
         # A first start to the title screen builds what later starts reuse (the content-mod
         # root, the block behaviour snapshot). It is not measured: players see it once.
@@ -756,7 +755,7 @@ def extract_natives(jars, target):
 
 def build_bench_mod(jars):
     """Compiles the dev-only driver mod against your own client.jar."""
-    source = ROOT / "mods/horizon/src/bench"
+    source = ROOT / "tools/java/src/bench"
     build = WORK / "mod"
     classes = build / "classes"
     shutil.rmtree(classes, ignore_errors=True)
@@ -1189,10 +1188,12 @@ def main():
                         "a world: startup.join_ms is connect to loaded")
     p.add_argument("--server-build", help="--server horizon: the server's binary folder (default --build)")
     p.add_argument("--server-bots", type=int, default=0,
-                   help="--server: this many horizon-bots walk around the spawn, and a 'crowd' scene flies over them")
-    p.add_argument("--bots-build", help="--server-bots: horizon-bots' folder (default --build)")
+                   help="--server: this many test clients walk around spawn for the 'crowd' scene")
+    p.add_argument("--bots-bin", type=Path, help="--server-bots: path to a compatible external test client")
     p.add_argument("--table", nargs="+", metavar="LABEL", help="compare saved runs with matching recorded conditions, and exit")
     args = p.parse_args()
+    if args.server_bots and not (args.server and args.bots_bin and args.bots_bin.is_file()):
+        p.error("--server-bots needs --server and --bots-bin pointing to a compatible external test client")
     if args.table:
         try:
             table(args.table)

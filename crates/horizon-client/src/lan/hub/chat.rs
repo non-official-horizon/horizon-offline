@@ -229,16 +229,7 @@ impl Hub {
                 message.content
             )));
         }
-        // The chat filter (docs/chat-filter.md): after the chain took the message, before anyone sees it.
-        if !self.chat_allowed(
-            i,
-            &[&message.content],
-            super::chat_filter::Place::Chat,
-            events,
-        ) {
-            return;
-        }
-        // The mods may refuse it (a muted player), before anyone sees it.
+        // Native mods may refuse the message before anyone sees it.
         if self.mods_loaded {
             let (mut cancel, mut replies) = (false, Vec::new());
             native_player_chat(uuid, &name, &message.content, &mut replies, &mut cancel);

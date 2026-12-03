@@ -1,16 +1,16 @@
 //! `/tempban <player> <duration> [reason]`, a Horizon extra for dedicated servers: a ban that ends by
-//! itself. It is a `banned-players.json` entry with `expires` set, as the chat filter's automatic temporary
-//! ban makes (game/chat_filter.rs), so the login check, `/banlist` and vanilla's `/pardon` already treat it as
-//! they treat any ban, and it survives a restart. Operators of level 3 (`/ban`'s level) run it as a player; the
-//! console takes the same words without the slash. `/tempbanlist` lists the bans that end by themselves, with
-//! the time left. Vanilla has no such commands: they reach operators' command trees (completions included)
+//! itself. It is a `banned-players.json` entry with `expires` set, so it works with the login check,
+//! `/banlist` and vanilla's `/pardon`, and survives a restart. Operators of level 3 (`/ban`'s level)
+//! can run it; the console takes the same words without the slash. `/tempbanlist` lists expiring
+//! bans and the time left. Vanilla has no such commands: they reach operators' command trees (completions included)
 //! as a native mod's commands do (`moderation_commands`), and the game runs them itself.
-use super::{Game, chat_filter::Reply, dedicated, lan::LanHost};
-use horizon_chat_filter::{duration_text, now_millis, parse_duration};
+use super::{Game, dedicated, lan::LanHost};
+use horizon_client::auth::now_millis;
+use horizon_client::server::user_lists::{BanEntry, BanList, NameAndId, format_date};
 use horizon_client::{mod_api::NativeCommand, text::Text};
 use horizon_protocol::packets::play::{self, Clientbound as C};
 use horizon_protocol::text::translatable;
-use horizon_server_files::user_lists::{BanEntry, BanList, NameAndId, format_date};
+use horizon_world::nbt::Tag;
 
 /// The operator level `/tempban` needs, as `/ban`'s.
 const TEMPBAN_LEVEL: u8 = 3;
@@ -18,24 +18,127 @@ const TEMPBAN_LEVEL: u8 = 3;
 /// The commands of `tempban_command`: `/tempbanlist` lists the bans that end by themselves.
 pub(super) const TEMPBAN_COMMANDS: [&str; 2] = ["tempban", "tempbanlist"];
 
-/// Horizon's moderation commands in operators' command trees (`command_tree`'s usages, for operators of
-/// `/ban`'s level): the mute commands when the server filters chat (`chat_filter`), `/tempban` and
-/// `/tempbanlist` on a dedicated server (`dedicated`), where the game runs them.
-pub(super) fn moderation_commands(chat_filter: bool, dedicated: bool) -> Vec<NativeCommand> {
-    let mut usages = Vec::new();
-    if chat_filter {
-        usages.extend(super::chat_filter::MUTE_USAGES);
+/// The temporary-ban commands appear in dedicated-server operators' command trees.
+pub(super) fn moderation_commands(dedicated: bool) -> Vec<NativeCommand> {
+    if !dedicated {
+        return Vec::new();
     }
-    if dedicated {
-        usages.extend([
-            "tempban <player:player> <duration:word> [reason:text]",
-            "tempbanlist",
-        ]);
+    [
+        "tempban <player:player> <duration:word> [reason:text]",
+        "tempbanlist",
+    ]
+    .into_iter()
+    .map(|usage| NativeCommand::op(usage, TEMPBAN_LEVEL))
+    .collect()
+}
+
+const MINUTE: i64 = 60_000;
+const HOUR: i64 = 60 * MINUTE;
+const DAY: i64 = 24 * HOUR;
+
+fn parse_duration(text: &str) -> Option<i64> {
+    let unit = match text.as_bytes().last()? {
+        b's' => 1_000,
+        b'm' => MINUTE,
+        b'h' => HOUR,
+        b'd' => DAY,
+        b'w' => 7 * DAY,
+        _ => return None,
+    };
+    let count: i64 = text[..text.len() - 1].parse().ok()?;
+    (count > 0).then(|| count.checked_mul(unit)).flatten()
+}
+
+enum DurationUnit {
+    Minute,
+    Hour,
+    Day,
+}
+
+/// Round up: minutes through one hour, hours through two days, then days.
+fn duration_parts(millis: i64) -> (i64, DurationUnit) {
+    let (unit, kind) = if millis <= HOUR {
+        (MINUTE, DurationUnit::Minute)
+    } else if millis <= 2 * DAY {
+        (HOUR, DurationUnit::Hour)
+    } else {
+        (DAY, DurationUnit::Day)
+    };
+    (
+        millis.div_euclid(unit) + i64::from(millis.rem_euclid(unit) > 0),
+        kind,
+    )
+}
+
+fn duration_text(millis: i64) -> String {
+    let (count, unit) = duration_parts(millis);
+    let unit = match unit {
+        DurationUnit::Minute => "minute",
+        DurationUnit::Hour => "hour",
+        DurationUnit::Day => "day",
+    };
+    format!("{count} {unit}{}", if count == 1 { "" } else { "s" })
+}
+
+/// Keep the translation component and an English fallback for vanilla clients.
+#[derive(Debug, PartialEq)]
+pub(super) struct Reply(Text);
+
+impl Reply {
+    fn translated(key: &str, args: &[Text]) -> Self {
+        Self(Self::translation(key, args))
     }
-    usages
-        .into_iter()
-        .map(|usage| NativeCommand::op(usage, TEMPBAN_LEVEL))
-        .collect()
+
+    fn translation(key: &str, args: &[Text]) -> Text {
+        if key.starts_with("horizon.") {
+            static ENGLISH: std::sync::OnceLock<horizon_client::lang::Language> =
+                std::sync::OnceLock::new();
+            let english =
+                ENGLISH.get_or_init(|| horizon_client::lang::Language::load(&[], "en_us"));
+            Text::translate_with_fallback(key, english.get(key).unwrap_or(key), args)
+        } else {
+            Text::translate(key, args)
+        }
+    }
+
+    fn no_player() -> Self {
+        Self::translated("argument.entity.notfound.player", &[])
+    }
+
+    fn already_banned() -> Self {
+        Self::translated("commands.ban.failed", &[])
+    }
+
+    fn duration(millis: i64) -> Text {
+        let (count, unit) = duration_parts(millis);
+        let key = match (unit, count == 1) {
+            (DurationUnit::Minute, true) => "horizon.moderation.duration.minute",
+            (DurationUnit::Minute, false) => "horizon.moderation.duration.minutes",
+            (DurationUnit::Hour, true) => "horizon.moderation.duration.hour",
+            (DurationUnit::Hour, false) => "horizon.moderation.duration.hours",
+            (DurationUnit::Day, true) => "horizon.moderation.duration.day",
+            (DurationUnit::Day, false) => "horizon.moderation.duration.days",
+        };
+        Self::translation(key, &[Text::literal(count.to_string())])
+    }
+
+    fn with_reason(self, reason: Option<&str>) -> Self {
+        match reason {
+            Some(reason) => Self::translated(
+                "horizon.moderation.reason",
+                &[self.0, Text::literal(reason)],
+            ),
+            None => self,
+        }
+    }
+
+    fn tag(&self) -> Tag {
+        horizon_client::lan::data::component_nbt(&self.0.component())
+    }
+
+    pub(super) fn text(&self) -> Text {
+        self.0.clone()
+    }
 }
 
 /// `/tempbanlist`: the bans that end by themselves and haven't yet (`now`), the soonest to end first,
@@ -527,11 +630,10 @@ mod tests {
 
     #[test]
     fn moderation_commands_reach_only_operators_trees_and_only_where_the_game_runs_them() {
-        let names = |chat_filter, dedicated| {
-            let (tree, levels, problems) = super::super::native_server::command_tree(
-                &moderation_commands(chat_filter, dedicated),
-                |_| false,
-            );
+        let names = |dedicated| {
+            let commands = moderation_commands(dedicated);
+            let (tree, levels, problems) =
+                super::super::native_server::command_tree(&commands, |_| false);
             assert!(problems.is_empty(), "{problems:?}");
             for level in levels.values() {
                 assert_eq!(*level, 3);
@@ -549,22 +651,7 @@ mod tests {
             names.sort();
             names
         };
-        assert_eq!(
-            names(true, true),
-            [
-                "mute",
-                "mutelist",
-                "tempban",
-                "tempbanlist",
-                "tempmute",
-                "unmute"
-            ]
-        );
-        assert_eq!(names(false, true), ["tempban", "tempbanlist"]);
-        assert_eq!(
-            names(true, false),
-            ["mute", "mutelist", "tempmute", "unmute"]
-        );
-        assert!(names(false, false).is_empty());
+        assert_eq!(names(true), ["tempban", "tempbanlist"]);
+        assert!(names(false).is_empty());
     }
 }

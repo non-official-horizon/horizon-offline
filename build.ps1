@@ -1,69 +1,56 @@
-<#
-.SYNOPSIS
-  Builds Horizon Offline Launcher from source on Windows and installs it (install.ps1).
-
-.DESCRIPTION
-  Run from the repository's folder:
-    powershell -ExecutionPolicy Bypass -File build.ps1
-
-  It installs Rust (rustup) when it is missing, finds fxc.exe (the shader compiler of the
-  Windows SDK, which the launcher's UI needs) on any drive, builds the launcher and installs it
-  with Start menu and desktop shortcuts. Visual Studio Build Tools with "Desktop development with
-  C++" (the MSVC compiler and the Windows SDK) must be installed:
-  https://visualstudio.microsoft.com/visual-cpp-build-tools/
-#>
+[CmdletBinding()]
 param(
-    # Build only: don't install or start it.
-    [switch]$NoInstall
+    [Parameter(Mandatory)]
+    [string]$Resources,
+
+    [string]$Output,
+
+    [string]$Dxc
 )
 
-$ErrorActionPreference = "Stop"
-$Root = $PSScriptRoot
-function Say($text) { Write-Host "  $text" }
-
-# Rust
-$cargo = Join-Path $env:USERPROFILE ".cargo\bin\cargo.exe"
-if (-not (Test-Path $cargo)) {
-    $found = Get-Command cargo -ErrorAction SilentlyContinue
-    if ($found) { $cargo = $found.Source }
+$ErrorActionPreference = 'Stop'
+if ($env:OS -ne 'Windows_NT') {
+    throw 'Horizon Portable requires Windows.'
 }
-if (-not (Test-Path $cargo)) {
-    Say "Installing Rust (rustup)"
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    $init = Join-Path $env:TEMP "rustup-init.exe"
-    Invoke-WebRequest "https://static.rust-lang.org/rustup/dist/x86_64-pc-windows-msvc/rustup-init.exe" -OutFile $init -UseBasicParsing
-    & $init -y --default-toolchain stable --profile minimal
-    if ($LASTEXITCODE -ne 0) { throw "rustup failed" }
-    $cargo = Join-Path $env:USERPROFILE ".cargo\bin\cargo.exe"
+$Resources = (Get-Item -LiteralPath $Resources).FullName
+if (-not (Test-Path -LiteralPath (Join-Path $Resources 'horizon-resources.json') -PathType Leaf)) {
+    throw 'Resources must point to the complete folder created by horizon-prepare.'
 }
 
-# fxc.exe: the environment's, on PATH, or the newest x64 one in any Windows Kits folder.
-if (-not ($env:GPUI_FXC_PATH -and (Test-Path $env:GPUI_FXC_PATH)) -and -not (Get-Command fxc.exe -ErrorAction SilentlyContinue)) {
-    $kits = @("${env:ProgramFiles(x86)}\Windows Kits\10\bin", "$env:ProgramFiles\Windows Kits\10\bin")
-    $kits += Get-PSDrive -PSProvider FileSystem | ForEach-Object { Join-Path $_.Root "Windows Kits\10\bin" }
-    $fxc = $kits | Where-Object { Test-Path $_ } |
-        ForEach-Object { Get-ChildItem $_ -Recurse -Filter fxc.exe -ErrorAction SilentlyContinue } |
-        Where-Object { $_.Directory.Name -eq "x64" } |
-        Sort-Object { $_.Directory.Parent.Name } -Descending |
-        Select-Object -First 1
-    if (-not $fxc) {
-        throw "fxc.exe (Windows SDK) not found. Install Visual Studio Build Tools with 'Desktop development with C++': https://visualstudio.microsoft.com/visual-cpp-build-tools/"
+if (-not $Output) {
+    $Output = Join-Path $PSScriptRoot 'dist\Horizon-Portable'
+}
+$Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
+if (Test-Path -LiteralPath $Output) {
+    throw "Output already exists: $Output. Choose a new folder to keep existing saves safe."
+}
+
+if ($Dxc) {
+    $dxcFile = Get-Item -LiteralPath $Dxc
+    if ($dxcFile.PSIsContainer -or $dxcFile.Name -ne 'dxcompiler.dll') {
+        throw 'Dxc must point to a dxcompiler.dll that matches the architecture of the client.'
     }
-    $env:GPUI_FXC_PATH = $fxc.FullName
-    Say "Shader compiler: $($fxc.FullName)"
 }
 
-Say "Building the launcher (the first build takes a few minutes)"
-Push-Location (Join-Path $Root "launcher")
+Push-Location -LiteralPath $PSScriptRoot
 try {
-    & $cargo build --release --locked
-    if ($LASTEXITCODE -ne 0) { throw "The build failed (see above)" }
+    $metadata = cargo metadata --locked --no-deps --format-version 1
+    if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed.' }
+    $target = ($metadata | ConvertFrom-Json).target_directory
+    cargo build --locked --release -p horizon-client --bin horizon-client --features portable-client
+    if ($LASTEXITCODE -ne 0) { throw 'Client build failed.' }
+    $client = Join-Path $target 'release\horizon-client.exe'
+    if (-not (Test-Path -LiteralPath $client -PathType Leaf)) {
+        throw "Windows client not found at $client. Run this script with the default host target."
+    }
 } finally {
     Pop-Location
 }
-$exe = Join-Path $Root "launcher\target\release\horizon-launcher.exe"
-Say "Built $exe"
 
-if (-not $NoInstall) {
-    & (Join-Path $Root "install.ps1") -Exe $exe
+$null = New-Item -ItemType Directory -Path $Output
+Copy-Item -LiteralPath $client, (Join-Path $PSScriptRoot 'packaging\windows\Run.bat'), (Join-Path $PSScriptRoot 'LICENSE') -Destination $Output
+if ($Dxc) {
+    Copy-Item -LiteralPath $dxcFile.FullName -Destination $Output
 }
+Copy-Item -LiteralPath $Resources -Destination (Join-Path $Output 'resources') -Recurse
+Write-Output "Portable game: $(Join-Path $Output 'Run.bat')"

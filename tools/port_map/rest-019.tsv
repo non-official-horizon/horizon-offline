@@ -91,20 +91,20 @@ PermissionSetUnion.hasPermission	skip:other		no unions; a sender has one level
 PermissionSetUnion.union	skip:other		no unions; a sender has one level
 PermissionSetUnion.ensureNoUnionsWithinUnions	skip:java		constructor guard against nested unions
 PermissionTypes.bootstrap	skip:data		registry bootstrap of the permission codecs
-BanListEntry.<init>	port	crates/horizon-server-files/src/user_lists.rs::BanEntry::new	both vanilla constructors land here: a missing source becomes (Unknown); gap: minor: created is stamped with now instead of being passed, and a file's stored created date is kept by fields() through from_json
-BanListEntry.equals	port	crates/horizon-server-files/src/user_lists.rs::BanEntry::eq	same source, expiry, reason and user
+BanListEntry.<init>	port	crates/horizon-client/src/server/user_lists.rs::BanEntry::new	both vanilla constructors land here: a missing source becomes (Unknown); gap: minor: created is stamped with now instead of being passed, and a file's stored created date is kept by fields() through from_json
+BanListEntry.equals	port	crates/horizon-client/src/server/user_lists.rs::BanEntry::eq	same source, expiry, reason and user
 BanListEntry.hashCode	skip:java		hash for map keys; bans are keyed by uuid or ip string
-CachedUserNameToIdResolver.lookupGameProfile	port	crates/horizon-server-files/src/user_cache.rs::UserCache::get_by_name	cache first, then the profile lookup, then offline if allowed
-CachedUserNameToIdResolver.getTopMRUProfiles	inline	crates/horizon-server-files/src/user_cache.rs::UserCache::to_json	the 1000 most recently used entries
-CachedUserNameToIdResolver.writeGameProfile	inline	crates/horizon-server-files/src/user_cache.rs::UserCache::to_json	entry JSON with expiresOn
-CachedUserNameToIdResolver.readGameProfile	port	crates/horizon-server-files/src/user_cache.rs::UserCache::parse	reads entries with their expiry dates
+CachedUserNameToIdResolver.lookupGameProfile	port	crates/horizon-client/src/server/user_cache.rs::UserCache::get_by_name	cache first, then the profile lookup, then offline if allowed
+CachedUserNameToIdResolver.getTopMRUProfiles	inline	crates/horizon-client/src/server/user_cache.rs::UserCache::to_json	the 1000 most recently used entries
+CachedUserNameToIdResolver.writeGameProfile	inline	crates/horizon-client/src/server/user_cache.rs::UserCache::to_json	entry JSON with expiresOn
+CachedUserNameToIdResolver.readGameProfile	port	crates/horizon-client/src/server/user_cache.rs::UserCache::parse	reads entries with their expiry dates
 IpBanList.isBanned	port	crates/horizon-client/src/game/dedicated.rs::Lists::can_login	the IP ban branch of the login check
 IpBanList.getIpFromAddress	inline	crates/horizon-client/src/game/dedicated.rs::Lists::can_login	gap: minor: the address comes from IpAddr, not a cut of the text
 IpBanList.add	port	crates/horizon-client/src/game/dedicated.rs::Game::console_command	ban-ip: adds, replies, kicks matching players; gap: minor: no JSON-RPC ipBanned notice
 IpBanList.remove	port	crates/horizon-client/src/game/dedicated.rs::Game::console_command	pardon-ip: removes and replies; gap: minor: no JSON-RPC ipUnbanned notice
 IpBanList.clear	skip:server		only the JSON-RPC ban API calls clear (MinecraftBanListServiceImpl); Horizon has no JSON-RPC server
-IpBanListEntry.createIpInfo	port	crates/horizon-server-files/src/user_lists.rs::BanEntry::from_json	reads the ip field of an entry
-IpBanListEntry.serialize	port	crates/horizon-server-files/src/user_lists.rs::BanEntry::serialize	writes the ip field and the ban fields
+IpBanListEntry.createIpInfo	port	crates/horizon-client/src/server/user_lists.rs::BanEntry::from_json	reads the ip field of an entry
+IpBanListEntry.serialize	port	crates/horizon-client/src/server/user_lists.rs::BanEntry::serialize	writes the ip field and the ban fields
 OldUsersConverter.readOldListFormat	missing		the server reads `ops.json`, `whitelist.json` and `banned-players.json` (`game/dedicated.rs:439-441`); the pre-1.7 text lists have no reader
 OldUsersConverter.lookupPlayers	missing		part of the old list conversion, which has no counterpart: names are resolved by the json lists' own uuids
 OldUsersConverter.convertUserBanlist	missing		no conversion of an old `banned-players.txt`: the ban list is `banned-players.json` (`game/dedicated.rs:441`)
@@ -116,4 +116,4 @@ OldUsersConverter.convertPlayers	missing		old `world/players/*.dat` files are no
 OldUsersConverter.ensureDirectoryExists	skip:other		helper of the file moves, which Horizon does not do
 OldUsersConverter.areOldUserlistsRemoved	missing		the server does not refuse to start while old list files are still there
 OldUsersConverter.renameOldFile	missing		nothing renames a converted file to `.converted`
-OldUsersConverter.parseDate	port	crates/horizon-server-files/src/user_lists.rs::parse_date	parses the ban date format
+OldUsersConverter.parseDate	port	crates/horizon-client/src/server/user_lists.rs::parse_date	parses the ban date format

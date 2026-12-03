@@ -5,8 +5,8 @@ the provider's network name (ClientboundCommandsPacket sends it; the commands
 report does not). The list comes from VanillaCommandSuggestionsExporter run
 against the pinned client jar:
 
-  javac --release 25 -proc:none -sourcepath mods/horizon/src/test/java -cp CLIENT_CP \\
-      -d BUILD mods/horizon/src/test/java/dev/horizonlab/parity/VanillaCommandSuggestionsExporter.java
+  javac --release 25 -proc:none -sourcepath tools/java/src/test/java -cp CLIENT_CP \\
+      -d BUILD tools/java/src/test/java/dev/horizonlab/parity/VanillaCommandSuggestionsExporter.java
   java -cp BUILD:CLIENT_CP dev.horizonlab.parity.VanillaCommandSuggestionsExporter suggestions.tsv
   generate_command_suggestions.py suggestions.tsv
 """

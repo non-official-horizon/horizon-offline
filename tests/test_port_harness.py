@@ -4,7 +4,7 @@ import unittest
 
 from tools import port_harness as harness
 
-JAVAC = """/x/mods/horizon/src/test/java/dev/horizonlab/parity/ParityData.java:45: error: cannot find symbol
+JAVAC = """/x/tools/java/src/test/java/dev/horizonlab/parity/ParityData.java:45: error: cannot find symbol
   symbol:   variable WORLD
   location: class RegistryLayer
 1 error

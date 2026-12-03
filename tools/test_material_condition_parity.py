@@ -281,7 +281,7 @@ def main():
     resource_count=len(conditions)
     conditions.update({"horizon:aa_forward":'{"type":"not","invert":"horizon:zz_leaf"}',"horizon:zz_leaf":'{"type":"hole"}',"horizon:chain":'{"type":"not","invert":"horizon:aa_forward"}',"horizon:":'{"type":"steep"}'})
     (build/"conditions.json").write_text(json.dumps(conditions,separators=(",",":")),encoding="utf-8")
-    oracle=lab.ROOT/"mods/horizon/src/test/java/dev/horizonlab/parity/VanillaMaterialConditionOracle.java"
+    oracle=lab.ROOT/"tools/java/src/test/java/dev/horizonlab/parity/VanillaMaterialConditionOracle.java"
     anchor_oracle=oracle.with_name("VanillaAnchorOracle.java")
     biome_oracle=oracle.with_name("VanillaBiomeTemperatureOracle.java")
     sources=[oracle,anchor_oracle,biome_oracle,lab.ROOT/"tools/test_biome_temperature_parity.py",Path(__file__),lab.ROOT/"tools/test_worldgen_parity.py",lab.ROOT/"tools/test_rust_parity.py",lab.ROOT/"tools/lab.py",lab.ROOT/"Cargo.toml",lab.ROOT/"Cargo.lock",lab.ROOT/"crates/horizon-core/Cargo.toml",lab.ROOT/"crates/horizon-world/Cargo.toml",

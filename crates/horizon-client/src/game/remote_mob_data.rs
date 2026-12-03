@@ -666,7 +666,6 @@ mod tests {
                     chunks: &chunks,
                     tracker: &mut tracker,
                     out: &mut packets,
-                    gone: None,
                 }],
                 |_| Some(100),
             );
@@ -828,7 +827,6 @@ mod tests {
                     chunks: &chunks,
                     tracker: &mut tracker,
                     out: &mut packets,
-                    gone: None,
                 }],
                 |_| Some(100),
             );

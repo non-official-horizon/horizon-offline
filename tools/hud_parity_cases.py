@@ -161,7 +161,7 @@ def sidebar(rng, n):
                       'color': rng.choice([None, 'red', 'blue', 'gold', 'white']),
                       'members': [o for o in owners if rng.random() < 0.3]})
     return {**screen(rng), **backdrop(rng),
-            'objective': {'display': rng.choice(TITLES + [{'text': 'Kills'}, {'text': '§e§lANTICHEAT §7test'}]),
+            'objective': {'display': rng.choice(TITLES + [{'text': 'Kills'}, {'text': '§e§lSCORE §7test'}]),
                           'format': rng.choice(FORMATS + [{'type': 'fixed', 'value': {'text': '§a12§'}}])},
             'scores': scores, 'teams': teams}
 

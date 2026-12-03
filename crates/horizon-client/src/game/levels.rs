@@ -395,8 +395,7 @@ impl Game<'_> {
             p.world.watched = std::mem::take(&mut self.world.watched);
             self.swap_level(&mut p);
             // The tracked entities go with their level: a level's moves, read before its tick
-            // describes its entities again, would otherwise meet the last level's (the anticheat
-            // missed the boat under a player while anyone was in another dimension).
+            // describes its entities again, would otherwise meet the previous level's entities.
             let states = match host.as_deref_mut() {
                 Some(h) => Some(&mut h.states),
                 None => self.lan.as_mut().map(|h| &mut h.states),

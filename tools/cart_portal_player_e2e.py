@@ -181,9 +181,9 @@ def compile_bot(build):
     shutil.rmtree(classes, ignore_errors=True)
     classes.mkdir()
     dependencies = lab_path(jars['server'], libraries)
-    sources = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaProtocolClient.java'
+    sources = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaProtocolClient.java'
     subprocess.run(['javac', '--release', str(lock['minecraft']['java_major']), '-proc:none', '-nowarn', '-sourcepath',
-                    lab.ROOT / 'mods/horizon/src/test/java', '-cp', dependencies, '-d', classes, sources],
+                    lab.ROOT / 'tools/java/src/test/java', '-cp', dependencies, '-d', classes, sources],
                    cwd=lab.ROOT, check=True, capture_output=True)
     return dependencies, classes
 

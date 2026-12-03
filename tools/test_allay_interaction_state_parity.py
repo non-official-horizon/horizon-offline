@@ -37,7 +37,7 @@ def main():
         'crates/horizon-client/src/mobs.rs',
         'crates/horizon-client/examples/probe/main.rs',
         'crates/horizon-client/examples/probe/allay_interaction_fixture.rs',
-        'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaAllayInteractionStateOracle.java',
+        'tools/java/src/test/java/dev/horizonlab/parity/VanillaAllayInteractionStateOracle.java',
     ]
     sources = [lab.ROOT / p for p in paths]
     hashes = h.base.source_hashes(sources)

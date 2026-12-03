@@ -46,7 +46,7 @@ def main():
     report_path.unlink(missing_ok=True)
     inputs = build / 'cases.jsonl'
     inputs.write_text(''.join(json.dumps(c) + '\n' for c in corpus()), encoding='utf-8')
-    oracle = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaStackFoilOracle.java'
+    oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaStackFoilOracle.java'
     flags_oracle = oracle.with_name('VanillaStackModelFlagsOracle.java')
     flags_inputs = build / 'flags-cases.jsonl'
     flags_inputs.write_text(''.join(json.dumps(c) + '\n' for c in flags_corpus()), encoding='utf-8')
@@ -59,7 +59,7 @@ def main():
     classes.mkdir(exist_ok=True)
     deps = os.pathsep.join(map(str, libraries))
     subprocess.run(['javac', '--release', str(lock['minecraft']['java_major']), '-proc:none',
-                    '-sourcepath', str(lab.ROOT / 'mods/horizon/src/test/java'),
+                    '-sourcepath', str(lab.ROOT / 'tools/java/src/test/java'),
                     '-cp', str(jars['client']) + os.pathsep + deps, '-d', str(classes), str(oracle), str(flags_oracle)], check=True)
     subprocess.run(['cargo', 'build', '--locked', '-p', 'horizon-client-lib', '--example', 'client_probe'],
                    cwd=lab.ROOT, check=True)

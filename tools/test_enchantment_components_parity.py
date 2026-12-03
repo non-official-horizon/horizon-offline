@@ -65,7 +65,7 @@ def main():
     report_path = build / 'report.json'
     report_path.unlink(missing_ok=True)
     lock, jars, libraries = base.verify_artifacts()
-    oracle = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaEnchantmentComponentsOracle.java'
+    oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaEnchantmentComponentsOracle.java'
     probe = lab.ROOT / 'crates/horizon-items/examples/enchantment_components_probe.rs'
     sources = [Path(__file__), Path(lab.__file__), Path(base.__file__), oracle,
                oracle.with_name('ParityData.java'), probe, lab.ROOT / 'Cargo.lock',
@@ -88,7 +88,7 @@ def main():
             base.run(list(map(str, command)), stdout=log, stderr=subprocess.STDOUT, **kwargs)
 
     run(['javac', '--release', lock['minecraft']['java_major'], '-proc:none',
-         '-sourcepath', lab.ROOT / 'mods/horizon/src/test/java', '-cp', str(jars['server']) + os.pathsep + deps,
+         '-sourcepath', lab.ROOT / 'tools/java/src/test/java', '-cp', str(jars['server']) + os.pathsep + deps,
          '-d', classes, oracle], 'compile-java')
     os.environ.setdefault('CARGO_TARGET_DIR', str(lab.LOCAL / 'parity-target'))
     env = dict(os.environ)

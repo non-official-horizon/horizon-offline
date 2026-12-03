@@ -22,7 +22,7 @@ to players. Players still prepare their own copy from their official launcher (`
 - **The data generator.** `horizon-prepare` runs `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar
   --reports` into `.local/datagen/out/reports/`: `blocks.json`, `registries.json`, `packets.json`,
   `commands.json`, `datapack.json`, item default components, biome parameters. It also runs Horizon's Java
-  exporters (`mods/horizon/src/test/java/dev/horizonlab/parity/Vanilla*Exporter.java`) against the jar for block
+  exporters (`tools/java/src/test/java/dev/horizonlab/parity/Vanilla*Exporter.java`) against the jar for block
   behaviours, worldgen bundles and the like. CI does the same through `tools/ci/vanilla-data.sh`, keyed by the
   version in `research-lock.json`.
 - **Version facts in the code.** The client jar's own `version.json` states them (26.3: world version 5023,
@@ -157,7 +157,7 @@ classes (with the full jar as a library, so types resolve), and a unified diff p
 The diff matters only through what it changes in Horizon. `version_port.py map` builds `vanilla_map.json`, from
 the repository alone, in seconds:
 
-1. **Oracles → classes.** Each Java oracle and exporter under `mods/horizon/src/test/java/dev/horizonlab/parity/`
+1. **Oracles → classes.** Each Java oracle and exporter under `tools/java/src/test/java/dev/horizonlab/parity/`
    names the vanilla classes it imports and uses (`net.minecraft.*` imports and fully qualified names).
 2. **Harnesses → oracles and Rust.** Each `tools/test_*_parity.py` names its oracle class; its probe (a crate's
    example or binary named in the script) and its `PARITY_RUST_SCOPE` give the Rust files it proves.

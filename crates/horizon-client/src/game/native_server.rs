@@ -467,8 +467,7 @@ impl Game<'_> {
     /// again. Hovering the shown name gives the real one, which stays in the
     /// log, commands, selectors and the server's events. Kept until a mod
     /// sets it again or the server stops (also if they leave and come back).
-    /// Plain text: the mod checks it (`native_text_allowed`, its length,
-    /// other players' names). Only where no player's state is swapped in,
+    /// The mod validates the plain text. Only where no player's state is swapped in,
     /// as `native_run_command`; false there and when they aren't on. API
     /// 62.
     pub(super) fn native_set_nickname(&mut self, uuid: u128, nickname: Option<&str>) -> bool {
@@ -597,18 +596,6 @@ impl Game<'_> {
         }
         host.hub.set_name_tag(uuid, tag.map(str::to_owned));
         true
-    }
-    /// Whether the server's chat filter (`server.toml` `[chat_filter]`)
-    /// lets `text` through: true without a filter, None inside a player's
-    /// hook (where the server is out of reach). API 62.
-    pub(super) fn native_text_allowed(&self, text: &str) -> Option<bool> {
-        let host = self.lan.as_ref()?;
-        Some(
-            host.hub
-                .chat_filter
-                .as_ref()
-                .is_none_or(|g| !g.filter.matches(text)),
-        )
     }
     /// A system line in every player's chat and the server's log.
     pub(super) fn native_broadcast(&self, mut line: Text) {
@@ -1328,10 +1315,7 @@ impl Game<'_> {
         self.native_register_commands(&mut commands);
         // Horizon's own moderation commands go in the same tree, so operators' clients complete them
         // instead of showing them as unknown; the game still runs them itself (`run_guest_command`).
-        let extras = super::tempban::moderation_commands(
-            host.hub.chat_filter_on(),
-            self.server_lists.is_some(),
-        );
+        let extras = super::tempban::moderation_commands(self.server_lists.is_some());
         commands.extend(extras.iter().cloned());
         let (tree, mut levels, problems) =
             command_tree(&commands, |name| host.hub.vanilla_command(name));

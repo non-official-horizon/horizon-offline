@@ -63,6 +63,7 @@ fn a_refused_command_line_exits_2_without_a_crash_report() {
     let dir = scratch("usage");
     for args in [
         &["--home", "home", "--bogus"][..],
+        &["--home", "home", "--dev-mod", "mods/sample.hmod"],
         &["--home", "home", "--width", "wide"],
         &["--home", "home", "--game-dir"],
     ] {

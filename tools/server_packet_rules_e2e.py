@@ -14,10 +14,9 @@ A survival dedicated server in a flat world, a world border 20 blocks wide aroun
 - handleSetBeaconPacket: a player opens a beacon and sets Speed without paying; vanilla disconnects them
   (multiplayer.disconnect.generic) and warns "Player <name> tried to set invalid beacon effects".
 
-horizon-bots stand in for the clients (`--attack`, `--raw`). The server runs in a fresh folder with fresh
+Set `HORIZON_TEST_CLIENT` to a compatible external test client. The server runs in a fresh folder with fresh
 HORIZON_HOME and XDG folders (lab.game_env), on a free port. Build first:
     cargo build --profile fast -p horizon-client --bin horizon-client
-    cargo build --profile fast -p horizon-bots
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -34,7 +33,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lab  # noqa: E402
-from server_bench import DONE, Server  # noqa: E402
+from server_bench import DONE, Server, fixture_client  # noqa: E402
 
 EXE = '.exe' if os.name == 'nt' else ''
 PROPERTIES = {
@@ -96,9 +95,9 @@ def block_pos(x, y, z):
     return struct.pack('>q', ((x & 0x3FFFFFF) << 38) | ((z & 0x3FFFFFF) << 12) | (y & 0xFFF))
 
 
-def bot(bins, port, out, name, behaviour, *extra):
+def bot(port, out, name, behaviour, *extra):
     report = out / f'{name}.json'
-    subprocess.run([bins / f'horizon-bots{EXE}', '--server', f'127.0.0.1:{port}', '--bots', '1',
+    subprocess.run([fixture_client(), '--server', f'127.0.0.1:{port}', '--bots', '1',
                     '--behaviour', behaviour, '--height', '0', '--seconds', str(SECONDS), '--name', name,
                     '--report', report, *extra],
                    check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=SECONDS + 180)
@@ -122,8 +121,6 @@ def run(bins, folder, out):
     props = dict(PROPERTIES, **{'server-port': str(port)})
     (folder / 'server.properties').write_text(''.join(f'{k}={v}\n' for k, v in props.items()))
     (folder / 'eula.txt').write_text('eula=true\n')
-    # Vanilla's rules only: Horizon's anticheat would drop the attacks the boats take without a swing.
-    (folder / 'server.toml').write_text('[anticheat]\nenabled = false\n')
     command = [bins / f'horizon-client{EXE}', '--resources', lab.RESOURCES, '--dedicated', '--nogui']
     server = Server(command, folder, out / 'server.log')
     try:
@@ -141,12 +138,12 @@ def run(bins, folder, out):
             server.wait_for(rf'boat {tag} is here', 20)
         with ThreadPoolExecutor(7) as pool:
             # (victim, attacker): outside the border, then a pair inside it.
-            pairs = [(pool.submit(bot, bins, port, out, f'V{i}', 'stand'),
-                      pool.submit(bot, bins, port, out, f'A{i}', 'stand', '--attack', f'V{i}0',
+            pairs = [(pool.submit(bot, port, out, f'V{i}', 'stand'),
+                      pool.submit(bot, port, out, f'A{i}', 'stand', '--attack', f'V{i}0',
                                   '--attack-after', '6'))
                      for i in range(2)]
-            rules = pool.submit(bot, bins, port, out, 'R', 'idle', '--raw', raw)
-            boats = {tag: pool.submit(bot, bins, port, out, tag, 'stand', '--attack',
+            rules = pool.submit(bot, port, out, 'R', 'idle', '--raw', raw)
+            boats = {tag: pool.submit(bot, port, out, tag, 'stand', '--attack',
                                       ','.join([boat_uuid(n)] * hits), '--no-swing', '--attack-after', '11',
                                       '--attack-rounds', '1')
                      for tag, (_, n, hits) in BOATS.items()}
@@ -218,6 +215,7 @@ def main():
     parser.add_argument('--bin-dir', default=str(lab.ROOT / 'target/fast'))
     parser.add_argument('--out', default=str(lab.LOCAL / 'server-packet-rules-e2e'))
     args = parser.parse_args()
+    fixture_client()
     bins, out = Path(args.bin_dir).resolve(), Path(args.out)
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

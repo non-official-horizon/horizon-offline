@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""On the wire, a Horizon client must look like vanilla 26.3's (its brand aside): a server's anticheat reads
-the order and timing of what the client sends, and a difference from vanilla's client can flag an honest
-player or keep them out. A real Horizon client joins a real vanilla 26.3 dedicated server through
+"""On the wire, a Horizon client must match vanilla 26.3's order and timing (its brand aside).
+A real Horizon client joins a real vanilla 26.3 dedicated server through
 tools/net_capture.py, which records every packet; each rule below is one thing vanilla's client does,
 checked on that capture.
 
@@ -147,7 +146,7 @@ def run(args, out):
                      ('XDG_CONFIG_HOME', 'config')):
         (work / 'servers' / sub).mkdir(parents=True)
         os.environ[var] = str(work / 'servers' / sub)
-    os.environ.update(lab.game_env(HORIZON_TELEMETRY_URL='off'))
+    os.environ.update(lab.game_env())
     directory = work / 'server'
     directory.mkdir()
     port = free_port()

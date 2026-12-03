@@ -95,6 +95,9 @@ def main():
     times = {}
     for name, folder in folders.items():
         tree(args.python_ref, folder, args.python_tree)
+        if name == 'rust':
+            # The reference predates the move; only the current preparer uses the new location.
+            shutil.copytree(folder / 'mods/horizon/src/test/java', folder / 'tools/java/src/test/java')
         command = [str(binary), '--root', str(folder), *game] if name == 'rust' else python
         times[name] = run(name, command, folder, work / f'{name}.log')
     first, second, rust = (hashes(folders[n]) for n in ['python-1', 'python-2', 'rust'])

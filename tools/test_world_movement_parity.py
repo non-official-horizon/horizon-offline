@@ -70,7 +70,7 @@ def main():
     lock, jars, libraries = base.verify_artifacts()
     build = lab.LOCAL/'rust-world-movement-parity';build.mkdir(exist_ok=True)
     report_path = build/'report.json';report_path.unlink(missing_ok=True)
-    oracle = lab.ROOT/'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaRegistryCollisionScanOracle.java'
+    oracle = lab.ROOT/'tools/java/src/test/java/dev/horizonlab/parity/VanillaRegistryCollisionScanOracle.java'
     helpers = [oracle.with_name(name+'.java') for name in
                ['VanillaHeightmapOracle', 'VanillaCollisionOracle', 'VanillaBlockStateCodecOracle', 'VanillaSuffocationOracle', 'VanillaFaceSupportOracle']]
     sources = [oracle, *helpers, Path(__file__), lab.ROOT/'tools/test_rust_parity.py',
@@ -90,7 +90,7 @@ def main():
         with (build/(name+'.log')).open('w') as log:
             subprocess.run(list(map(str, command)), cwd=lab.ROOT, check=True, timeout=3600,
                            stdout=log, stderr=subprocess.STDOUT)
-    run(['javac', '--release', lock['minecraft']['java_major'], '-proc:none','-sourcepath',str(lab.ROOT/'mods/horizon/src/test/java'), '-cp',
+    run(['javac', '--release', lock['minecraft']['java_major'], '-proc:none','-sourcepath',str(lab.ROOT/'tools/java/src/test/java'), '-cp',
          str(jars['server'])+os.pathsep+dependencies, '-d', classes, oracle, *helpers], 'compile-java')
     def java(side, mode):
         run(['java', '-Xmx768M', '-cp', os.pathsep.join([str(classes), str(jars[side]), dependencies]),

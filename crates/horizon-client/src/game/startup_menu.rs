@@ -51,9 +51,6 @@ pub(super) struct StartupMenu {
     focus_screen: u64,
     pub pending: Option<PendingWorldEntry>,
     pub reload_packs: bool,
-    /// Browse mods' worker (`mod_browser`).
-    mod_jobs: super::mod_browser::Jobs,
-    pub perf: horizon_client::telemetry::Session,
 }
 
 impl StartupMenu {
@@ -88,7 +85,7 @@ impl StartupMenu {
             menu.options_open = true;
         }
         if menu.pending.is_some() {
-            menu.perf.world_opening();
+            horizon_client::spans::startup::world_opening();
         }
         Ok(menu)
     }
@@ -126,7 +123,6 @@ impl StartupMenu {
         game.physical_keys = std::mem::take(&mut self.physical_keys);
         game.clipboard = std::mem::take(&mut self.clipboard);
         game.text_selection = std::mem::take(&mut self.selection);
-        game.perf = std::mem::take(&mut self.perf);
         game.narrator_toast = self.narrator_toast.take();
         game.narration = std::mem::take(&mut self.narration);
         // Preserve an existing resource-error screen opened by start_game.
@@ -228,7 +224,7 @@ impl StartupMenu {
             _ => return,
         };
         self.pending = Some(entry);
-        self.perf.world_opening();
+        horizon_client::spans::startup::world_opening();
     }
 
     fn shortcut(&mut self, event: &KeyEvent) -> Option<clipboard::EditShortcut> {
@@ -359,7 +355,6 @@ pub(super) fn spawn_loader(
     let (sender, receiver) = std::sync::mpsc::channel();
     let settings = settings.clone();
     let vanilla_root = vanilla_root.to_path_buf();
-    let dev_mods = options.dev_mods.clone();
     let world = launch_world(options).map(str::to_owned);
     let progress = progress.clone();
     let handle = std::thread::Builder::new()
@@ -371,7 +366,6 @@ pub(super) fn spawn_loader(
                     pack_error = Some(error.to_string());
                     vanilla_root.clone()
                 });
-            let root = mods::content_root(&root, &settings.mods.enabled, &dev_mods);
             let result = load_resources(
                 root,
                 world.as_deref(),
@@ -423,18 +417,7 @@ impl Loading {
                 }
             }
         }
-        self.drive_menu_mod_browser();
         self.restart_menu_resources()
-    }
-    /// The startup menu's Browse mods, as `Game::drive_mod_browser`.
-    fn drive_menu_mod_browser(&mut self) {
-        let menu = &mut self.menu;
-        if menu
-            .mod_jobs
-            .poll(&mut menu.options.mod_browser, &mut self.settings.mods)
-        {
-            self.settings.save(&Game::options_path());
-        }
     }
     pub(super) fn apply_menu_settings(&mut self) {
         if let Some(renderer) = &mut self.renderer {
@@ -571,20 +554,10 @@ impl Loading {
                     let _ = std::fs::create_dir_all(&dir);
                     packs::open_folder(&dir);
                 }
-                Event::OpenModFolder => {
-                    let dir = Game::game_dir().join(horizon_client::mod_list::DIR);
-                    let _ = std::fs::create_dir_all(&dir);
-                    packs::open_folder(&dir);
-                }
-                Event::BrowseMods => {
-                    let ui = &mut self.menu.options.mod_browser;
-                    self.menu.mod_jobs.browse(ui, Game::game_dir());
-                }
-                Event::InstallMod(id) => {
-                    let ui = &mut self.menu.options.mod_browser;
-                    self.menu.mod_jobs.install(ui, Game::game_dir(), id);
-                }
-                Event::OpenModPage(url) => packs::open_uri(&url),
+                Event::OpenModFolder
+                | Event::BrowseMods
+                | Event::InstallMod(_)
+                | Event::OpenModPage(_) => {}
                 Event::ListShaderPacks => {
                     let (key, _) = horizon_client::shader_pack_list::resolve(
                         &Game::shader_packs_dir(),
@@ -1051,7 +1024,7 @@ impl Loading {
             {
                 if event.physical_key == PhysicalKey::Code(KeyCode::Escape) {
                     self.menu.pending = None;
-                    self.menu.perf.cancel_world_opening();
+                    horizon_client::spans::startup::cancel_world_opening();
                 }
             }
             _ if self.gui.is_none() || self.menu.pending.is_some() => {}

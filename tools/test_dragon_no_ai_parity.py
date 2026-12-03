@@ -145,7 +145,7 @@ def main():
                 'horizon': [binary, '--resources', lab.RESOURCES.resolve(), '--dedicated', '--nogui']}
     classes = out / 'classes'
     classes.mkdir(exist_ok=True)
-    source = lab.ROOT / 'mods/horizon/src/test/java'
+    source = lab.ROOT / 'tools/java/src/test/java'
     subprocess.run(['javac', '--release', str(lock['minecraft']['java_major']), '-proc:none',
                     '-sourcepath', source, '-cp', cp, '-d', classes,
                     source / 'dev/horizonlab/parity/VanillaProtocolClient.java'], check=True)

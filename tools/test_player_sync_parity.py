@@ -66,7 +66,7 @@ def main():
         "Actual LocalPlayer.sendPosition packet payloads over persistent movement "
         "sequences; PositionMoveRotation.calculateAbsolute velocity with every "
         "relative-delta/rotate-delta combination. World simulation, connection "
-        "scheduling and live anticheat behaviour are outside this harness.",
+        "live packet scheduling is outside this harness.",
         sources=[lab.ROOT / "crates/horizon-client/src/player_sync.rs",
                  lab.ROOT / "crates/horizon-client/src/game/remote.rs",
                  lab.ROOT / "crates/horizon-client/src/net.rs"])

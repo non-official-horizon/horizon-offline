@@ -1,5 +1,5 @@
 //! 1.21.6 to 1.21.5: the mirror of `translate`'s `v1_21_5` (1.21.5 to 1.21.6), for a [`super::ClientSession`] whose
-//! client is 1.21.5 (roadmap `older-clients`).
+//! client is 1.21.5.
 //!
 //! Clientbound nothing changes (see `translate::v1_21_5`), so there is no packet to write here. Serverbound, a
 //! 1.21.5 client's `player_command` has a sneak press and release (actions 0 and 1) that 1.21.6 no longer has;

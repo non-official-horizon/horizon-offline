@@ -4,14 +4,13 @@ Small items Horizon players wear: a hat, something on the back, a shirt, a pet o
 style for their name tag. They are drawn by Horizon clients only and change nothing in the game.
 **On by default** (Ludovic, 2026-11-04: on when the shop opens), your own shown. Other players'
 show by default only if your account owns a cosmetic: a player who owns none sees a vanilla game,
-and the game asks the service nothing about other players (CONTRIBUTING.md: Horizon-only features
-that change the look are off by default). The settings below change both.
+and the game asks the service nothing about other players. The settings below change both.
 
 ## Rules
 
 - **Only Horizon clients see them.** Other Horizon players learn what someone wears from Horizon's
   cosmetics service, keyed by the Minecraft UUID. The game protocol doesn't change: servers, vanilla
-  clients and anticheats receive nothing.
+  clients receive nothing.
 - **No gameplay effect of any kind**, no capes or anything that looks or acts like one, no random
   draws.
 - **A setting hides them**: other players' cosmetics, and your own.

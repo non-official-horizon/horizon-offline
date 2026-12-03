@@ -302,12 +302,6 @@ pub(super) fn start_game<'a>(
         game.options.no_pause = true;
     }
     game.apply_settings();
-    // Benchmarks measure the game alone.
-    if game.options.benchmark.is_none() {
-        game.mods.dev = game.options.dev_mods.clone();
-        game.start_mods();
-    }
-    // After the mods: their templates are among the ids it lists.
     game.preload_registries();
     game.start_agent_control()?;
     if let Some(scenario) = game.options.benchmark.clone() {

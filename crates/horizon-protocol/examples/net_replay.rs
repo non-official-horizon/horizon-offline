@@ -1,8 +1,7 @@
-//! Replays the play packets of a `horizon-bots --capture` file through the client's receive path on
-//! one thread, and prints the CPU each stage takes and what each packet type costs to decode:
+//! Replays captured play packets through the client's receive path on one thread, and prints the
+//! CPU each stage takes and what each packet type costs to decode. Each record is a little-endian
+//! u32 timestamp in milliseconds, i32 packet ID, u32 body length, and then the packet body.
 //!
-//!   horizon-bots --server 127.0.0.1:25565 --bots 1 --behaviour explore --view-distance 32 \
-//!       --seconds 60 --capture join.cap
 //!   cargo run --release -p horizon-protocol --example net_replay -- join.cap
 //!
 //! The packets go through a connection three times, as they reach the client:

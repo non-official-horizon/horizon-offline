@@ -2,7 +2,7 @@
 """Server benchmark: the same bots on Horizon's server and on vanilla 26.3's (docs/server.md, section 9).
 
 Every run starts a fresh server from the same server.properties (seed, view and simulation distance 10,
-offline, creative so the bots can fly), waits for `Done`, lets `horizon-bots` join one a second, warms up,
+offline, creative so the bots can fly), waits for `Done`, lets test clients join one a second, warms up,
 then measures for a while:
 
 - MSPT (average, P50, P95, P99) from each server's own `/tick query`, asked every 5 seconds on the console:
@@ -13,10 +13,10 @@ then measures for a while:
   "moved wrongly" lines);
 - the start time to `Done`, and every bot that failed to join or was dropped.
 
-    python3 tools/server_bench.py --servers horizon,vanilla --bots 1,10,25 --behaviour walk,explore
+    python3 tools/server_bench.py --servers horizon,vanilla --bots-bin /path/to/client --bots 1,10,25 --behaviour walk,explore
 
 The bots can run on another machine, so they don't take the server's CPU: `--bots-via 'ssh macmini'` with
-`--bots-bin` naming horizon-bots there and `--connect` the address it reaches this machine at. `--nice 19`
+`--bots-bin` naming the compatible external client there and `--connect` the address it reaches this machine at. `--nice 19`
 runs every server at the lowest priority (a shared machine). The explore bots fly as fast as each server
 sends them chunks, so a faster server gets more terrain to generate; `--explore-speed` slows them to a rate
 both servers keep up with, for equal work. After the runs, the work table compares the servers at each bot
@@ -24,8 +24,8 @@ count: chunks sent and new chunks generated a second, against the busiest server
 than 10 % apart isn't a fair comparison of its tick times.
 
 The vanilla side runs the pinned server jar from tools/lab.py prepare (your own copy). It needs Java 25. The
-Horizon side runs target/release/horizon-server with the engine beside it; build both first:
-    cargo build --release -p horizon-client --bin horizon-client -p horizon-server -p horizon-bots
+Horizon side runs the development client in headless test mode:
+    cargo build --release -p horizon-client --bin horizon-client
 
 Two more Java servers, both dev-only downloads into .local/server-bench/jars (never committed or shipped):
 - `paper`: Paper's newest build for the pinned version, from PaperMC's download API, checked against the
@@ -69,7 +69,7 @@ except ImportError:
 
 ROOT = lab.ROOT
 EXE = '.exe' if os.name == 'nt' else ''
-# Where horizon-server and horizon-bots are (the engine is found beside horizon-server or on the PATH).
+# Where the development server binary is.
 BIN = Path(os.environ.get('HORIZON_BENCH_BIN', ROOT / 'target/release'))
 
 PROPERTIES = {
@@ -361,35 +361,22 @@ def server_command(kind, directory, args):
             (directory / name).parent.mkdir(parents=True, exist_ok=True)
             (directory / name).write_text(pumpkin_config(text, args.port, args) if '[networking.java]' in text else text)
         return [args.pumpkin]
-    server = BIN / f'horizon-server{EXE}'
-    subprocess.run([server, '--dir', directory, 'import', directory / 'server.properties'], check=True,
-                   capture_output=True)
-    toml = directory / 'server.toml'
-    # The same settings, without the web panel.
-    toml.write_text(re.sub(r'(?m)^bind = "127\.0\.0\.1:8130"', 'bind = ""', toml.read_text()))
-    if args.anticheat:
-        # Every check on with its defaults (docs/anticheat.md), to measure what it costs. The bots move
-        # by their own rules, not vanilla's: the prediction plays every move again but, with this
-        # tolerance, flags none (an honest player's moves agree).
-        toml.write_text(toml.read_text()
-                        + '\n[anticheat]\nenabled = true\n[anticheat.prediction]\ntolerance = 1000.0\n')
-    else:
-        # The anticheat is on by default: off, to measure the server without it.
-        toml.write_text(toml.read_text() + '\n[anticheat]\nenabled = false\n')
-    return [server, '--dir', directory, 'run']
-
-
-def flag_count(directory):
-    """The lines of Horizon's anticheat log: one a flag (none when it is off)."""
-    log = directory / 'logs/anticheat.log'
-    return len(log.read_text().splitlines()) if log.exists() else 0
+    return [BIN / f'horizon-client{EXE}', '--resources', lab.RESOURCES, '--dedicated', '--nogui']
 
 
 def bots_command(args):
-    """horizon-bots here, or through `--bots-via` (for example `ssh macmini`) on another machine."""
+    """Run the external test client locally or through `--bots-via`."""
     if args.bots_via:
-        return [*args.bots_via.split(), args.bots_bin or 'horizon-bots']
-    return [args.bots_bin or BIN / f'horizon-bots{EXE}']
+        return [*args.bots_via.split(), args.bots_bin]
+    return [args.bots_bin]
+
+
+def fixture_client():
+    """Find the external client for a dedicated-server integration test."""
+    path = os.environ.get('HORIZON_TEST_CLIENT')
+    if not path or not Path(path).is_file():
+        sys.exit('Set HORIZON_TEST_CLIENT to the path of a compatible external test client.')
+    return Path(path).resolve()
 
 
 def run_once(kind, bots, behaviour, args, out):
@@ -459,7 +446,7 @@ def run_once(kind, bots, behaviour, args, out):
             if isinstance(sample, dict) and 't' in sample:
                 measured.append(sample)
             elif isinstance(sample, dict) and set(sample) == {'spawn'}:
-                # The first bot's spawn position (horizon-bots prints it for perf_bench --server-bots).
+                # The external client reports its first bot's spawn position.
                 continue
             else:
                 rest.append(line)
@@ -492,7 +479,6 @@ def run_once(kind, bots, behaviour, args, out):
             'resent': summary.get('resent'),
             'pulled_back': summary.get('pulled_back'),
             'moved_too_quickly': sum('moved too quickly!' in l for l in server.since(0)),
-            'anticheat_flags': flag_count(directory),
             'moved_wrongly': sum('moved wrongly!' in l for l in server.since(0)),
             'bots_joined': summary.get('joined'),
             # From the bot's first packet to its spawn position, in ms.
@@ -567,18 +553,20 @@ def main():
     parser.add_argument('--heap', default='4g', help='the Java heap, -Xms and -Xmx (vanilla, Paper, Fabric)')
     parser.add_argument('--out', type=Path, default=None, help='the report (JSON)')
     parser.add_argument('--nice', type=int, default=0, help='run the servers under nice -n N')
-    parser.add_argument('--anticheat', action='store_true',
-                        help="turn Horizon's anticheat on (server.toml [anticheat]); its flags are counted")
     parser.add_argument('--ground', action='store_true',
-                        help='a flat survival world, the bots walking on its ground and saying so in every move '
-                             "(what the anticheat's ground check judges)")
+                        help='a flat survival world with bots walking on the ground')
     parser.add_argument('--bots-via', default='', help="a command prefix to run the bots elsewhere ('ssh host')")
-    parser.add_argument('--bots-bin', default='', help='horizon-bots (on the --bots-via machine)')
+    parser.add_argument('--bots-bin', required=True, help='path to a compatible external load-test client')
     parser.add_argument('--connect', default='127.0.0.1', help='the address the bots reach the server at')
     parser.add_argument('--pumpkin', type=Path, default=None, help='the Pumpkin binary (--servers pumpkin)')
     parser.add_argument('--repeat', type=int, default=1,
                         help='rounds: every server and bot count once per round, the servers alternated')
     args = parser.parse_args()
+    if not args.bots_via:
+        path = Path(args.bots_bin)
+        if not path.is_file():
+            parser.error(f'--bots-bin: {path} is not a file')
+        args.bots_bin = str(path.resolve())
     args.pumpkin_files = None
     out = lab.LOCAL / 'server-bench'
     out.mkdir(parents=True, exist_ok=True)

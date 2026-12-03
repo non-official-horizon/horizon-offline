@@ -34,7 +34,7 @@ except ImportError:
 # Classes whose decompiled source a generator parses: (side, class).
 SOURCES = [("client", "net/minecraft/world/entity/EntityTypes"),
            ("server", "net/minecraft/util/datafix/fixes/BlockStateData")]
-PARITY = "mods/horizon/src/test/java/dev/horizonlab/parity"
+PARITY = "tools/java/src/test/java/dev/horizonlab/parity"
 
 
 # --- the candidate -----------------------------------------------------------------------------------------
@@ -214,7 +214,7 @@ def compile_oracle(root, version, classpath, sources, build):
     classes = build / "classes"
     classes.mkdir(parents=True, exist_ok=True)
     run(["javac", "--release", lock["minecraft"]["java_major"], "-proc:none", "-sourcepath",
-         root / "mods/horizon/src/test/java", "-cp", os.pathsep.join(map(str, classpath)), "-d", classes,
+         root / "tools/java/src/test/java", "-cp", os.pathsep.join(map(str, classpath)), "-d", classes,
          *sources], root)
     return classes
 

@@ -4,7 +4,7 @@
     neoforge_oracle.py export --jars DIR [--deps DIR] [--namespaces a,b] --out FACTS.json
 
 installs a NeoForge server under .local/neoforge-oracle (once), builds the exporter mod in
-mods/horizon/src/neoforge-oracle, starts the server headless with the given mod jars, and writes every
+tools/java/src/neoforge-oracle, starts the server headless with the given mod jars, and writes every
 block, item, recipe and tag of the mods' namespaces (and the vanilla blocks, for templates) to
 FACTS.json. The jars are the user's own; nothing here is shipped or committed.
 """
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / '.local' / 'neoforge-oracle'
-SOURCE = ROOT / 'mods' / 'horizon' / 'src' / 'neoforge-oracle'
+SOURCE = ROOT / 'tools' / 'java' / 'src' / 'neoforge-oracle'
 # ATM10 8.x: Minecraft 1.21.1 on NeoForge 21.1.259 (docs/modpacks.md).
 NEOFORGE = os.environ.get('HORIZON_NEOFORGE', '21.1.259')
 MAVEN = 'https://maven.neoforged.net/releases/net/neoforged/neoforge'
@@ -110,8 +110,8 @@ def client_command(java, heap, game_dir, natives, assets, jvm=(), game=()):
 
 
 def build_bench(home):
-    """The NeoForge benchmark driver (mods/horizon/src/neoforge-bench), against the client."""
-    return build(home, ROOT / 'mods/horizon/src/neoforge-bench', 'horizon-bench-neoforge.jar', client_classpath(home))
+    """The NeoForge benchmark driver (tools/java/src/neoforge-bench), against the client."""
+    return build(home, ROOT / 'tools/java/src/neoforge-bench', 'horizon-bench-neoforge.jar', client_classpath(home))
 
 
 def client_classpath(home):

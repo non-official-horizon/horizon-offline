@@ -953,7 +953,7 @@ impl Game<'_> {
         lan: bool,
     ) -> Result<()> {
         self.reset_tutorial();
-        self.perf.world_opening();
+        horizon_client::spans::startup::world_opening();
         // A server's own biomes come over the connection; the last local
         // world's packed table must not name its ids. The window's own
         // server thread keeps the one it just set.
@@ -1094,7 +1094,7 @@ impl Game<'_> {
         let _ = std::thread::Builder::new()
             .name("Services keys".into())
             .spawn(move || {
-                use horizon_server_files::profiles;
+                use horizon_client::server::profiles;
                 let keys = profiles::fetch_profile_key_keys(&profiles::discovery_url());
                 *slot.lock().unwrap_or_else(|e| e.into_inner()) = match keys {
                     Ok(keys) if !keys.is_empty() => ServicesKeys::Ready(keys),
@@ -1249,7 +1249,7 @@ impl Game<'_> {
     /// Prepare a client session and remote state to receive packets from a studio replay.
     pub(super) fn init_remote_for_replay(&mut self) -> Result<()> {
         self.reset_tutorial();
-        self.perf.world_opening();
+        horizon_client::spans::startup::world_opening();
         self.world_biomes = None;
         self.world_biomes_base = None;
         let root = self.options.resources.clone();
@@ -1472,7 +1472,7 @@ impl Game<'_> {
         if reason.is_none() && self.integrated.as_ref().is_some_and(|s| !s.stopped()) {
             return self.begin_closing_save(false);
         }
-        self.finish_perf();
+        horizon_client::spans::startup::cancel_world_opening();
         if reason.is_none() {
             // Leaving on purpose: nothing for auto-reconnect to retry.
             self.extras_left();
@@ -6359,9 +6359,8 @@ impl Game<'_> {
             yaw,
             pitch,
         }));
-        // Then MultiPlayerGameMode.stopDestroyBlock: a dig the teleport (an
-        // anticheat's setback, a /tp) interrupts is aborted on the wire, and the
-        // attack strength starts again.
+        // Then MultiPlayerGameMode.stopDestroyBlock: a dig interrupted by the
+        // teleport is aborted on the wire, and the attack strength starts again.
         self.stop_remote_mining();
         self.mining = None;
         Ok(())
@@ -6431,7 +6430,6 @@ impl Game<'_> {
         // Client mods tick on any server, single player's own included.
         self.native_net.to_server = 0;
         self.native_tick();
-        self.tell_native_now();
         // Far tiles the samplers asked for (`lod_net`).
         if let Some(r) = &self.remote {
             r.session.send_far_terrain();
@@ -6605,9 +6603,8 @@ impl Game<'_> {
         }
         .with_stick(stick.filter(|_| playing));
         // On a server (not this game's own server thread), the stick moves as the keys it sets do
-        // (`KeyboardInput.tick`: 8 directions, full speed). The server only hears those keys
-        // (`ServerboundPlayerInputPacket`), and an anticheat that predicts from them pulls back
-        // a player moving at the stick's own angle and speed.
+        // (`KeyboardInput.tick`: 8 directions, full speed), matching the keys sent in
+        // `ServerboundPlayerInputPacket`.
         if self.integrated.is_none() && self.server_address().is_some() {
             keys.analog = None;
         }

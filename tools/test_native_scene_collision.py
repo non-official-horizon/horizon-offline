@@ -63,7 +63,7 @@ def main():
     report = root/'report.json'; report.unlink(missing_ok=True)
     resources = lab.LOCAL/'horizon-client'/lock['minecraft']['version']
     resources_before = client.resource_fingerprint(resources)
-    oracle = lab.ROOT/'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaSceneCollisionOracle.java'
+    oracle = lab.ROOT/'tools/java/src/test/java/dev/horizonlab/parity/VanillaSceneCollisionOracle.java'
     helpers = [oracle.with_name(name+'.java') for name in [
         'VanillaRegistryCollisionScanOracle', 'VanillaHeightmapOracle', 'VanillaCollisionOracle',
         'VanillaBlockStateCodecOracle', 'VanillaSuffocationOracle', 'VanillaFaceSupportOracle']]

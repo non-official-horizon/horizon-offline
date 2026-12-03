@@ -1,8 +1,7 @@
 # Launch API
 
-What another launcher (Prism Launcher, MultiMC, ATLauncher, Modrinth App, HMCL or your own) needs to start Horizon:
-the options `horizon-client` takes, how it hands over an account, and how it ends. `horizon-launcher` is the
-reference implementation. Proposed in horizon-rust/horizon#3545.
+How to start Horizon directly from a terminal or another program: the options `horizon-client`
+takes, the optional account session, and how it exits.
 
 ## Overview
 
@@ -17,17 +16,16 @@ reference implementation. Proposed in horizon-rust/horizon#3545.
 
 The whole way, from picking a build to playing: [launch-guide.md](launch-guide.md). In short:
 
-1. Start Horizon only for a player signed in with a Microsoft account that owns Minecraft: Java Edition, and
-   hand over that account's session (`--session-stdin`, or `--session-file`), never on the command line. This
-   is the same owner gate `horizon-launcher` applies before every start. Horizon never downloads Mojang's
-   files; a launcher that does downloads them only for that owner.
+1. Prepare the resources from your own copy of Minecraft: Java Edition 26.3. A Microsoft account
+   session is only needed for online-mode servers. Pass that session through `--session-stdin`
+   or `--session-file`, never as a command-line argument.
 2. Ask the build what it takes: `horizon-client --launch-api` prints JSON with `launch_api` (the version),
-   `options` and `content` (which mods, shader packs and packs it loads). Pass only options it lists: any other is
+   `options` and `content` (which pack formats it loads). Pass only options it lists: any other is
    refused with exit code 2.
 3. Start it with a folder per instance:
 
    ```sh
-   horizon-client --resources PREPARED --game-dir INSTANCE --home INSTANCE --width 1280 --height 720 --session-stdin
+   horizon-client --resources PREPARED --game-dir INSTANCE --home INSTANCE --width 1280 --height 720
    ```
 
 4. Watch the exit code. On 2, stderr names the refused option (`Horizon: --width: …`). On 1 or 101, the last
@@ -40,7 +38,7 @@ option, the `--launch-api` reply and the exit codes.
 
 ### The session JSON
 
-The account the game joins online-mode servers with ([microsoft-account.md](../microsoft-account.md)):
+The account the game joins online-mode servers with:
 
 ```json
 {"name": "Alex", "uuid": "069a79f444e94726a5befca90e38aaf5", "access_token": "…", "user_type": "msa", "xuid": "…"}
@@ -85,9 +83,8 @@ horizon-prepare --check --output PREPARED
   for a launcher whose files aren't laid out like the official launcher's, each names what `--minecraft-dir`
   would give. Every file is still checked against the pins. When an earlier import beside the preparer is still
   verified, it is reused and these files aren't read.
-- `--server-jar PATH`: the first `--prepare` needs the server jar, which no launcher keeps. Horizon never
-  downloads it; a launcher downloads it (the version JSON's `downloads.server`) only for a signed-in account
-  that owns Java Edition, as `horizon-launcher` does.
+- `--server-jar PATH`: the first preparation needs the version's server jar. Find its URL in
+  `downloads.server` in the Minecraft version JSON. Horizon doesn't download it.
 - `--java-home PATH`: a Java of the pinned version that the launcher manages, tried after `JAVA_HOME` and the
   `PATH`, before the official launcher's runtimes.
 - Exit codes: 0 done, 1 failed or gaps found, 2 a refused command line.

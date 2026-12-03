@@ -28,7 +28,6 @@
   "heap": "4g",
   "out": "pk-matrix-1.json",
   "nice": 0,
-  "anticheat": false,
   "ground": false,
   "bots_via": "",
   "bots_bin": "",
@@ -76,7 +75,6 @@
    "resent": null,
    "pulled_back": null,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": null,
    "join_ms": null,
@@ -109,7 +107,6 @@
    "resent": null,
    "pulled_back": null,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": null,
    "join_ms": null,
@@ -153,7 +150,6 @@
    "resent": 0,
    "pulled_back": 3389,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 20,
    "join_ms": {
@@ -202,7 +198,6 @@
    "resent": 5,
    "pulled_back": 0,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 20,
    "join_ms": {
@@ -251,7 +246,6 @@
    "resent": 0,
    "pulled_back": 10674,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 60,
    "join_ms": {
@@ -300,7 +294,6 @@
    "resent": 10,
    "pulled_back": 0,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 60,
    "join_ms": {
@@ -349,7 +342,6 @@
    "resent": 0,
    "pulled_back": 11228,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 100,
    "join_ms": {
@@ -398,7 +390,6 @@
    "resent": 9,
    "pulled_back": 0,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 100,
    "join_ms": {
@@ -436,7 +427,6 @@
    "resent": null,
    "pulled_back": null,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": null,
    "join_ms": null,
@@ -469,7 +459,6 @@
    "resent": null,
    "pulled_back": null,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": null,
    "join_ms": null,
@@ -513,7 +502,6 @@
    "resent": 0,
    "pulled_back": 3436,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 20,
    "join_ms": {
@@ -562,7 +550,6 @@
    "resent": 4,
    "pulled_back": 0,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 20,
    "join_ms": {
@@ -611,7 +598,6 @@
    "resent": 0,
    "pulled_back": 7915,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 60,
    "join_ms": {
@@ -660,7 +646,6 @@
    "resent": 15,
    "pulled_back": 0,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 60,
    "join_ms": {
@@ -709,7 +694,6 @@
    "resent": 0,
    "pulled_back": 10638,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 100,
    "join_ms": {
@@ -758,7 +742,6 @@
    "resent": 10,
    "pulled_back": 0,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 100,
    "join_ms": {
@@ -796,7 +779,6 @@
    "resent": null,
    "pulled_back": null,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": null,
    "join_ms": null,
@@ -829,7 +811,6 @@
    "resent": null,
    "pulled_back": null,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": null,
    "join_ms": null,
@@ -873,7 +854,6 @@
    "resent": 0,
    "pulled_back": 3422,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 20,
    "join_ms": {
@@ -922,7 +902,6 @@
    "resent": 3,
    "pulled_back": 0,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 20,
    "join_ms": {
@@ -971,7 +950,6 @@
    "resent": 0,
    "pulled_back": 11306,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 60,
    "join_ms": {
@@ -1020,7 +998,6 @@
    "resent": 10,
    "pulled_back": 0,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 60,
    "join_ms": {
@@ -1069,7 +1046,6 @@
    "resent": 0,
    "pulled_back": 11788,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 100,
    "join_ms": {
@@ -1118,7 +1094,6 @@
    "resent": 11,
    "pulled_back": 0,
    "moved_too_quickly": 0,
-   "anticheat_flags": 0,
    "moved_wrongly": 0,
    "bots_joined": 100,
    "join_ms": {

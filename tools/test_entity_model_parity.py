@@ -371,7 +371,7 @@ def main():
             lines.append(f'{layer} {cls}|{json.dumps(case)}')
     inputs = build / 'inputs.txt'; inputs.write_text('\n'.join(lines) + '\n')
     classes = build / 'classes'; classes.mkdir(exist_ok=True)
-    oracle = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaEntityAnimOracle.java'
+    oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaEntityAnimOracle.java'
     dependencies = os.pathsep.join(map(str, [jars['client'], *libraries]))
     def run(command, name):
         with (build / (name + '.log')).open('w') as log:

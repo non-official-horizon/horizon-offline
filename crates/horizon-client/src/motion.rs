@@ -422,8 +422,8 @@ pub struct PlayerMotion {
     /// it travels on the server: `isLocalInstanceAuthoritative` is false, so
     /// its moves check no fall damage.
     pub server_copy: bool,
-    /// A speculative anticheat replay, whose native callbacks must not escape.
-    pub(crate) replaying: bool,
+    /// A native bot's input tick, which must not dispatch native player callbacks.
+    pub(crate) simulating_bot: bool,
     /// The span of `events` a wall hit on the server's copy pushed (sound and
     /// damage): `server_travel` keeps them while it drops the simulated moves.
     pub wall_hit_events: Option<std::ops::Range<usize>>,
@@ -627,7 +627,7 @@ impl PlayerMotion {
             burn_from_stepping_immune: false,
             old_position: position,
             server_copy: false,
-            replaying: false,
+            simulating_bot: false,
             wall_hit_events: None,
             client_side: false,
             entity_id: 0,
@@ -910,20 +910,6 @@ impl PlayerMotion {
             })
             .map_err(attribute_error)?;
         Ok(())
-    }
-    /// Whether the movement speed has the `minecraft:sprinting` modifier.
-    pub fn has_sprint_modifier(&self) -> bool {
-        let Some(key) = self.attributes.key("minecraft:movement_speed") else {
-            return false;
-        };
-        self.attributes
-            .lookup(Some(&key))
-            .and_then(|h| self.attributes.instance(&h).ok())
-            .is_some_and(|i| {
-                i.modifiers()
-                    .iter()
-                    .any(|m| m.id() == "minecraft:sprinting")
-            })
     }
     /// Local input sprint phase (`LocalPlayer.aiStep`'s sprint decisions).
     /// Vehicle bindings remain separate; hunger, flight, water, collision, the
@@ -1294,11 +1280,9 @@ impl MotionWorld<'_, '_, '_> {
             player.sprint_input_tick_with_window(keys, sprint_window)
         })
     }
-    /// A client's tick played again by the server's movement prediction: the
-    /// client's own keys, and the sprinting it said it had (its
-    /// ServerboundPlayerCommandPacket comes before the tick's move).
-    pub fn replayed_tick(&mut self, keys: crate::sprint::Keys, sprinting: bool) -> Result<()> {
-        self.player.replaying = true;
+    /// A native bot's movement tick with explicit keys and sprint state.
+    pub fn simulated_bot_tick(&mut self, keys: crate::sprint::Keys, sprinting: bool) -> Result<()> {
+        self.player.simulating_bot = true;
         let result = self.local_tick(keys, |player, _| {
             if player.sprinting == sprinting {
                 Ok(())
@@ -1306,7 +1290,7 @@ impl MotionWorld<'_, '_, '_> {
                 player.set_sprinting(sprinting)
             }
         });
-        self.player.replaying = false;
+        self.player.simulating_bot = false;
         result
     }
     /// `LocalPlayer.aiStep` and the travel it ends with; `sprint` is the
@@ -2083,7 +2067,7 @@ impl MotionWorld<'_, '_, '_> {
     }
     pub fn jump_from_ground(&mut self) -> Result<()> {
         living_motion::jump_from_ground(self)?;
-        if !self.player.replaying {
+        if !self.player.simulating_bot {
             native_living_jump(self.player.entity_id as u32, "minecraft:player");
         }
         self.player
@@ -4910,8 +4894,8 @@ mod tests {
         assert!(!w.player.swimming);
         assert_eq!(w.player.pose, crate::pose::Pose::Standing);
     }
-    /// The movement prediction plays a tick again on a copy: what the copy
-    /// does (sprinting edits the speed attribute) stays in the copy.
+    /// A native bot simulates movement on a copy. Sprinting must only edit
+    /// the copy's speed attribute.
     #[test]
     fn a_copied_player_moves_on_its_own() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"))

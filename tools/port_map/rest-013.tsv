@@ -57,7 +57,7 @@ ChainedJsonException.getMessage	skip:data		JSON error path messages for data-pac
 ChainedJsonException.forException	skip:data		JSON error path messages for data-pack parse errors
 ChainedJsonException.Entry.toString	skip:data		JSON error path entry for data-pack parse errors
 DebugLoggedPrintStream.logLine	skip:debug		debug-only stream logging
-Eula.saveDefaults	port	crates/horizon-server-files/src/eula.rs::default_file	default eula.txt content; the write happens in agreed()
+Eula.saveDefaults	port	crates/horizon-client/src/server/eula.rs::default_file	default eula.txt content; the write happens in agreed()
 net/minecraft/server/Main#createNewWorldData	port	crates/horizon-client/src/game/dedicated.rs::Game::write_world_gen	gap: minor: writes the world gen settings for a new world; --bonusChest is accepted and ignored (preflight); level settings come from the save code
 net/minecraft/server/Main#writePidFile	port	crates/horizon-client/src/game/dedicated.rs::preflight	--pidFile writes the process id while the options are read
 net/minecraft/server/Main#loadOrCreateConfig	port	crates/horizon-client/src/game/functions.rs::Game::reload_datapacks	gap: minor: reads the saved datapack settings; no feature-flag check and no new-world default config

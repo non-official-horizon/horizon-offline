@@ -772,8 +772,7 @@
 //! API 63 adds context-free tag lookups for server hooks (`native_server_block_in_tag`, `native_server_item_in_tag`).
 //!
 //! API 62 adds nicknames for server mods: `native_set_nickname` shows a name in place of a player's in chat and
-//! the Tab list (the real one on hover), and `native_text_allowed` asks the server's chat filter, in
-//! `native_server.rs`.
+//! the Tab list (the real one on hover), in `native_server.rs`.
 //!
 //! API 61 adds mods' own sound events in `native_play_sound`: another
 //! namespace's event is sent by name, as vanilla sends an unregistered sound.
@@ -7230,7 +7229,7 @@ impl Game<'_> {
     }
     /// A server player's move is about to be applied (Bukkit's `PlayerMoveEvent`): a position
     /// or look packet that changed either and passed the server's checks (moved too quickly,
-    /// moved wrongly, the anticheat), so `from` and `to` are their feet before and after and
+    /// moved wrongly), so `from` and `to` are their feet before and after and
     /// `yaw`, `pitch` and `on_ground` what the client sent. Set `cancel` and the player is sent
     /// back to `from` (the client gets a teleport there, as for a refused move). Change `to` and
     /// they are put there instead, not checked against the blocks, and their client gets a

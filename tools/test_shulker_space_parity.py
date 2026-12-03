@@ -45,9 +45,9 @@ def main():
                lab.ROOT / 'crates/horizon-client-render/src/collisions.rs',
                lab.ROOT / 'crates/horizon-world/src/block_collision.rs',
                lab.ROOT / 'crates/horizon-world/src/collision_context.rs',
-               lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaShulkerSpaceOracle.java',
-               lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaBlockUpdateOracle.java',
-               lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/ParityData.java']
+               lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaShulkerSpaceOracle.java',
+               lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaBlockUpdateOracle.java',
+               lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/ParityData.java']
     hashes = base.source_hashes(sources)
     rows = list(cases())
     inputs = build / 'inputs.txt'

@@ -20,7 +20,7 @@ def main():
     build.mkdir(parents=True, exist_ok=True)
     report = build / 'report.json'
     report.unlink(missing_ok=True)
-    source = lab.ROOT / 'mods/horizon/src/test/java/dev/horizonlab/parity/VanillaMobDiscardOracle.java'
+    source = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaMobDiscardOracle.java'
     sources = [source, Path(__file__).resolve(),
                lab.ROOT / 'crates/horizon-client/src/game/mob_discard_tests.rs',
                lab.ROOT / 'crates/horizon-client/src/game/commands.rs',

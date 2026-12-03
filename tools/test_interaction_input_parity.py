@@ -58,7 +58,7 @@ def main():
         sources=[lab.ROOT / "crates/horizon-client-input/src/interaction_input.rs",
                  lab.ROOT / "crates/horizon-client/src/game/remote.rs",
                  lab.ROOT / "crates/horizon-client/src/game/hand.rs",
-                 lab.ROOT / "mods/horizon/src/test/java/dev/horizonlab/parity/ParityData.java"])
+                 lab.ROOT / "tools/java/src/test/java/dev/horizonlab/parity/ParityData.java"])
 
 
 if __name__ == "__main__":

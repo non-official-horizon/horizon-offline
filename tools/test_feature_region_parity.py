@@ -70,7 +70,7 @@ def main():
     fluid_tags=fluid_resources(jars['server'])
     if fluid_tags!=fluid_resources(jars['client']):raise ValueError('reference fluid tags differ')
     (build/'fluid-tags.json').write_text(json.dumps(fluid_tags,separators=(',',':')))
-    oracle=lab.ROOT/"mods/horizon/src/test/java/dev/horizonlab/parity/VanillaFeatureRegionOracle.java"
+    oracle=lab.ROOT/"tools/java/src/test/java/dev/horizonlab/parity/VanillaFeatureRegionOracle.java"
     helper=oracle.with_name("VanillaHeightmapOracle.java")
     placement_helper=oracle.with_name("VanillaPlacementOracle.java")
     sources=[oracle,helper,placement_helper,Path(__file__),lab.ROOT/"tools/test_rust_parity.py",lab.ROOT/"tools/test_worldgen_parity.py",lab.ROOT/"tools/lab.py",lab.ROOT/"Cargo.toml",lab.ROOT/"Cargo.lock",

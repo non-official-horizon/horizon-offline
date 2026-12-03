@@ -8,7 +8,7 @@ off by default: a fresh install looks exactly like vanilla 26.3, and turning one
 Nothing here tells the player more than vanilla does or plays for them, so the game stays fine on servers
 that ban unfair clients. That rules out, on purpose: entities on the minimap, freelook, auto-clicking or any
 other automatic action, seeing through walls, and hitboxes beyond vanilla's F3+B. The HUD widgets read only
-what this client already has: they send no packet and ask the server nothing, so an anticheat sees nothing new.
+what this client already has: they send no packet and ask the server nothing.
 The reach widget measures your own last hit and never changes reach.
 Three options do see further than vanilla would at that moment, and some strict servers ban fog or light
 changes: clear water and clear lava (below), and a fixed time of day, whose sky light brightens a night.
@@ -168,9 +168,8 @@ knockback, no damage); hurt sounds and crit particles stay. `pvp::Combat`.
 ## 1.8 combat in worlds you host (`combatRules`, default off)
 
 The other options only change the look; this one changes the rules, so it applies only where Horizon is the
-server: single player (its server thread) and the worlds you open to LAN, at once when switched, and a dedicated
-server whose `server.toml` has `[combat]` `legacy = true` ([hosting.md](hosting.md)). Servers you join keep their
-own rules. Melee hits follow 1.8.9's `EntityPlayer.attackTargetEntityWithCurrentItem`:
+server: single player and worlds you open to LAN. Servers you join keep their own rules. Melee hits
+follow 1.8.9's `EntityPlayer.attackTargetEntityWithCurrentItem`:
 
 - no attack cooldown (every hit is full strength) and no sweep;
 - weapon damage as in 1.8.9: base 1, plus 4 for a sword, 3 for an axe, 2 for a pickaxe, 1 for a shovel, plus the
@@ -187,7 +186,7 @@ Code: `crates/horizon-client/src/legacy_combat.rs` (the formulas, with their 1.8
 `game/legacy_rules.rs`; `lan_e2e.py --check legacy-pvp` measures it between two games.
 
 It is only the look: the client sends a server exactly what Modern sends (same attacks, same timing, no
-block-hit packets), so vanilla servers and their anticheats see nothing new. Code: `first_person.rs`
+block-hit packets), so vanilla servers see no change. Code: `first_person.rs`
 (`legacy_item_pose`), the hand in `game.rs`.
 
 ## PvP preset

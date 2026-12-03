@@ -11,6 +11,17 @@ use std::{
 };
 use winit::{event::MouseButton, keyboard::KeyCode};
 
+/// Wayland may not report the window's monitor before the window is shown.
+fn monitor(window: &winit::window::Window) -> Option<winit::monitor::MonitorHandle> {
+    window
+        .current_monitor()
+        .or_else(|| window.primary_monitor())
+        .or_else(|| {
+            let mut all = window.available_monitors();
+            all.next().filter(|_| all.next().is_none())
+        })
+}
+
 /// The control protocol's version (`docs/api/stability.md`): before 1.0 an
 /// addition makes the next patch and a breaking change the next line.
 const PROTOCOL: &str = "0.1.0";
@@ -1073,7 +1084,6 @@ impl Game<'_> {
                     "language" => Page::Language,
                     "font" => Page::Font,
                     "packs" => Page::Packs,
-                    "mods" => Page::Mods,
                     "shader-packs" => Page::ShaderPacks,
                     "graphics" => Page::Graphics,
                     "graphics-advanced" => Page::GraphicsAdvanced,
@@ -1523,7 +1533,7 @@ impl Game<'_> {
             "streaming": self.streaming.stages().into_iter().map(|(k, v)| (k.to_string(), v.into())).collect::<serde_json::Map<_, _>>(),
             "dirty_light": self.world.dirty_light.len(),
             "renderer": renderer,
-            "display": self.window.as_deref().and_then(horizon_client::telemetry::monitor).map(|m| json!({
+            "display": self.window.as_deref().and_then(monitor).map(|m| json!({
                 "width": m.size().width,
                 "height": m.size().height,
                 "scale": m.scale_factor(),
