@@ -1,4 +1,5 @@
-# The public keys Horizon Offline Launcher's releases are signed with (docs/security.md, "Signed updates"): one
-# base64 Ed25519 key per line. The launcher and horizon-server build these in and refuse a download no key here
-# signed. The private key exists only as the RELEASE_SIGNING_KEY secret of gerdaroot/Horizon-Offline-Launcher.
+# Trusted release signing keys, one base64 Ed25519 public key per line.
+# Historical releases from gerdaroot/Horizon-Offline-Launcher:
 uzGcg2Sc1fAl26IpR2jEnhbmRhXTaiTyO9eWc2cpK1E=
+# Nightly releases from non-official-horizon/horizon-offline:
+APb37TRj40CsERMKUS9gUsKWu7fpBcB91EYZN2A62uc=
