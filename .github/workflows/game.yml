@@ -26,26 +26,33 @@ jobs:
           persist-credentials: false
       - id: pick
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.SUBMODULES_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           paths=$(git config --file .gitmodules --get-regexp '^submodule\..*\.path$')
-          {
-            echo "date=$(date -u +%F)"
-            echo "short=${GITHUB_SHA:0:7}"
-            echo 'submodules<<SUBMODULE_COMMITS'
+          commits=$(
             while read -r key path; do
               url=$(git config --file .gitmodules --get "${key%.path}.url")
               [[ "$url" == https://github.com/* ]] || {
                 echo "::error::Expected a GitHub HTTPS URL for $path" >&2; exit 1;
               }
               repo=${url#https://github.com/}
-              sha=$(gh api "repos/${repo%.git}/git/ref/heads/main" --jq '.object.sha')
+              repo=${repo%.git}
+              if ! sha=$(gh api "repos/$repo/git/ref/heads/main" --jq '.object.sha'); then
+                echo "::error::Cannot read main for $repo ($path). For a private submodule, set SUBMODULES_TOKEN with Contents: Read access to that repository." >&2
+                exit 1
+              fi
               [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
-                echo "::error::Could not resolve main for $path" >&2; exit 1;
+                echo "::error::Invalid main commit for $repo ($path)" >&2; exit 1;
               }
               printf '%s %s\n' "$sha" "$path"
             done <<< "$paths"
+          )
+          {
+            echo "date=$(date -u +%F)"
+            echo "short=${GITHUB_SHA:0:7}"
+            echo 'submodules<<SUBMODULE_COMMITS'
+            printf '%s\n' "$commits"
             echo SUBMODULE_COMMITS
           } >> "$GITHUB_OUTPUT"
 
@@ -80,10 +87,9 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           persist-credentials: false
-          submodules: recursive
       - name: Update submodules to the selected main commits
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.SUBMODULES_TOKEN || secrets.GITHUB_TOKEN }}
           SUBMODULE_COMMITS: ${{ needs.pick.outputs.submodules }}
         run: bash tools/ci/update_nightly_submodules.sh
       - uses: dtolnay/rust-toolchain@stable
@@ -130,10 +136,9 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           persist-credentials: false
-          submodules: recursive
       - name: Update submodules to the selected main commits
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.SUBMODULES_TOKEN || secrets.GITHUB_TOKEN }}
           SUBMODULE_COMMITS: ${{ needs.pick.outputs.submodules }}
         run: bash tools/ci/update_nightly_submodules.sh
       - uses: actions/download-artifact@v4

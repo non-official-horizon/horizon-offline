@@ -265,6 +265,8 @@ The fork's [`game.yml`](../.github/workflows/game.yml) packages `horizon-client.
 with `Run.bat`, `PLAY.txt`, `LICENSE` and the resource bundle from `horizon-resources/main`.
 The workflow resolves the latest `main` commit of each submodule once per run, uses those commits
 for both Windows builds and records their SHAs in the release notes.
+For private submodules, configure the Actions secret `SUBMODULES_TOKEN` with Contents: Read
+access to those repositories. GitHub's built-in `GITHUB_TOKEN` only grants access to the workflow repository.
 `horizon-windows-x64.zip` is required. `horizon-windows-arm64.zip` is included when the ARM64 build succeeds.
 
 Building Windows ARM64 locally: [Windows ARM64](windows-arm64.md).
