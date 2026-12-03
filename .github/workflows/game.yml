@@ -1,7 +1,3 @@
-# Build and package the standalone Windows client, then sign the checksums
-# for the nightly channel (SHA256SUMS.sig) and for this build's own version (SHA256SUMS.v2.sig,
-# nightly-<date>-<commit>, which current launchers require) and publishes them as this repository's `nightly` pre-release, titled
-# "Nightly <date> · <this fork's commit>". The one before stays a week as nightly-<its date>.
 name: game
 
 on:
@@ -12,8 +8,6 @@ permissions:
 
 concurrency:
   group: game-nightly
-
-env:
 
 jobs:
   pick:
