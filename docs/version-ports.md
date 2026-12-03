@@ -7,9 +7,9 @@ work items, each a GitHub issue and a Kira card. This page is the design; `tools
 (status at the end).
 
 The downloads are for development only, on the Mac mini: nothing from them is ever committed, published or shipped
-to players. Players still prepare their own copy from their official launcher (`horizon-prepare`), as today.
+to players. Players supply a complete resource bundle for the version they run.
 
-## How Horizon pins and prepares 26.3 today
+## How Horizon pins and tests 26.3
 
 - **The pin.** `research-lock.json` `minecraft`: the version id, the sha1 of Mojang's version JSON (and of the
   republished ones it accepts), the client and server jar sha1s, the Java major version. Vineflower, REA and JADX
@@ -18,13 +18,9 @@ to players. Players still prepare their own copy from their official launcher (`
   the user's own launcher install, unpacks the server bundler into `server-game.jar`, and writes the class
   inventories; `tools/lab.py decompile` runs Vineflower on both jars. On the Mac mini all of this lives once in
   `~/code/horizon-parity/shared-local/` (`minecraft/26.3/{jars,libraries,sources,reports}`, 366 MB), and every
-  worktree links to it from `.local/`. Release builds never do this: `horizon-prepare` imports the user's copy.
-- **The data generator.** `horizon-prepare` runs `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar
-  --reports` into `.local/datagen/out/reports/`: `blocks.json`, `registries.json`, `packets.json`,
-  `commands.json`, `datapack.json`, item default components, biome parameters. It also runs Horizon's Java
-  exporters (`tools/java/src/test/java/dev/horizonlab/parity/Vanilla*Exporter.java`) against the jar for block
-  behaviours, worldgen bundles and the like. CI does the same through `tools/ci/vanilla-data.sh`, keyed by the
-  version in `research-lock.json`.
+  worktree links to it from `.local/`.
+- **Resources.** The client reads a complete bundle from `resources/`. The parity runner uses that
+  bundle alongside its vanilla reference data and reports.
 - **Version facts in the code.** The client jar's own `version.json` states them (26.3: world version 5023,
   protocol 777, resource pack 97.1, data pack 121.0, Java 25). `tools/gen_version_consts.py` writes them into
   one generated file, `crates/horizon-core/src/version.rs` (`VANILLA_VERSION`, `PROTOCOL_VERSION`,
@@ -48,8 +44,7 @@ to players. Players still prepare their own copy from their official launcher (`
   | `crates/horizon-world/src/datafix/flat_tables.rs` | `gen_flat_tables.py` | 1.13 flattening fixers (never change) |
 
   Everything else data-driven (block behaviours, items, worldgen, models, sounds, languages) is not committed: the
-  game reads what `horizon-prepare` exports from the user's own jar, so it follows a new version by itself as long
-  as the exporters still compile and the formats still parse.
+  game reads this data from the bundle for the pinned version.
 
 - **The proof.** ~300 harnesses (`tools/test_*_parity.py`) each compare a Rust probe with a Java oracle that calls
   vanilla's own classes; `tools/parity.py` runs them and records each one's dependencies.
@@ -199,20 +194,14 @@ guessing which tables the diff made stale. `--only NAME...` reruns some generato
 
 Three generators run vanilla through Horizon's Java oracles (`VanillaCommandSuggestionsExporter`,
 `VanillaCommandParseOracle`) and one builds `command_parse_fixture` (Horizon's command tree in its own registration
-order, before `vanilla_order.rs` reorders it), so `regen` needs Java and Cargo. `horizon-prepare` (the resources the
-harnesses read) is the next stage's first step.
+order, before `vanilla_order.rs` reorders it), so `regen` needs Java and Cargo.
 
 ### Run every harness against the new version
 
 `version_port.py harnesses NEW [NAME...] --baseline STATE` (`tools/port_harness.py`), in the candidate `regen`
 made:
 
-1. **horizon-prepare**, built from the candidate and run there: `.local/horizon-client/NEW` and its exporters'
-   outputs. Its `sounds` and `panorama` steps read the version store's launcher-shaped copy, whose asset index and the
-   objects those steps copy (about 370 MB of sounds) are downloaded once per version from Mojang's resource server,
-   each checked against its sha1. Regen's link to the version store's data generator reports is dropped first:
-   horizon-prepare runs the generator itself, into the candidate. When the exporters no longer compile against NEW,
-   the stage goes on and the report gets a rank-1 item with javac's errors (read from the log horizon-prepare names).
+1. Supply the complete resource bundle for `NEW` in the candidate's `resources/` directory.
 2. **`tools/parity.py --all`** there (or the harnesses named), from scratch.
 3. **Each harness classified**:
    - **pass**: Horizon already matches NEW there;
@@ -280,9 +269,7 @@ been switched to NEW (the version store's files are copied in, then `lab.py deco
 sources), and a playtest shows a world loads and a vanilla NEW client can join a Horizon LAN world.
 
 A Horizon release then ships as usual (`docs/release-flow.md`), labelled `feature` with "Minecraft NEW" in its
-title. Its `research-lock.json` makes `horizon-prepare` ask for NEW, so players must have played NEW once in the
-official launcher; the launcher already reads each release's game version from its `research-lock.json`, so players
-who haven't can keep the previous Horizon release. Supporting two Minecraft versions in one build is out of scope.
+title. Players use a resource bundle for NEW or keep the previous release with its corresponding bundle.
 
 ## Turning on the daily agent
 
@@ -430,6 +417,6 @@ python3 tools/vanilla_map.py versions/26.3/classes.json net.minecraft.world.food
 | `version_consts`: one generated file for the version facts (`tools/gen_version_consts.py`) | done |
 | Tools read the version from the lock (`lab.VERSION`, `lab.GAME`, `lab.RESOURCES`, `lab.version_info()`) | done |
 | `regen` (`tools/port_regen.py`): candidate worktree, its `.local/`, the generators' classes decompiled alone, every generator, `regen.json` in the report | done |
-| Candidate harness run (`tools/port_harness.py`, `harnesses`): horizon-prepare with sounds, every harness, pass / oracle / fail, newly failing against a baseline, in the report | done |
+| Candidate harness run (`tools/port_harness.py`, `harnesses`): existing bundle, every harness, pass / oracle / fail, newly failing against a baseline, in the report | done |
 | `publish` (`tools/port_publish.py`): dry run by default, issues, tracking issue, Kira card | done (never run with `--yes`) |
 | Daily launchd agent (`tools/ci/version-port-daily.sh`, `tools/ci/dev.horizon.version-port.plist`) | written, not installed: needs Ludovic's approval |

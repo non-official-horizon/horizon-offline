@@ -50,38 +50,5 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual([p.name for p in harness.harness_logs(self.logs, "food")], ["food#2.log", "food.log"])
 
 
-class AssetTests(unittest.TestCase):
-    def test_javac_errors_from_the_log_horizon_prepare_names(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            log = Path(tmp) / "export.log"
-            log.write_text("Oracle.java:33: error: cannot find symbol\n")
-            output = f"error: javac failed (exit status: 1) while exporting block states; see {log}\n"
-            self.assertIn("Oracle.java:33: error", harness.named_logs(output))
-            self.assertEqual(harness.named_logs("error: see /nonexistent/x.log"), "")
-
-    def test_the_reports_link_goes_before_horizon_prepare(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root, store = Path(tmp) / "candidate", Path(tmp) / "store-reports"
-            (store / "minecraft").mkdir(parents=True)
-            reports = root / ".local" / "datagen" / "out" / "reports"
-            reports.parent.mkdir(parents=True)
-            try:
-                reports.symlink_to(store)
-            except OSError as e:
-                self.skipTest(f"this host cannot create symlinks: {e}")
-            harness.own_reports(root)
-            self.assertFalse(reports.exists() or reports.is_symlink())
-            self.assertTrue((store / "minecraft").is_dir())
-            reports.mkdir()  # its own reports, from an earlier horizon-prepare, stay
-            harness.own_reports(root)
-            self.assertTrue(reports.is_dir())
-
-    def test_sounds_and_panorama_only(self):
-        self.assertTrue(harness.wanted_asset("minecraft/sounds.json"))
-        self.assertTrue(harness.wanted_asset("minecraft/sounds/mob/cow/say1.ogg"))
-        self.assertTrue(harness.wanted_asset("minecraft/textures/gui/title/background/panorama_overlay.png"))
-        self.assertFalse(harness.wanted_asset("minecraft/lang/fr_fr.json"))
-
-
 if __name__ == "__main__":
     unittest.main()

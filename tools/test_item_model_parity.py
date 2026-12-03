@@ -13,7 +13,6 @@ import platform
 import random
 import subprocess
 import sys
-import zipfile
 from pathlib import Path
 try:
     from . import lab, test_rust_parity as base, test_model_baking_parity as baking
@@ -26,27 +25,6 @@ DYES = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'g
         'purple', 'blue', 'brown', 'green', 'red', 'black']
 TRIM_MATERIALS = ['quartz', 'iron', 'netherite', 'redstone', 'copper', 'gold', 'emerald', 'diamond', 'lapis',
                   'amethyst', 'resin']
-NEEDED = ('assets/minecraft/items/', 'assets/minecraft/models/', 'assets/minecraft/textures/item/',
-          'assets/minecraft/textures/block/', 'assets/minecraft/textures/trims/',
-          'assets/minecraft/textures/colormap/', 'assets/minecraft/textures/palettes/',
-          'assets/minecraft/atlases/')
-
-
-def extract(jar, destination):
-    marker = destination / '.jar-sha256'
-    digest = lab.digest(jar, 'sha256')
-    if marker.exists() and marker.read_text() == digest:
-        return
-    destination.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(jar) as archive:
-        for name in archive.namelist():
-            if name.startswith(NEEDED) and not name.endswith('/'):
-                target = destination / name
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes(archive.read(name))
-    marker.write_text(digest)
-
-
 def owner(using, remaining, arm='right', entity='minecraft:player'):
     return {'using': using, 'remaining': remaining, 'main_arm': arm, 'entity_type': entity}
 
@@ -350,10 +328,8 @@ def main():
     sources = [oracle, Path(__file__), lab.ROOT / 'tools/lab.py', lab.ROOT / 'tools/test_rust_parity.py', lab.ROOT / 'Cargo.toml',
                lab.ROOT / 'Cargo.lock', crate / 'Cargo.toml', *sorted(crate.rglob('*.rs'))]
     tested = base.source_hashes(sources)
-    resources = build / 'resources'
-    extract(jars['client'], resources)
-    _, directory = lab.config()
-    prototypes_path = lab.LOCAL / 'horizon-client' / lock['minecraft']['version'] / 'items.json'
+    resources = lab.RESOURCES
+    prototypes_path = resources / 'items.json'
     prototypes = json.loads(prototypes_path.read_text())
     focused = '--component-conditions' in sys.argv
     cases = [] if focused else corpus(prototypes)

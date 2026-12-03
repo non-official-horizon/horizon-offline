@@ -721,7 +721,7 @@ def dev_mods(args):
 
 def vanilla_manifest():
     if not (VANILLA / "manifest.json").exists():
-        sys.exit(f"{VANILLA} missing: prepare Horizon first (tools/prepare_native_client.py)")
+        sys.exit(f"{VANILLA} missing: import the vanilla reference files with tools/lab.py prepare")
     return json.loads((VANILLA / "manifest.json").read_text())
 
 

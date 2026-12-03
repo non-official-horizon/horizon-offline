@@ -8,7 +8,7 @@ import mojang_republish as mr  # noqa: E402
 
 LOCK = {"minecraft": {
     "version": "26.3", "manifest_sha1": "aaaa1111", "accepted_manifest_sha1": ["bbbb2222"],
-    "accepted_asset_index_sha1": ["a1a1a1a1"], "client_sha1": "c1", "server_sha1": "s1", "java_major": 25}}
+    "client_sha1": "c1", "server_sha1": "s1", "java_major": 25}}
 
 
 def manifest(sha1):
@@ -39,7 +39,7 @@ class Plan(unittest.TestCase):
         self.assertTrue(action["jars_unchanged"])
         self.assertIn("Jars unchanged", action["body"])
         self.assertIn("NOT checked", action["body"])
-        for text in ('"cccc3333"', '"bbbb2222"', '"new11111"', '"a1a1a1a1"', "accepted_asset_index_sha1"):
+        for text in ('"cccc3333"', '"bbbb2222"', "accepted_manifest_sha1"):
             self.assertIn(text, action["body"])
 
     def test_unknown_with_different_jars_says_do_not_accept(self):

@@ -7,8 +7,7 @@
 //! tick queues, the in-flight neighbour-update queue and the random-tick LCG).
 //! [`Behaviours`] holds immutable tables loaded once from the pinned client
 //! resources (`block-behaviours.json`, `gameplay-facts.json`,
-//! `block-tags.json`, `cached-collision.nbt`; see
-//! `crates/horizon-prepare`).
+//! `block-tags.json`, `cached-collision.nbt`).
 //!
 //! # Driving a level
 //!

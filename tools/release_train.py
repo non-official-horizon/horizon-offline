@@ -53,7 +53,6 @@ MAX_WAIT = dt.timedelta(hours=6)
 # Kept as typed in release titles, where the clauses after the first are lowercased.
 PROPER = {"Horizon", "Horizon's", "Minecraft", "Mojang", "Microsoft", "Java", "Xbox", "PlayStation", "Steam", "Windows",
           "Linux", "LAN", "Kira", "Discord", "Wayland", "Hyprland", "F3", "GUI", "UI"}
-EXPORTERS = "tools/java/src/test/java/dev/horizonlab/parity/"
 # The release line (docs/versioning.md): MAJOR.MINOR. Without the file, releases keep the tags from before 0.2.
 LINE_FILE = ROOT / ".github" / "release-line.txt"
 SEMVER = r"(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?"
@@ -72,7 +71,6 @@ LAUNCHER_PATHS = [
     "crates/horizon-mod-api-gen/",
     "crates/horizon-mods/",
     "crates/horizon-port-pack/",
-    "crates/horizon-prepare/",
     "crates/horizon-release-sign/",
     "crates/horizon-theme/",
     # Its Windows icon was embedded by launcher/build.rs.
@@ -110,21 +108,13 @@ def gh_json(*arguments):
     return json.loads(run("gh", *arguments) or "null")
 
 
-def exporters():
-    """The exporter and oracle sources horizon-prepare compiles: those its sources name."""
-    names = set()
-    for source in (ROOT / "crates" / "horizon-prepare" / "src").glob("*.rs"):
-        names.update(re.findall(r'"([A-Z]\w+\.java)"', source.read_text()))
-    return {EXPORTERS + name for name in names}
-
-
-def player_facing(path, kind, exporter_paths=frozenset()):
+def player_facing(path, kind):
     """Whether a change to path ships to players in a release of this kind."""
     if path.endswith(".md") or re.match(r"(crates|launcher)/([\w-]+/)?(examples|tests|benches)/", path):
         return False
     if kind == "launcher":
         return any(path.startswith(p) for p in LAUNCHER_PATHS) and not any(path.startswith(p) for p in LAUNCHER_IGNORED)
-    return any(path == p or path.startswith(p) for p in GAME_PATHS) or path in exporter_paths
+    return any(path == p or path.startswith(p) for p in GAME_PATHS)
 
 
 def semver(tag, prefix):
@@ -467,11 +457,10 @@ def gather(kind, head, releases=None):
 
 def merged_between(kind, base, head):
     """The pull requests merged into main between base and head, with their player-facing paths ("paths")."""
-    exporter_paths = exporters()
     prs = []
     for number, commit in merged_pull_requests(base, head):
         pr = pull_request(number)
-        pr["paths"] = [path for path in changed_paths(commit) if player_facing(path, kind, exporter_paths)]
+        pr["paths"] = [path for path in changed_paths(commit) if player_facing(path, kind)]
         prs.append(pr)
     return prs
 

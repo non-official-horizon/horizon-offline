@@ -10,7 +10,7 @@
                                                   code each changed class concerns: diff-OLD-NEW/diff.json
     version_port.py regen NEW [--base REF]        a port/NEW worktree pinned to NEW with every generated table
                                                   regenerated (tools/port_regen.py): diff-OLD-NEW/regen.json
-    version_port.py harnesses NEW [--baseline S]  horizon-prepare and every harness in the candidate, each pass,
+     version_port.py harnesses NEW [--baseline S]  use existing resources and run every harness, each pass,
                                                   oracle (no longer compiles) or fail, and newly failing against
                                                   a run on the pinned version (tools/port_harness.py)
     version_port.py report OLD NEW [--results S]  the ranked port report: diff-OLD-NEW/report.md and .json
@@ -196,7 +196,7 @@ def prepare_pinned(version, directory):
     }
     missing = [str(p) for p in found.values() if not p.exists()]
     if missing:
-        raise SystemExit("The pinned version is not prepared in .local (tools/lab.py prepare, horizon-prepare): "
+        raise SystemExit("The pinned version's reference files are missing in .local (tools/lab.py prepare): "
                          + ", ".join(missing))
     return {key: path.resolve() for key, path in found.items()}
 
@@ -577,13 +577,13 @@ def harnesses(args):
     version, old = safe_version(args.new), args.old or pinned()
     directory = diff_dir(old, version)
     previous = json.loads((directory / "harnesses.json").read_text()) if args.no_run else None
-    result = port_harness.harnesses(version, version_dir(version),
+    result = port_harness.harnesses(version,
                                     Path(args.worktree) if args.worktree else PORTS / version,
                                     args.baseline, args.names or None, args.timeout, previous)
     lab.write_json(directory / "harnesses.json", result)
     port_harness.keep_logs(result, directory / "harness-logs")
     counts = result["summary"]
-    print(f"horizon-prepare: {result['prepare']['status']}")
+    print(f"Resource bundle: {result['prepare']['status']}")
     print(f"harnesses: {counts['pass']} pass, {counts['oracle']} oracle no longer compiles, {counts['fail']} fail; "
           f"{counts['new']} newly failing, {counts['known']} failing on the baseline too")
     print(f"{directory / 'harnesses.json'}")
@@ -708,7 +708,7 @@ def main():
     command.add_argument("--base", default="origin/main", help="what port/NEW starts from (default origin/main)")
     command.add_argument("--worktree", help="where (default: $HORIZON_PORTS/NEW)")
     command.add_argument("--only", nargs="*", help="these generators only (names in tools/port_regen.py)")
-    command = commands.add_parser("harnesses", help="horizon-prepare and every harness in the candidate")
+    command = commands.add_parser("harnesses", help="run the candidate's harnesses using an existing resource bundle")
     command.add_argument("new")
     command.add_argument("names", nargs="*", help="these harnesses only (default: all)")
     command.add_argument("--old", help="the version the port starts from (default: the pinned one)")

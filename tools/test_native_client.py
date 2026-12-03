@@ -10,7 +10,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 
 try:
     from . import lab, test_rust_parity as base, test_model_baking_parity as baking
@@ -34,16 +33,12 @@ def resource_fingerprint(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--vscreen', action='store_true')
-    parser.add_argument('--prepare', action='store_true')
     args = parser.parse_args()
-    if args.prepare:
-        subprocess.run([sys.executable, str(lab.ROOT / 'tools/prepare_native_client.py'),
-                        '--prepare'], cwd=lab.ROOT, check=True)
     root = lab.LOCAL / 'horizon-client'
     root.mkdir(parents=True, exist_ok=True)
     report = root / 'startup-smoke.json'
     report.unlink(missing_ok=True)
-    resources = resource_fingerprint(root / lab.VERSION)
+    resources = resource_fingerprint(lab.RESOURCES)
     sources = [lab.ROOT / 'Cargo.toml', lab.ROOT / 'Cargo.lock', Path(__file__).resolve(),
                lab.ROOT / 'crates/horizon-client/Cargo.toml', lab.ROOT / 'crates/horizon-assets/Cargo.toml',
                *sorted((lab.ROOT / 'crates/horizon-client/src').rglob('*')),
@@ -53,7 +48,7 @@ def main():
     oracle = lab.ROOT / 'tools/java/src/test/java/dev/horizonlab/parity/VanillaGallerySelectionOracle.java'
     helper = oracle.with_name('VanillaCuboidModelOracle.java')
     heightmap = oracle.with_name('VanillaHeightmapOracle.java')
-    sources += [oracle, helper, heightmap, lab.ROOT/'tools/test_model_baking_parity.py', lab.ROOT/'tools/test_rust_parity.py', lab.ROOT/'tools/lab.py', lab.ROOT/'tools/prepare_native_client.py']
+    sources += [oracle, helper, heightmap, lab.ROOT/'tools/test_model_baking_parity.py', lab.ROOT/'tools/test_rust_parity.py', lab.ROOT/'tools/lab.py']
     for crate in ['horizon-core', 'horizon-world']:
         sources += [lab.ROOT/'crates'/crate/'Cargo.toml', *sorted((lab.ROOT/'crates'/crate/'src').rglob('*.rs'))]
     tested_sources = {
@@ -70,7 +65,7 @@ def main():
     executable = Path(metadata['target_directory']) / 'debug' / (
         'horizon-client.exe' if os.name == 'nt' else 'horizon-client')
     command = (['vscreen', 'run'] if args.vscreen else []) + [
-        str(executable), '--radius', '1', '--frames', '30',
+        str(executable), '--resources', str(lab.RESOURCES), '--radius', '1', '--frames', '30',
         '--smoke-report', str(report), '--timeout-seconds', '60']
     with (root / 'startup-smoke.log').open('w') as log:
         subprocess.run(command, cwd=lab.ROOT, env=lab.game_env(environment), check=True,

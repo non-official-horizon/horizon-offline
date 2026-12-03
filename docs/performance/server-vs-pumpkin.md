@@ -87,4 +87,4 @@ taskset -c 0-3 python3 tools/server_bench.py --servers horizon,pumpkin --pumpkin
 `tools/server_bench.py` sets Pumpkin up from its own defaults. Its first start writes them, in a scratch folder,
 on 127.0.0.1 only and without telemetry. Each run then gets that file with the benchmark's settings, and with
 Pumpkin's Bedrock and LAN listeners, query, plugins and telemetry off. On playhorizon the run above is
-`tools/remote.sh --name <name> --cpus 0-3 --exclusive . bash -c ': horizon-prepare; python3 tools/server_bench.py …'`.
+`tools/remote.sh --name <name> --cpus 0-3 --exclusive . bash -c ': parity; python3 tools/server_bench.py …'`.

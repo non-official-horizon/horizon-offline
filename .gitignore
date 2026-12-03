@@ -11,6 +11,7 @@
 /decompiled/
 /minecraft/
 /assets/
+/resources/*
 /run/
 /logs/
 /dist/
@@ -33,5 +34,5 @@
 /crash-reports/
 /debug/
 
-# Release-only compiled original exporter bundle.
+# Legacy compiled exporter output.
 /exporters/

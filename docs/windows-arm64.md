@@ -11,9 +11,6 @@ with ARM64 libraries. Install LLVM/Clang and put `clang.exe` on `PATH`; the `rin
 Clang to compile its ARM64 code. The MSVC target also needs the Visual C++ linker and Windows import
 libraries.
 
-To run `horizon-prepare compile-exporters`, install JDK 25 and Python 3.10+; that command compiles
-the Java exporters used by the game.
-
 ```powershell
 rustup target add aarch64-pc-windows-msvc
 cargo build --release --locked --target aarch64-pc-windows-msvc `

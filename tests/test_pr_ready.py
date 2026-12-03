@@ -126,7 +126,6 @@ class PrReadyTests(unittest.TestCase):
         # CI's launcher job also runs for the root workspace's manifests and for its own check.
         self.assertTrue(pr_ready.launcher_rust("Cargo.lock"))
         self.assertTrue(pr_ready.launcher_rust("tools/ci/rust_changes.py"))
-        self.assertTrue(pr_ready.launcher_rust("crates/horizon-prepare/src/lib.rs"))
         self.assertTrue(pr_ready.launcher_rust("crates/horizon-theme/src/lib.rs"))
         self.assertTrue(pr_ready.launcher_rust("crates/horizon-mod-api-gen/src/injection.rs"))
         self.assertFalse(pr_ready.launcher_rust("launcher/links.json"))

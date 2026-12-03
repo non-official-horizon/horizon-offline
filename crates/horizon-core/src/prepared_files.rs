@@ -400,7 +400,7 @@ fn read_at(file: &File, buf: &mut [u8], offset: u64) -> io::Result<()> {
 mod tests {
     use super::*;
 
-    /// A prepared root with a few files, as `horizon-prepare` leaves it.
+    /// A resource bundle with a few files.
     fn root(tag: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!("hz-prepared-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);

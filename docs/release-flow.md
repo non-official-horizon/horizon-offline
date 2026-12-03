@@ -51,17 +51,9 @@ alone, with a warning. The check is still reported on the head.
 1. `tools/ci/runner-env.sh` puts the machine's Python 3.13 and the JDK `research-lock.json` pins on the PATH
    (Homebrew and `java_home` on the Mac; on Linux what `linux-runner.sh` pinned, else nixpkgs), and sccache when
    the machine has it.
-2. `tools/ci/vanilla-data.sh` links `.local/` to the runner's copy of the vanilla data, cloned once from
-   `~/code/horizon-parity/shared-local` into `~/.actions-runners/horizon/_work/horizon/shared-local`, and
-   prepares `.local/horizon-client` with the pull request's own `horizon-prepare` once per preparer version
-   (its sources, the exporters in `tools/java/src/test/java` and `research-lock.json`). The game's sounds, which
-   depend only on the Minecraft version, are kept once in `shared-local/sounds/<version>/` (copied from a folder
-   `horizon-prepare sounds` made from the maintainer's own game; the Mac mini has no official launcher of its own)
-   and cloned into each preparation (not linked: vanilla's packs refuse symbolic links), for the audio harnesses.
-   `tools/prepare_output.py check` then compares what was prepared with `crates/horizon-prepare/output-versions.txt`:
-   launchers keep a player's prepared resources across releases whose preparer declares the same `OUTPUT_VERSION`
-   (`crates/horizon-prepare/src/lib.rs`), so a change to the prepared files fails here until it bumps the number
-   and appends the new digest (the error gives both lines).
+2. `tools/ci/vanilla-data.sh` links `.local/` to the runner's vanilla reference data and links an
+   existing resource bundle into `.local/horizon-client/<version>`. Supply the complete bundle in
+   `resources/` or in `horizon-client/<version>` under the runner's private shared data directory.
 3. `tools/parity.py --changed <base sha>` picks the harnesses whose traced dependencies (their script, Python
    modules, Java oracles and every Rust source their probes compile) changed since the merge base, plus any
    harness nothing is recorded about yet, and runs those that have no pass for their current inputs. A change to
@@ -219,9 +211,7 @@ flowchart LR
 commits) since the commit the published Nightly was built on:
 
 - A pull request counts when it changed what players run: `crates/` (not `examples/`, `tests/`, `benches/`),
-  `xtask/`, `packaging/`, `Cargo.toml`, `Cargo.lock`, `research-lock.json`, or an exporter `horizon-prepare`
-  compiles (the `tools/java/src/test/java/dev/horizonlab/parity/*.java` files its sources name). Markdown never
-  counts.
+  `xtask/`, `packaging/`, `Cargo.toml`, `Cargo.lock`, or `research-lock.json`. Markdown never counts.
 - It goes in batches, so players get a few Nightlies a day rather than one per merge: once 5 pull requests count
   and the newest of them merged at least 5 minutes ago (a wave of merges becomes one Nightly), or once the oldest has
   waited 6 hours, however few they are.
@@ -272,7 +262,9 @@ the notes.
 ### Builds
 
 The fork's [`game.yml`](../.github/workflows/game.yml) packages `horizon-client.exe` on Windows
-with `Run.bat`, `PLAY.txt` and the sources that `horizon-client.exe prepare` needs.
+with `Run.bat`, `PLAY.txt`, `LICENSE` and the resource bundle from `horizon-resources/main`.
+The workflow resolves the latest `main` commit of each submodule once per run, uses those commits
+for both Windows builds and records their SHAs in the release notes.
 `horizon-windows-x64.zip` is required. `horizon-windows-arm64.zip` is included when the ARM64 build succeeds.
 
 Building Windows ARM64 locally: [Windows ARM64](windows-arm64.md).
@@ -369,7 +361,7 @@ the same for a server.
 ## Launcher releases
 
 `.github/workflows/launcher.yml` releases the launcher the same way. It starts on a push to main that changes
-`launcher/`, `crates/horizon-prepare/` or `crates/horizon-theme/` (what the launcher builds in), every hour at :47,
+`launcher/` or `crates/horizon-theme/` (what the launcher builds in), every hour at :47,
 and by hand; pushes to `launcher` and `launcher-*` branches only build.
 
 - `tools/release_train.py decide --kind launcher` counts the pull requests merged since the last published

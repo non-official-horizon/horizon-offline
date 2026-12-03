@@ -2,7 +2,7 @@
 setlocal
 pushd "%~dp0" || exit /b 1
 if not exist "resources\horizon-resources.json" (
-    echo Missing prepared Minecraft 26.3 resources in the resources folder.
+    echo Missing Minecraft 26.3 resource bundle. See PLAY.txt.
     pause
     popd
     exit /b 1

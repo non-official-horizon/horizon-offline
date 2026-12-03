@@ -37,10 +37,11 @@ def pinned_version():
 
 
 VERSION = pinned_version()
-# The pinned version's imported jars, libraries and sources (tools/lab.py prepare), and the resources
-# horizon-prepare made from them.
+# The pinned version's reference jars, libraries and sources, and Horizon's resource bundle.
 GAME = LOCAL / "minecraft" / VERSION
-RESOURCES = LOCAL / "horizon-client" / VERSION
+RESOURCES = ROOT / "resources"
+if not (RESOURCES / "horizon-resources.json").is_file():
+    RESOURCES = LOCAL / "horizon-client" / VERSION
 
 
 def version_info(client_jar=None):
@@ -396,32 +397,6 @@ def import_library(artifact, destination_root, minecraft=None):
     source = minecraft_dir(minecraft) / "libraries" / relative
     hint = LAUNCHER_HINT.format(version=json.loads(LOCK.read_text(encoding="utf-8"))["minecraft"]["version"])
     return import_copy(source, destination_root / relative, artifact["sha1"], hint=hint)
-
-
-def launcher_assets(manifest, minecraft=None):
-    """The launcher's asset directory and the pinned version's asset index."""
-    assets = minecraft_dir(minecraft) / "assets"
-    info = manifest["assetIndex"]
-    index = assets / "indexes" / f"{info['id']}.json"
-    if not index.is_file():
-        raise FileNotFoundError(f"Missing {index}. {LAUNCHER_HINT.format(version=manifest['id'])}")
-    checksum = digest(index, "sha1")
-    known = json.loads(LOCK.read_text(encoding="utf-8"))["minecraft"].get("accepted_asset_index_sha1", [])
-    if checksum != info["sha1"] and checksum not in known:
-        # Mojang republishes an index under the same id (#1076); each object is still verified.
-        print(f"{index} is an asset index Horizon does not know yet (sha1 {checksum}); "
-              "using it, every file is still checked against its own SHA-1", file=sys.stderr)
-    return assets, index
-
-
-def launcher_object(assets, checksum):
-    """One verified object from the launcher's asset store."""
-    path = assets / "objects" / checksum[:2] / checksum
-    if not path.is_file():
-        raise FileNotFoundError(f"Missing asset object {path}. Play the pinned version once in the official launcher.")
-    if digest(path, "sha1") != checksum:
-        raise ValueError(f"Corrupt asset object {path}; let the launcher repair it")
-    return path
 
 
 def config():

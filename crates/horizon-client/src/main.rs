@@ -11,11 +11,6 @@ static ALLOCATOR: horizon_threads::Allocator = horizon_threads::ALLOCATOR;
 #[global_allocator]
 static ALLOCATOR: horizon_threads::CensusAllocator = horizon_threads::CensusAllocator;
 
-fn main() -> std::process::ExitCode {
-    let mut args = std::env::args_os().skip(1);
-    if args.next().is_some_and(|arg| arg == "prepare") {
-        return horizon_prepare::cli::run(args);
-    }
+fn main() {
     horizon_client::entry::main();
-    std::process::ExitCode::SUCCESS
 }

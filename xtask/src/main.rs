@@ -1,6 +1,6 @@
 //! Repository tasks, run with `cargo run -p xtask -- TASK`.
 //!
-//! `package BINARY OUTDIR`: the Windows client and the sources needed to prepare its resources.
+//! `package BINARY OUTDIR`: the Windows client, run script, instructions, and license.
 //!
 //! `tokens`: writes `crates/horizon-theme/tokens.css`, the design tokens of `crates/horizon-theme` as CSS
 //! custom properties (a horizon-theme test fails when the file is out of date).
@@ -15,8 +15,6 @@ use std::path::{Component, Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 const USAGE: &str = "usage: cargo run -p xtask -- package BINARY OUTDIR | tokens | icons";
-
-const EXPORTER_SOURCES: &str = "tools/java/src/test/java";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -168,25 +166,9 @@ fn new_folder(out: &Path) -> Result<PathBuf, String> {
     )?;
     let repo = PathBuf::from(String::from_utf8_lossy(&top).trim());
     fs::create_dir(out).map_err(|e| format!("{}: {e}", out.display()))?;
-    let sources = git(&repo, &["ls-files", "-z", "--", EXPORTER_SOURCES])?;
-    let sources = std::str::from_utf8(&sources).map_err(|e| e.to_string())?;
-    if sources.is_empty() {
-        return Err("No tracked Java exporter sources found.".into());
-    }
-    for source in sources.split_terminator('\0') {
-        if !source.ends_with(".java") {
-            continue;
-        }
-        let dest = inside(out, source)?;
-        copy(&repo.join(source), &dest)?;
-    }
     extract(
         &git(&repo, &["archive", "--format=tar", "HEAD", "LICENSE"])?,
         out,
-    )?;
-    copy(
-        &repo.join("research-lock.json"),
-        &out.join("research-lock.json"),
     )?;
     Ok(repo)
 }

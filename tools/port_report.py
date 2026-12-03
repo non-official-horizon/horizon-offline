@@ -247,13 +247,12 @@ def content_items(diff, mapping):
 
 
 def harness_items(ran, items, new):
-    """Rank 1 when horizon-prepare fails on NEW (its exporters no longer compile, or a format broke); rank 2 for
-    each newly failing harness that no code item names, so none is lost."""
+    """Include failures from saved legacy reports and newly failing harnesses with no code item."""
     found = []
     prepared = ran["prepare"]
     if prepared["status"] != "ok":
         what = "its exporters no longer compile" if prepared.get("compile_errors") else "it fails"
-        found.append(item(1, "prepare-failed", f"horizon-prepare on {new}: {what}", files=["crates/horizon-prepare"],
+        found.append(item(1, "prepare-failed", f"Resource preparation on {new}: {what}",
                           error=prepared["error"], compile_errors=prepared.get("compile_errors", [])))
     named = {h for i in items for h in i.get("failed", [])}
     for harness, entry in ran["harnesses"].items():

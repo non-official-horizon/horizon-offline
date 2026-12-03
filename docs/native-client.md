@@ -16,59 +16,15 @@ in vanilla's Anvil format.
 Run `git submodule update --init` before building a fresh checkout. Cargo uses the
 local contents of `crates/horizon-friends` and `crates/horizon-mcp`.
 
-Use current stable Rust (1.90+) and JDK 25 (Python 3.10+ only for the development
-harnesses). A checkout never
-downloads the game: resource preparation imports **your own copy** (the 26.3
-client from your official launcher install, and the 26.3 server jar you
-downloaded yourself; see [the preparation instructions](../packaging/PLAY.txt)),
-verifies it against the pinned checksums, runs vanilla's data generator and small
-exporters against those jars, and extracts the jar's assets and data into ignored
-`.local/horizon-client/26.3/`. Sounds (about 380 MB) are copied from your
-launcher's asset store by `horizon-prepare sounds`, each file checked against the asset
-index's SHA-1. Preparation also tries to replace the JAR's gray 1×1 title panorama
-placeholders with the full textures from that asset store. If the store is missing or
-incomplete, preparation logs a warning and keeps the placeholders. To import the panorama
-later without rerunning the Java exporters, run `horizon-prepare panorama` (or
-`cargo run --release -p horizon-prepare -- panorama` in a checkout). Pass
-`--minecraft-dir PATH` when using a different Minecraft installation.
-Prepared resources are private; never commit them.
+Use current stable Rust (1.90+). If you already have complete resources for
+Minecraft 26.3, put them in `resources/` at the repository root, with
+`resources/horizon-resources.json` directly inside it. Run the client from the
+repository root or pass `--resources PATH`. No Java or JARs are needed for this.
 
-The release runs the preparer as `horizon-client.exe prepare`; developers can also run the
-`horizon-prepare` crate directly. It needs JDK 25 for the Java exporters.
-
-`--output DIR` puts the resources elsewhere (the exporters' scratch files stay in the version
-folder's `.local/`), for preparing and for the asset commands alike. `horizon-prepare --check`
-exits 0 when the resources are complete and current for this preparer, and otherwise prints
-each gap with the command that fills it on stdout and exits 1. It also exits 1 when it can't
-check, with `error:` on stderr (no `research-lock.json`, say). It runs no Java and reads no game
-files: it tests which files are there and the versions they were made for, not their contents, so
-a launcher that suspects damage prepares again. A preparation stamps its resources with the
-preparer's `OUTPUT_VERSION` (`horizon-prepare.json`) when it finishes, and removes the stamp
-before it writes anything, so `--check` reports a folder being prepared, or whose preparation
-stopped, as not current. Resources prepared before the stamp existed report an unknown version
-until they are prepared again. One preparation at a time writes to a folder: each holds
-`.horizon-prepare.lock` in the resources and in the version folder's `.local/`, and a second one
-waits for the first. `--complete` prepares, copies the sounds, and fails unless `--check` would
-then pass: one command for resources with nothing missing. `--progress json` prints one JSON
-object a line instead of plain text (its format is part of the Launch API:
-[docs/api/launch.md](api/launch.md#--progress-json)). Exit codes: 0 done, 1 failed or gaps found,
-2 a refused command line.
-
-A launcher whose files are laid out its own way names them one by one instead of
-`--minecraft-dir`: `--version-json` (the pinned version's JSON), `--client-jar`,
-`--libraries-dir` (the client's libraries, Maven layout) and `--assets-dir` (the asset store,
-with `indexes/` and `objects/`); each replaces only what it names, and every file is still
-checked against `research-lock.json`'s pins. When an earlier import beside `--root` is still
-verified, it is reused and the named files aren't read. Two things no such launcher keeps:
-- **The server jar.** The first `--prepare` needs `--server-jar`. Horizon never downloads it; a
-  launcher downloads it (the version JSON's `downloads.server`) only for a signed-in account that
-  owns Minecraft: Java Edition, as `horizon-launcher` does.
-- **Java 25.** `--java-home PATH` names a runtime the launcher manages. The preparer takes the first
-  Java of the pinned version from `JAVA_HOME`, the `PATH`, `--java-home`, then the official
-  launcher's runtimes.
+Keep the resource bundle private. The [parity harnesses](parity-workflow.md)
+also use separate vanilla reference files for their comparisons.
 
 ```powershell
-cargo run --release -p horizon-prepare -- --complete --server-jar "$HOME\Downloads\server.jar"
 cargo run --release -p horizon-client -- --render-distance 12
 ```
 
@@ -264,9 +220,11 @@ the large one; there are no game-mode images yet.
 
 ### Play on another of your machines
 
-From a checkout, run `.\build.ps1 -Resources '.local\horizon-client\26.3'` in Developer PowerShell.
+From a checkout, run `.\build.ps1` in Developer PowerShell. It copies the contents of
+`resources/` into the portable folder. Pass `-Resources PATH` to use a different
+folder of prepared resources.
 Copy the resulting `dist\Horizon-Portable` folder to a Windows PC of the same architecture and open `Run.bat`.
-Keep the prepared resources private. Saves and settings stay in `partida\`.
+Keep the prepared resources private. Saves and settings stay in `game\`.
 
 ## How it fits together
 
@@ -299,7 +257,6 @@ attribute. Sneaking invokes ledge backoff before collision resolution. The
 complete authoritative player tick remains unfinished.
 
 ```sh
-cargo run --release -p horizon-prepare
 python3 tools/test_native_scene_collision.py
 ```
 
@@ -358,7 +315,6 @@ The [renderer startup check](../benchmarks/rust-native-walking-2026-10-07/startu
 also passes after the movement integration.
 
 ```sh
-cargo run --release -p horizon-prepare
 python3 tools/test_native_scene_motion.py
 python3 tools/test_local_input_parity.py
 ```

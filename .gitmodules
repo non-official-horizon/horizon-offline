@@ -6,3 +6,6 @@
 	path = crates/horizon-mcp
 	url = https://github.com/non-official-horizon/horizon-mcp.git
 	branch = main
+[submodule "resources"]
+	path = resources
+	url = https://github.com/non-official-horizon/horizon-resources.git

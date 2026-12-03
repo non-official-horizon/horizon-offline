@@ -18,13 +18,35 @@ jobs:
     outputs:
       date: ${{ steps.pick.outputs.date }}
       short: ${{ steps.pick.outputs.short }}
+      submodules: ${{ steps.pick.outputs.submodules }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
       - id: pick
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          paths=$(git config --file .gitmodules --get-regexp '^submodule\..*\.path$')
           {
             echo "date=$(date -u +%F)"
             echo "short=${GITHUB_SHA:0:7}"
+            echo 'submodules<<SUBMODULE_COMMITS'
+            while read -r key path; do
+              url=$(git config --file .gitmodules --get "${key%.path}.url")
+              [[ "$url" == https://github.com/* ]] || {
+                echo "::error::Expected a GitHub HTTPS URL for $path" >&2; exit 1;
+              }
+              repo=${url#https://github.com/}
+              sha=$(gh api "repos/${repo%.git}/git/ref/heads/main" --jq '.object.sha')
+              [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || {
+                echo "::error::Could not resolve main for $path" >&2; exit 1;
+              }
+              printf '%s %s\n' "$sha" "$path"
+            done <<< "$paths"
+            echo SUBMODULE_COMMITS
           } >> "$GITHUB_OUTPUT"
 
   build:
@@ -56,8 +78,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           persist-credentials: false
-          submodules: true
+          submodules: recursive
+      - name: Update submodules to the selected main commits
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUBMODULE_COMMITS: ${{ needs.pick.outputs.submodules }}
+        run: bash tools/ci/update_nightly_submodules.sh
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -76,6 +104,10 @@ jobs:
         run: |
           set -euo pipefail
           cargo run --locked -p xtask -- package "$CLIENT" Horizon-Portable
+          git -C resources archive --format=tar --prefix=resources/ HEAD | tar -xf - -C Horizon-Portable
+          [[ -s Horizon-Portable/resources/horizon-resources.json ]] || {
+            echo "::error::The resources submodule did not provide horizon-resources.json"; exit 1;
+          }
           mkdir dist
           7z a -tzip "dist/${{ matrix.asset }}" Horizon-Portable > /dev/null
       - uses: actions/upload-artifact@v4
@@ -96,8 +128,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           persist-credentials: false
-          submodules: true
+          submodules: recursive
+      - name: Update submodules to the selected main commits
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUBMODULE_COMMITS: ${{ needs.pick.outputs.submodules }}
+        run: bash tools/ci/update_nightly_submodules.sh
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -128,12 +166,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DATE: ${{ needs.pick.outputs.date }}
           SHORT: ${{ needs.pick.outputs.short }}
+          SUBMODULE_COMMITS: ${{ needs.pick.outputs.submodules }}
         run: |
           set -euo pipefail
           cat > notes.md <<EOF
           Horizon Portable for Windows (commit $SHORT).
-          Extract the ZIP for Windows and follow PLAY.txt to prepare resources and run the standalone game.
+          Extract the ZIP for Windows and double-click Run.bat. The resource bundle is included.
           EOF
+          {
+            printf '\nSubmodule commits:\n'
+            while read -r sha path; do
+              printf -- '- `%s`: `%s`\n' "$path" "$sha"
+            done <<< "$SUBMODULE_COMMITS"
+          } >> notes.md
           python3 tools/ci/nightly.py rotate
           arm64=()
           if [[ -f dist/horizon-windows-arm64.zip ]]; then

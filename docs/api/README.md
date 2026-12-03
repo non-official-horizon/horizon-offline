@@ -9,7 +9,7 @@ section has one page per surface, plus the rules every surface follows:
 | --- | --- | --- | --- | --- |
 | [Shaders](shaders.md) | shader authors | API 0.1 (sky, vertex, material, weather and post stages, coloured block light, options, hot reload) | experimental | [shaders-reference.md](shaders-reference.md) |
 | [Agent control](agent-control.md) | agents, scripts, tests | `horizon-ctl`, its MCP server, the game's control socket | preview | [horizon-ctl-commands.md](../horizon-ctl-commands.md) (generated) |
-| [Launch](launch.md) | other launchers | `horizon-client`'s launch options, the session JSON, exit codes; `horizon-prepare`'s output, `--check` and `--progress json` | experimental | [launch-reference.md](launch-reference.md) (generated) |
+| [Launch](launch.md) | other launchers | `horizon-client`'s launch options, the session JSON, and exit codes | experimental | [launch-reference.md](launch-reference.md) (generated) |
 | [Data formats](data-formats.md) | tools that read Horizon's files | benchmark reports, settings files, signed checksums | stable or preview, per format | on that page |
 
 ## How these APIs are designed

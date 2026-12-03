@@ -1018,9 +1018,7 @@ impl Audio {
         if output && registry.is_empty() {
             // The game then plays nothing on a working output (#1035, #1076).
             log::warn!(
-                "Horizon: no sounds in {}: they were not copied from your Minecraft \
-                 install; prepare the game again in the launcher (or run \
-                 horizon-prepare sounds)",
+                "Horizon: no sounds in {}; use a resource bundle with sounds",
                 root.join("assets").display()
             );
         }

@@ -29,6 +29,7 @@ def prohibited(path):
         return not ("/dev/horizonlab/" in path)
     return (
         bool(parsed.parts and parsed.parts[0] in PRIVATE_ROOTS)
+        or (len(parsed.parts) > 1 and parsed.parts[0] == "resources")
         or parsed.suffix.lower() in PRIVATE_EXTENSIONS
         or parsed.name in PRIVATE_NAMES
     )

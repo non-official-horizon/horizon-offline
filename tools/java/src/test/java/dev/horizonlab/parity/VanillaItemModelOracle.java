@@ -70,7 +70,7 @@ public final class VanillaItemModelOracle {
         Sprite(Identifier atlas, SpriteContents contents) { super(atlas, contents, contents.width(), contents.height(), 0, 0, 0); }
     }
 
-    /** Sprites loaded on demand from the extracted jar. */
+    /** Sprites loaded on demand from the supplied resource bundle. */
     static final class Regions extends HashMap<Identifier, TextureAtlasSprite> {
         final boolean items;
         Regions(boolean items) { this.items = items; }

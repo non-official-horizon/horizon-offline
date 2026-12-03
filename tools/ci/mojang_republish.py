@@ -57,15 +57,12 @@ def plan(lock, manifest, fetch, open_issues):
         "java_major": detail.get("javaVersion", {}).get("majorVersion"),
     }
     changed = sorted(key for key, value in found.items() if value != game[key])
-    asset_index = detail.get("assetIndex", {}).get("sha1")
     verdict = ("Jars unchanged (client, server, Java major match the lock; libraries are not in the lock and were NOT "
-               "checked): the version JSON differs only elsewhere, likely the asset index."
+               "checked): the reference version JSON differs elsewhere."
                if not changed else f"JARS CHANGED ({', '.join(changed)}): do not accept.")
     lock_snippet = {"accepted_manifest_sha1": game.get("accepted_manifest_sha1", []) + [checksum]}
-    if asset_index and asset_index not in game.get("accepted_asset_index_sha1", []):
-        lock_snippet["accepted_asset_index_sha1"] = game.get("accepted_asset_index_sha1", []) + [asset_index]
     body = (f"Mojang's manifest now lists a {version} version JSON the lock does not know.\n\n"
-            f"- manifest sha1: `{checksum}`\n- url: {entry['url']}\n- assetIndex sha1: `{asset_index}`\n"
+            f"- manifest sha1: `{checksum}`\n- url: {entry['url']}\n"
             f"- client sha1: `{found['client_sha1']}`, server sha1: `{found['server_sha1']}`, "
             f"Java major: `{found['java_major']}`\n\n**{verdict}**\n\n")
     if not changed:

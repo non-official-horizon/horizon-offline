@@ -17,25 +17,18 @@ def pr(number, title="Fix a thing", labels=(), paths=("crates/horizon-client/src
 
 class ReleaseTrainTests(unittest.TestCase):
     def test_player_facing_paths(self):
-        exporters = {"tools/java/src/test/java/dev/horizonlab/parity/VanillaMobDataExporter.java"}
         self.assertTrue(train.player_facing("crates/horizon-client/src/game.rs", "game"))
         self.assertTrue(train.player_facing("Cargo.lock", "game"))
         self.assertTrue(train.player_facing("xtask/src/main.rs", "game"))
-        self.assertTrue(train.player_facing(next(iter(exporters)), "game", exporters))
-        self.assertFalse(train.player_facing("tools/java/src/test/java/dev/horizonlab/parity/VanillaFoodOracle.java", "game", exporters))
+        self.assertFalse(train.player_facing("tools/java/src/test/java/dev/horizonlab/parity/VanillaMobDataExporter.java", "game"))
+        self.assertFalse(train.player_facing("tools/java/src/test/java/dev/horizonlab/parity/VanillaFoodOracle.java", "game"))
         self.assertFalse(train.player_facing("crates/horizon-world/examples/probe.rs", "game"))
         self.assertFalse(train.player_facing("crates/horizon-client/README.md", "game"))
         self.assertFalse(train.player_facing("tools/test_food_parity.py", "game"))
         self.assertFalse(train.player_facing("launcher/src/main.rs", "game"))
         self.assertTrue(train.player_facing("launcher/src/main.rs", "launcher"))
-        self.assertTrue(train.player_facing("crates/horizon-prepare/src/lib.rs", "launcher"))
         self.assertFalse(train.player_facing("launcher/links.json", "launcher"))
         self.assertFalse(train.player_facing("crates/horizon-client/src/game.rs", "launcher"))
-
-    def test_the_exporters_are_those_horizon_prepare_names(self):
-        found = train.exporters()
-        self.assertIn(train.EXPORTERS + "VanillaMobDataExporter.java", found)
-        self.assertTrue(all(path.endswith(".java") for path in found))
 
     def test_game_tags_count_up_within_a_day(self):
         today = dt.date(2026, 10, 15)

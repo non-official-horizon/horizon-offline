@@ -36,8 +36,7 @@ impl Faces {
     pub fn load(root: &Path, defaults: &Path) -> Self {
         Self::try_load(root, defaults).unwrap_or_else(|error| {
             log::warn!(
-                "Horizon: no title panorama ({error}); prepare the game again in the launcher \
-                 (or run horizon-prepare panorama)"
+                "Horizon: no title panorama ({error}); use a resource bundle with the full-size panorama"
             );
             Self::colour([96, 110, 111, 255])
         })

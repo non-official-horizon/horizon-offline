@@ -1,7 +1,6 @@
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)]
-    [string]$Resources,
+    [string]$Resources = (Join-Path $PSScriptRoot 'resources'),
 
     [string]$Output,
 
@@ -12,10 +11,10 @@ $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') {
     throw 'Horizon Portable requires Windows.'
 }
-$Resources = (Get-Item -LiteralPath $Resources).FullName
 if (-not (Test-Path -LiteralPath (Join-Path $Resources 'horizon-resources.json') -PathType Leaf)) {
-    throw 'Resources must point to the complete folder created by horizon-prepare.'
+    throw "Resources not found in '$Resources'. Set up the resources checkout or pass -Resources with a complete resource folder."
 }
+$Resources = (Get-Item -LiteralPath $Resources).FullName
 
 if (-not $Output) {
     $Output = Join-Path $PSScriptRoot 'dist\Horizon-Portable'
@@ -48,9 +47,20 @@ try {
 }
 
 $null = New-Item -ItemType Directory -Path $Output
-Copy-Item -LiteralPath $client, (Join-Path $PSScriptRoot 'packaging\windows\Run.bat'), (Join-Path $PSScriptRoot 'LICENSE') -Destination $Output
+$packageFiles = @(
+    $client
+    (Join-Path $PSScriptRoot 'packaging\windows\Run.bat')
+    (Join-Path $PSScriptRoot 'packaging\PLAY.txt')
+    (Join-Path $PSScriptRoot 'LICENSE')
+)
+Copy-Item -LiteralPath $packageFiles -Destination $Output
 if ($Dxc) {
     Copy-Item -LiteralPath $dxcFile.FullName -Destination $Output
 }
-Copy-Item -LiteralPath $Resources -Destination (Join-Path $Output 'resources') -Recurse
+# Robocopy reports a successful copy with exit code 1.
+$PSNativeCommandUseErrorActionPreference = $false
+$copyLog = robocopy $Resources (Join-Path $Output 'resources') /E /XJ /XD .git /XF .git /R:0 /W:0 /NFL /NDL /NJH /NJS /NP
+if ($LASTEXITCODE -ge 8) {
+    throw "Resource copy failed (robocopy exit code $LASTEXITCODE):`n$($copyLog -join "`n")"
+}
 Write-Output "Portable game: $(Join-Path $Output 'Run.bat')"

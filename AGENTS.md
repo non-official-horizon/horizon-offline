@@ -4,12 +4,13 @@
 
 This fork of [Horizon](https://github.com/horizon-rust/horizon) runs `horizon-client` directly:
 
-- On Windows, `build.ps1 -Resources PATH` assembles a portable folder with `Run.bat`.
-  `horizon-prepare` imports the pinned resources from the player's copy of Minecraft 26.3.
+- On Windows, `build.ps1` assembles a portable folder with `Run.bat` and copies the
+  existing `resources/` folder. `-Resources PATH` overrides the source.
 - No launcher, mod browser, mod loader or Java modpack importer ships with this fork.
   Vanilla resource and data packs and the normal in-game menus stay available.
 - `.github/workflows/game.yml` publishes this fork's signed Windows `nightly` release with
-  `horizon-client.exe` as its sole executable. `horizon-client.exe prepare` prepares the resources.
+  `horizon-client.exe` as its sole executable and `resources/` from the latest `horizon-resources/main`
+  commit at the start of the run. The other submodules also use their latest `main` commits.
 - The protocol reads a compressed packet like vanilla's Inflater: exactly the declared size, without
   needing the stream's end (`horizon-protocol` frame.rs, `Inflater::inflate`).
 
@@ -57,7 +58,6 @@ before running Cargo so the local `horizon-friends` and `horizon-mcp` dependenci
 | `horizon-core` | Simulation primitives: Java `Random`s, `jmath` (HotSpot-exact `Math`), positions, noise, density, paletted storage, `version.rs` (the pinned version) |
 | `horizon-protocol` | Network protocol 777: codecs, framing, encryption, `packets/{handshake,status,login,configuration,play}.rs`, `entity_data.rs` |
 | `horizon-assets` | Resource decoding: block-state and item models, baking, atlases |
-| `horizon-prepare` | Builds `.local/horizon-client/26.3` from the player's own Minecraft install (runs the Java exporters) |
 | `horizon-cosmetics` | Cosmetic items Horizon clients draw on players (off by default): the item format, bones and animations ([docs/cosmetics.md](docs/cosmetics.md)) |
 | [`horizon-friends`](https://github.com/non-official-horizon/horizon-friends) (submodule) | Play with Friends: invite codes, encrypted tunnels and the optional relay protocol ([docs/play-with-friends.md](docs/play-with-friends.md)) |
 | `horizon-mods` | Shared content types for engine internals and test fixtures; the standalone client doesn't load mods. |

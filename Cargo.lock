@@ -1130,7 +1130,6 @@ dependencies = [
  "horizon-mods",
  "horizon-narrator",
  "horizon-optifine",
- "horizon-prepare",
  "horizon-protocol",
  "horizon-shader-api",
  "horizon-shaders",
@@ -1428,18 +1427,6 @@ dependencies = [
  "horizon-core",
  "log",
  "regex",
-]
-
-[[package]]
-name = "horizon-prepare"
-version = "0.1.0"
-dependencies = [
- "crc32fast",
- "libc",
- "regex",
- "sha1",
- "sha2",
- "zip",
 ]
 
 [[package]]

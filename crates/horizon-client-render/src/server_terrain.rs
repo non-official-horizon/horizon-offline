@@ -75,9 +75,7 @@ pub fn level_dir(root: &Path, address: &str, hashed_seed: i64, level: &str) -> P
 }
 
 /// The official launcher's game folder (`HORIZON_MINECRAFT_DIR` if set),
-/// where Bobby keeps its cache (`.bobby`): as
-/// `horizon_prepare::artifacts::minecraft_dir` finds it, which this crate
-/// can't depend on.
+/// where Bobby keeps its cache (`.bobby`).
 pub fn minecraft_dir() -> PathBuf {
     let home = || {
         let var = if cfg!(windows) { "USERPROFILE" } else { "HOME" };

@@ -81,8 +81,8 @@ python3 tools/test_section_mesh_parity.py --strict   # exit 1 on any difference
 python3 tools/test_section_mesh_parity.py --only fluids
 ```
 
-It needs the pinned jars (`tools/lab.py prepare`) and prepared client resources
-(`cargo run --release -p horizon-prepare -- --prepare`). Outputs, logs and
+It needs the pinned reference JARs (`tools/lab.py prepare`) and an existing Horizon resource bundle.
+Outputs, logs and
 `report.json` go to `target/section-mesh-parity/`; nothing is written under
 `.local/`. The fixture is built with `--profile fast` and reports its
 meshing time.

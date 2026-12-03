@@ -50,6 +50,10 @@ pub fn installed(versions: &Path) -> Vec<String> {
 
 /// A folder's prepared resources, as the launcher prepares them.
 pub fn prepared_resources(dir: &Path) -> Option<PathBuf> {
+    let bundle = dir.join("resources");
+    if bundle.join("horizon-resources.json").is_file() {
+        return Some(bundle);
+    }
     let version = std::fs::read_to_string(dir.join("research-lock.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
@@ -127,7 +131,7 @@ pub fn find(
     let install = prepared(&dir, "launcher", Some(tag.clone()));
     if install.resources.is_none() {
         return Err(format!(
-            "{tag} is installed but not prepared; prepare it in the launcher first (horizon-launcher prepare {tag})"
+            "{tag} is installed but has no resources; add a complete resource bundle to its resources folder"
         ));
     }
     Ok(install)

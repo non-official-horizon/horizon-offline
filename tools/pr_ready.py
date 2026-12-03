@@ -23,7 +23,6 @@ Progress, and the end of a failed check's output, go to stderr (--verbose: all o
 
 import argparse
 import datetime
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -123,7 +122,7 @@ def area(path):
     if is_doc(path) or path.startswith(("tests/", "mods/", "docs/")) or path == "research-lock.json" or \
             (path.startswith("tools/") and not path.startswith("tools/ci/")):
         return None
-    if path.startswith(("launcher/", "crates/horizon-prepare/")):
+    if path.startswith("launcher/"):
         return "launcher"
     if path.startswith((".github/", "tools/ci/")):
         return "CI"
@@ -240,12 +239,6 @@ def dependent_crates(crates, dependencies):
         if consumers <= selected:
             return sorted(selected)
         selected.update(consumers)
-
-
-def prepare_key():
-    """tools/ci/vanilla-data.sh's preparation key, for a copy without Git history."""
-    listing = git("ls-files", "-s", "crates/horizon-prepare", "tools/java/src/test/java", "research-lock.json")
-    return hashlib.sha256(listing.encode()).hexdigest()[:16]
 
 
 class Step:
@@ -393,7 +386,9 @@ def plan(args, base, changed, crates_of, libraries, dependencies):
                           summary=tests_passed if name == "launcher tests" else None))
     harness = Step("Parity", summary=parity_summary)
     affected = affected_here(changed)
-    local_data = (ROOT / ".local" / "minecraft").exists() and (ROOT / ".local" / "horizon-client").exists()
+    local_data = (ROOT / ".local" / "minecraft").exists() and (
+        (ROOT / "resources" / "horizon-resources.json").is_file() or (ROOT / ".local" / "horizon-client").exists()
+    )
     if args.quick or (args.host == "local" and not local_data) or (args.host != "local" and args.host not in HARNESS_SETUP):
         harness.status = "list"
         why = "--quick" if args.quick else "no vanilla data here"
@@ -409,8 +404,7 @@ def plan(args, base, changed, crates_of, libraries, dependencies):
         harness.where, harness.command = "here", f"PARITY_HOSTS= python3 tools/parity.py --changed {shlex.quote(base)} --timeout 1500"
     else:
         listing = "\n".join(sorted(changed))
-        harness.command = f"""export HORIZON_PREPARE_KEY={prepare_key()}
-{HARNESS_SETUP[args.host]}
+        harness.command = f"""{HARNESS_SETUP[args.host]}
 cat > "$RUNNER_TEMP/changed" <<'PR_READY_CHANGED'
 {listing}
 PR_READY_CHANGED
