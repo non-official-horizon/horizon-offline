@@ -1183,7 +1183,7 @@ fn fetch(inner: Weak<Inner>) {
     let mut worker = Worker {
         agent: ureq::AgentBuilder::new()
             .timeout(Duration::from_secs(10))
-            .user_agent(&format!("Horizon/{}", horizon_core::release::VERSION))
+            .user_agent(&format!("Horizon/{}", horizon_core::release::version()))
             .build(),
         backoff: BACKOFF,
         disk: None,

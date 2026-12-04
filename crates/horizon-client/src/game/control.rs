@@ -36,7 +36,7 @@ const FEATURES: &[&str] = &[
 fn hello() -> Value {
     json!({
         "protocol": PROTOCOL,
-        "release": horizon_core::release::VERSION,
+        "release": horizon_core::release::version(),
         "features": FEATURES,
     })
 }
@@ -1715,7 +1715,7 @@ mod tests {
     #[test]
     fn hello_names_the_protocol_the_release_and_the_command_groups() {
         let reply = hello();
-        assert_eq!(reply["release"], horizon_core::release::VERSION);
+        assert_eq!(reply["release"], horizon_core::release::version());
         let protocol = reply["protocol"].as_str().unwrap();
         let parts: Vec<_> = protocol.split('.').collect();
         assert!(

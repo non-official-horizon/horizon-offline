@@ -2,6 +2,11 @@ name: game
 
 on:
   workflow_dispatch:
+    inputs:
+      fast_build:
+        description: Fast build
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -107,13 +112,17 @@ jobs:
       matrix:
         include:
           - name: windows
+            runner: windows-latest
             asset: horizon-client.exe
           - name: windows-arm64
+            runner: windows-11-arm
             target: aarch64-pc-windows-msvc
             asset: horizon-client-arm64.exe
-    runs-on: windows-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     env:
+      BUILD_PROFILE: ${{ inputs.fast_build && 'fast' || 'release' }}
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16'
       # Link the C runtime so the game runs without the Visual C++ redistributable.
       RUSTFLAGS: -C target-feature=+crt-static
       # What the game says it is (--version, crash reports) and shows: as Horizon's Nightlies.
@@ -137,16 +146,20 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
         with:
-          shared-key: game-${{ matrix.name }}
+          shared-key: game-${{ matrix.name }}-${{ env.BUILD_PROFILE }}
+          cache-workspace-crates: 'true'
       - name: Build the client
         run: |
           set -euo pipefail
           target=(); [[ -n "${{ matrix.target }}" ]] && target=(--target "${{ matrix.target }}")
-          cargo build --release --locked -p horizon-client \
+          cargo build --profile "$BUILD_PROFILE" --locked -p horizon-client \
             --bin horizon-client --features horizon-client/portable-client "${target[@]}"
-          out=target/release; [[ -n "${{ matrix.target }}" ]] && out="target/${{ matrix.target }}/release"
+          out=target
+          if [[ -n "${{ matrix.target }}" ]]; then
+            out="$out/${{ matrix.target }}"
+          fi
           mkdir dist
-          cp "$out/horizon-client.exe" "dist/${{ matrix.asset }}"
+          cp "$out/$BUILD_PROFILE/horizon-client.exe" "dist/${{ matrix.asset }}"
       - uses: actions/upload-artifact@v4
         with:
           name: game-${{ matrix.name }}

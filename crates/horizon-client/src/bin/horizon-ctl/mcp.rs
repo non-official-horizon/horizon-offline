@@ -11,7 +11,11 @@ const INSTRUCTIONS: &str = "Play Horizon, a Rust reimplementation of Minecraft J
 /// The revisions this server advertises: `horizon_mcp` serves them (`2026-07-28` stateless,
 /// `2025-06-18` for the clients that still open with `initialize`).
 fn server() -> horizon_mcp::Server<'static> {
-    horizon_mcp::Server::new("horizon-ctl", horizon_core::release::VERSION, INSTRUCTIONS)
+    horizon_mcp::Server::new(
+        "horizon-ctl",
+        horizon_core::release::version(),
+        INSTRUCTIONS,
+    )
 }
 
 fn tools() -> Vec<Value> {

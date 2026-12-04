@@ -12,5 +12,9 @@ static ALLOCATOR: horizon_threads::Allocator = horizon_threads::ALLOCATOR;
 static ALLOCATOR: horizon_threads::CensusAllocator = horizon_threads::CensusAllocator;
 
 fn main() {
+    horizon_core::release::init(
+        option_env!("HORIZON_VERSION"),
+        option_env!("HORIZON_NIGHTLY"),
+    );
     horizon_client::entry::main();
 }

@@ -469,6 +469,10 @@ fn script(session: &mut Session, reader: impl BufRead, keep_going: bool, pretty:
 }
 
 fn main() -> ExitCode {
+    horizon_core::release::init(
+        option_env!("HORIZON_VERSION"),
+        option_env!("HORIZON_NIGHTLY"),
+    );
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let mut socket = horizon_client::control::default_path();
     let mut timeout = None;

@@ -557,7 +557,7 @@ impl Game<'_> {
         let meta = Metadata::new(
             server_address,
             is_singleplayer,
-            horizon_core::release::VERSION.into(),
+            horizon_core::release::version().into(),
         );
         match r
             .session

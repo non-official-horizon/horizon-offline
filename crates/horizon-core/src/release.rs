@@ -1,36 +1,46 @@
 //! Which Horizon release this build is (docs/versioning.md). Not Minecraft's version: that is
 //! [`crate::version`], generated from the game's own files.
 
-/// The release's version (`0.2.3`, no `v`): release.yml builds every release with `HORIZON_VERSION`
-/// set from its tag, so there are no version-bump commits. None for a build from source.
-pub const RELEASE: Option<&str> = match option_env!("HORIZON_VERSION") {
-    Some(version) if !version.is_empty() => Some(version),
-    _ => None,
-};
+use std::sync::OnceLock;
 
-/// [`RELEASE`], or this crate's Cargo.toml version for a build from source: what `--version`, user
-/// agents and reports say.
-pub const VERSION: &str = match RELEASE {
-    Some(version) => version,
-    None => env!("CARGO_PKG_VERSION"),
-};
+struct Build {
+    release: Option<&'static str>,
+    nightly: Option<&'static str>,
+}
 
-/// A nightly's date and commit (`2026-10-28 0c02067`): nightly-build.yml builds the opt-in Nightly
-/// channel with `HORIZON_NIGHTLY` set (docs/release-flow.md). None for a release or a build from source.
-pub const NIGHTLY: Option<&str> = match option_env!("HORIZON_NIGHTLY") {
-    Some(nightly) if !nightly.is_empty() => Some(nightly),
-    _ => None,
-};
+static BUILD: OnceLock<Build> = OnceLock::new();
+
+/// Set the metadata embedded by the executable before it starts the game or tool.
+/// Only binaries read the build environment, so a new stamp doesn't rebuild their libraries.
+pub fn init(release: Option<&'static str>, nightly: Option<&'static str>) {
+    let _ = BUILD.set(Build {
+        release: release.filter(|value| !value.is_empty()),
+        nightly: nightly.filter(|value| !value.is_empty()),
+    });
+}
+
+/// The release version (`0.2.3`, no `v`), if the executable embedded one.
+pub fn release_version() -> Option<&'static str> {
+    BUILD.get().and_then(|build| build.release)
+}
+
+/// The release version, or this crate's Cargo.toml version for a build from source.
+pub fn version() -> &'static str {
+    release_version().unwrap_or(env!("CARGO_PKG_VERSION"))
+}
 
 /// How a nightly names itself where players read it, so their reports say which build they come
 /// from: `Nightly 2026-10-28 · 0c02067`. None for any other build.
 pub fn nightly_label() -> Option<String> {
-    NIGHTLY.map(label)
+    BUILD.get().and_then(|build| build.nightly).map(label)
 }
 
 /// A nightly's version as the launcher installs it (`nightly-2026-10-28-0c02067`).
 pub fn nightly_version() -> Option<String> {
-    NIGHTLY.map(|n| format!("nightly-{}", n.replace(' ', "-")))
+    BUILD
+        .get()
+        .and_then(|build| build.nightly)
+        .map(|n| format!("nightly-{}", n.replace(' ', "-")))
 }
 
 fn label(nightly: &str) -> String {
@@ -49,19 +59,13 @@ mod tests {
             "Nightly 2026-10-28 · 0c02067"
         );
         assert_eq!(super::label("2026-10-28"), "Nightly 2026-10-28");
-        assert_eq!(super::nightly_label().is_some(), super::NIGHTLY.is_some());
     }
 
     #[test]
-    fn the_version_is_the_release_or_the_crate() {
-        assert_eq!(
-            super::RELEASE,
-            option_env!("HORIZON_VERSION").filter(|v| !v.is_empty())
-        );
-        assert_eq!(
-            super::VERSION,
-            super::RELEASE.unwrap_or(env!("CARGO_PKG_VERSION"))
-        );
-        assert!(!super::VERSION.starts_with('v'));
+    fn an_unstamped_build_uses_the_crate_version() {
+        assert_eq!(super::release_version(), None);
+        assert_eq!(super::version(), env!("CARGO_PKG_VERSION"));
+        assert_eq!(super::nightly_label(), None);
+        assert_eq!(super::nightly_version(), None);
     }
 }

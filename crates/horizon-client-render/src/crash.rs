@@ -206,7 +206,7 @@ pub fn version() -> String {
         return label;
     }
     let version = env!("CARGO_PKG_VERSION");
-    match (horizon_core::release::RELEASE, release_tag()) {
+    match (horizon_core::release::release_version(), release_tag()) {
         (Some(_), Some(tag)) => tag,
         (None, Some(tag)) => format!("{tag} (client {version})"),
         (_, None) => version.to_owned(),
@@ -220,7 +220,7 @@ pub fn release_tag() -> Option<String> {
     if let Some(nightly) = horizon_core::release::nightly_version() {
         return Some(nightly);
     }
-    if let Some(version) = horizon_core::release::RELEASE {
+    if let Some(version) = horizon_core::release::release_version() {
         return Some(format!("v{version}"));
     }
     let exe = std::env::current_exe().ok()?;
@@ -710,7 +710,7 @@ mod tests {
             assert_eq!(release_tag(), horizon_core::release::nightly_version());
             return;
         }
-        match horizon_core::release::RELEASE {
+        match horizon_core::release::release_version() {
             Some(version) => {
                 assert_eq!(release_tag(), Some(format!("v{version}")));
                 assert_eq!(super::version(), format!("v{version}"));

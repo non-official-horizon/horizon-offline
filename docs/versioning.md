@@ -54,9 +54,9 @@ the website's `src/versions.js` (horizon-rust/horizon-site).
 ## The workflows
 
 - **`release.yml`**: `tools/release_train.py decide --kind game` picks the tag (`next_game_tag`); the build gets the
-  version without its `v` in `HORIZON_VERSION`, so `horizon_core::release::VERSION` (and `--version`, the user
-  agents and crash reports) say `0.2.3`. No version-bump commits: `Cargo.toml` versions are what builds
-  from source say. `horizon-client --version` reports the build version.
+  version without its `v` in `HORIZON_VERSION`. The executable embeds that value and supplies it to
+  `horizon_core::release` at startup for `--launch-api`, user agents and crash reports. A build from
+  source without a release stamp falls back to the Cargo package version.
 - **`launcher.yml`**: `decide --kind launcher` picks `launcher@0.2.N`; the build gets `HORIZON_LAUNCHER_VERSION`
   (`0.2.N`) and `HORIZON_LAUNCHER_TAG` (`launcher@0.2.N`). The tag tells the launcher which line it is on: a release
   built with only the version (every launcher before 0.2) is a `launcher-v` one.
