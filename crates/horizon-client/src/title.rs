@@ -4775,7 +4775,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         {
             return;
         }
-        match &self.mode {
+        match &mut self.mode {
             // OptimizeWorldScreen: `shouldCloseOnEsc` is false; the Backup wait takes no input.
             Mode::Backup { .. } | Mode::Optimize { .. } => {}
             // BackupConfirmScreen.keyPressed: Escape runs `onCancel`, the Edit World screen again.
@@ -4796,12 +4796,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 self.return_to_list(Some(&folder));
             }
             Mode::Error { return_to, .. } => self.mode = *return_to.clone(),
-            Mode::CreateFlat { .. } => {
-                if matches!(&self.mode, Mode::CreateFlat { flat, .. } if flat.page == flat::Page::Presets)
-                {
-                    if let Mode::CreateFlat { flat, .. } = &mut self.mode {
-                        flat.back_to_layers();
-                    }
+            Mode::CreateFlat { flat, .. } => {
+                if flat.page == flat::Page::Presets {
+                    flat.back_to_layers();
                 } else {
                     self.close_flat(false);
                 }
