@@ -19,6 +19,7 @@ jobs:
       date: ${{ steps.pick.outputs.date }}
       short: ${{ steps.pick.outputs.short }}
       submodules: ${{ steps.pick.outputs.submodules }}
+      resources_sha: ${{ steps.pick.outputs.resources_sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,13 +49,55 @@ jobs:
               printf '%s %s\n' "$sha" "$path"
             done <<< "$paths"
           )
+          resources_sha=$(awk '$2 == "resources" { print $1 }' <<< "$commits")
+          [[ "$resources_sha" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::Could not resolve the resources submodule commit"; exit 1;
+          }
           {
             echo "date=$(date -u +%F)"
             echo "short=${GITHUB_SHA:0:7}"
+            echo "resources_sha=$resources_sha"
             echo 'submodules<<SUBMODULE_COMMITS'
-            printf '%s\n' "$commits"
+            awk '$2 != "resources"' <<< "$commits"
             echo SUBMODULE_COMMITS
           } >> "$GITHUB_OUTPUT"
+
+  resources:
+    needs: pick
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        id: resources-cache
+        with:
+          path: dist/resources.zip
+          key: game-resources-zip-v1-${{ needs.pick.outputs.resources_sha }}
+      - name: Pull and archive the selected resources commit
+        if: steps.resources-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SUBMODULES_TOKEN || secrets.GITHUB_TOKEN }}
+          RESOURCES_SHA: ${{ needs.pick.outputs.resources_sha }}
+        run: |
+          set -euo pipefail
+          url=$(git config --file .gitmodules --get submodule.resources.url)
+          mkdir -p resources dist
+          git -C resources init --quiet
+          git -C resources -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            pull --ff-only --depth=1 --no-tags "$url" "$RESOURCES_SHA"
+          [[ "$(git -C resources rev-parse HEAD)" == "$RESOURCES_SHA" ]]
+          [[ -s resources/horizon-resources.json ]] || {
+            echo "::error::The resources submodule did not provide horizon-resources.json"; exit 1;
+          }
+          git -C resources archive --format=zip --prefix=resources/ \
+            --output="$PWD/dist/resources.zip" "$RESOURCES_SHA"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-resources
+          path: dist/resources.zip
+          if-no-files-found: error
+          compression-level: 0
 
   build:
     name: build ${{ matrix.name }}
@@ -64,14 +107,11 @@ jobs:
       matrix:
         include:
           - name: windows
-            asset: horizon-windows-x64.zip
-          # If this build is unavailable, Windows on ARM can run the x64 ZIP under emulation.
+            asset: horizon-client.exe
           - name: windows-arm64
             target: aarch64-pc-windows-msvc
-            asset: horizon-windows-arm64.zip
-            optional: true
+            asset: horizon-client-arm64.exe
     runs-on: windows-latest
-    continue-on-error: ${{ matrix.optional == true }}
     timeout-minutes: 180
     env:
       # Link the C runtime so the game runs without the Visual C++ redistributable.
@@ -98,34 +138,23 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: game-${{ matrix.name }}
-      - name: Build the client and launcher
+      - name: Build the client
         run: |
           set -euo pipefail
           target=(); [[ -n "${{ matrix.target }}" ]] && target=(--target "${{ matrix.target }}")
-          cargo build --release --locked -p horizon-client -p horizon-run \
-            --bin horizon-client --bin horizon-run --features horizon-client/portable-client "${target[@]}"
+          cargo build --release --locked -p horizon-client \
+            --bin horizon-client --features horizon-client/portable-client "${target[@]}"
           out=target/release; [[ -n "${{ matrix.target }}" ]] && out="target/${{ matrix.target }}/release"
-          echo "CLIENT=$out/horizon-client.exe" >> "$GITHUB_ENV"
-          echo "RUNNER=$out/horizon-run.exe" >> "$GITHUB_ENV"
-      - name: Package the game
-        run: |
-          set -euo pipefail
-          cargo run --locked -p xtask -- package "$CLIENT" "$RUNNER" Horizon-Portable
-          git -C resources archive --format=tar --prefix=resources/ HEAD | tar -xf - -C Horizon-Portable
-          [[ -s Horizon-Portable/resources/horizon-resources.json ]] || {
-            echo "::error::The resources submodule did not provide horizon-resources.json"; exit 1;
-          }
           mkdir dist
-          7z a -tzip "dist/${{ matrix.asset }}" Horizon-Portable > /dev/null
+          cp "$out/horizon-client.exe" "dist/${{ matrix.asset }}"
       - uses: actions/upload-artifact@v4
         with:
           name: game-${{ matrix.name }}
-          path: dist/*
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
 
   release:
-    needs: [pick, build]
-    # The ARM64 build is optional: the release goes out with whatever was built.
-    if: ${{ !cancelled() && needs.pick.result == 'success' }}
+    needs: [pick, build, resources]
     runs-on: windows-latest
     defaults:
       run:
@@ -153,10 +182,8 @@ jobs:
           ALSO_FOR: nightly-${{ needs.pick.outputs.date }}-${{ needs.pick.outputs.short }}
         run: |
           [[ -n "$RELEASE_SIGNING_KEY" ]] || { echo "::error::The RELEASE_SIGNING_KEY secret is not set"; exit 1; }
-          [[ -f dist/horizon-windows-x64.zip ]] || { echo "::error::dist/horizon-windows-x64.zip was not built"; exit 1; }
-          arm64=(); if [[ -f dist/horizon-windows-arm64.zip ]]; then arm64=(dist/horizon-windows-arm64.zip)
-          else echo "::warning::horizon-windows-arm64.zip is missing: SHA256SUMS goes out without it"; fi
-          bash tools/ci/sign_release.sh nightly dist/horizon-windows-x64.zip "${arm64[@]}"
+          bash tools/ci/sign_release.sh nightly \
+            dist/horizon-client.exe dist/horizon-client-arm64.exe dist/resources.zip
       - uses: dtolnay/rust-toolchain@stable
       - name: The signatures, checked as launchers check them
         env:
@@ -173,26 +200,24 @@ jobs:
           DATE: ${{ needs.pick.outputs.date }}
           SHORT: ${{ needs.pick.outputs.short }}
           SUBMODULE_COMMITS: ${{ needs.pick.outputs.submodules }}
+          RESOURCES_SHA: ${{ needs.pick.outputs.resources_sha }}
         run: |
           set -euo pipefail
           cat > notes.md <<EOF
           Horizon Portable for Windows (commit $SHORT).
-          Extract the ZIP for Windows and double-click Run.exe. The resource bundle is included.
+          Extract resources.zip next to the executable for your architecture.
+          Run horizon-client.exe on Windows x64 or horizon-client-arm64.exe on Windows ARM64.
           EOF
           {
             printf '\nSubmodule commits:\n'
             while read -r sha path; do
               printf -- '- `%s`: `%s`\n' "$path" "$sha"
             done <<< "$SUBMODULE_COMMITS"
+            printf -- '- `resources`: `%s`\n' "$RESOURCES_SHA"
           } >> notes.md
           python3 tools/ci/nightly.py rotate
-          arm64=()
-          if [[ -f dist/horizon-windows-arm64.zip ]]; then
-            arm64=("dist/horizon-windows-arm64.zip#Windows ARM64 (horizon-windows-arm64.zip)")
-          fi
           gh release create nightly --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Nightly $DATE · $SHORT" --notes-file notes.md \
-            "dist/horizon-windows-x64.zip#Windows x64 (horizon-windows-x64.zip)" \
-            "${arm64[@]}" \
+            dist/horizon-client.exe dist/horizon-client-arm64.exe dist/resources.zip \
             dist/SHA256SUMS dist/SHA256SUMS.sig dist/SHA256SUMS.v2.sig
           python3 tools/ci/nightly.py prune --days 7
