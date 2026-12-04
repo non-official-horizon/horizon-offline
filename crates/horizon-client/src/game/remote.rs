@@ -924,7 +924,8 @@ impl Game<'_> {
                         std::env::current_dir()?.join("saves"),
                         &self.options.resources,
                     )
-                    .with_user(|| self.options.player_name()),
+                    .with_user(|| self.options.player_name())
+                    .with_accounts(self.options.accounts_available()),
                 );
             }
             let skip = self.settings.file.bool("skipMultiplayerWarning");
@@ -1473,6 +1474,8 @@ impl Game<'_> {
             return self.begin_closing_save(false);
         }
         horizon_client::spans::startup::cancel_world_opening();
+        self.cancel_account_switch();
+        let open_accounts = std::mem::take(&mut self.open_accounts_after_close) && reason.is_none();
         if reason.is_none() {
             // Leaving on purpose: nothing for auto-reconnect to retry.
             self.extras_left();
@@ -1559,9 +1562,16 @@ impl Game<'_> {
         }
         let saves = std::env::current_dir()?.join("saves");
         let mut title = horizon_client::title::Title::new(saves.clone(), &self.options.resources)
-            .with_user(|| self.options.player_name());
+            .with_user(|| self.options.player_name())
+            .with_accounts(self.options.accounts_available());
         title.last_server = self.settings.file.string("lastServer");
         title.skip_multiplayer_warning = self.settings.file.bool("skipMultiplayerWarning");
+        if open_accounts {
+            self.options.open_accounts(&mut title);
+            self.title = Some(title);
+            self.capture(false);
+            return Ok(());
+        }
         if single_player && reason.is_none() {
             self.title = Some(title);
             self.capture(false);

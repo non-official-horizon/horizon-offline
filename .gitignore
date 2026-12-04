@@ -28,6 +28,9 @@
 /horizon-controller.txt
 /horizon-extras.txt
 /horizon-player.txt
+/horizon-accounts.json
+/horizon-accounts.lock
+/.horizon-accounts-*.tmp
 /servers.dat
 /screenshots/
 /.horizon-cache/

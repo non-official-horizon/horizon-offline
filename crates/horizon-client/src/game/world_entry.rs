@@ -15,7 +15,8 @@ impl Game<'_> {
                     std::env::current_dir()?.join("saves"),
                     &self.options.resources,
                 )
-                .with_user(|| self.options.player_name()),
+                .with_user(|| self.options.player_name())
+                .with_accounts(self.options.accounts_available()),
             );
         }
         self.pending_entry = Some(entry);
@@ -33,7 +34,9 @@ impl Game<'_> {
         let on_world_screens = self.title.as_ref().is_some_and(|title| {
             !matches!(
                 title.mode,
-                horizon_client::title::Mode::Main | horizon_client::title::Mode::Multiplayer(_)
+                horizon_client::title::Mode::Main
+                    | horizon_client::title::Mode::Multiplayer(_)
+                    | horizon_client::title::Mode::Accounts(_)
             )
         });
         world_loading::preload_world_data(

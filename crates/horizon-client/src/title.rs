@@ -15,6 +15,7 @@ use std::{
     sync::mpsc,
 };
 
+mod accounts;
 mod buffet;
 mod confirm_experiments;
 mod create_world;
@@ -265,6 +266,7 @@ pub enum Alert {
 #[derive(Clone, Debug)]
 pub enum Mode {
     Main,
+    Accounts(accounts::Screen),
     Select {
         worlds: Vec<WorldEntry>,
         selected: Option<usize>,
@@ -365,6 +367,8 @@ pub enum Mode {
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
+    ManageAccounts,
+    Account(horizon_account_manager::Change),
     None,
     Quit,
     Options,
@@ -400,6 +404,7 @@ pub enum Action {
 }
 pub struct Title {
     pub mode: Mode,
+    pub accounts_available: bool,
     /// Direct Connection's address, synchronized with `options.txt`'s `lastServer`.
     pub last_server: String,
     /// `skipMultiplayerWarning`, synchronized with `options.txt` the same way.
@@ -723,6 +728,7 @@ impl Mode {
     pub fn id(&self) -> &'static str {
         match self {
             Self::Main => "title",
+            Self::Accounts(_) => "offline_accounts",
             Self::Realms(_) => "realms",
             Self::Select { .. } => "world_select",
             Self::Create { .. } => "world_create",
@@ -773,6 +779,7 @@ impl Title {
         let now = std::time::Instant::now();
         Self {
             mode,
+            accounts_available: false,
             last_server: String::new(),
             skip_multiplayer_warning: false,
             saves,
@@ -1166,6 +1173,12 @@ impl Title {
     }
     /// Mouse wheel over the classic world and server lists, or cycle buttons. Returns true if a button was cycled.
     pub fn scroll_worlds(&mut self, delta: f32, cursor: (f32, f32), size: (f32, f32)) -> bool {
+        if let Mode::Accounts(screen) = &mut self.mode {
+            if screen.wheel(delta, cursor, size) {
+                self.focused_button = None;
+            }
+            return false;
+        }
         if let Some(rules) = self.rules.get_mut() {
             rules.wheel(delta, size.1.ceil());
             return false;
@@ -1821,6 +1834,19 @@ impl Title {
                 ];
                 // CommonButtons' icon buttons; Horizon's Join a Friend (an
                 // invite code) sits behind vanilla's Friends button.
+                let icon_x = if self.accounts_available {
+                    buttons.push(b(
+                        cx - 100.0,
+                        y + 72.0,
+                        118.0,
+                        &lang::get("horizon.accounts.manage"),
+                        true,
+                        accounts::OPEN,
+                    ));
+                    cx + 30.0
+                } else {
+                    cx - 34.0
+                };
                 for (i, (key, plain, id, icon)) in [
                     ("gui.friends.open", "Friends", 5, "friends/friends"),
                     ("options.language", "Language...", 6, "icon/language"),
@@ -1835,7 +1861,7 @@ impl Title {
                 .enumerate()
                 {
                     let mut button = b(
-                        cx - 34.0 + i as f32 * 24.0,
+                        icon_x + i as f32 * 24.0,
                         y + 72.0,
                         20.0,
                         &lang::get_or(key, plain),
@@ -1847,6 +1873,7 @@ impl Title {
                 }
                 buttons
             }
+            Mode::Accounts(screen) => screen.buttons(w, h),
             Mode::Select { worlds, selected } => {
                 let world = selected.and_then(|i| worlds.get(i));
                 // SelectWorldScreen.updateButtonStatus: primaryActionMessage, canEdit, canRecreate.
@@ -2269,6 +2296,7 @@ impl Title {
         let info = match &self.mode {
             // TitleScreen: `narrator.screen.title`, not its (empty) title.
             Mode::Main => ScreenInfo::new("title", get("narrator.screen.title", "Title Screen")),
+            Mode::Accounts(screen) => ScreenInfo::new("offline_accounts", screen.narration()),
             Mode::Select { .. } => {
                 ScreenInfo::new("select_world", get("selectWorld.title", "Select World"))
             }
@@ -3205,6 +3233,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 self.ban_buttons
                     .set([layout.buttons[0], layout.buttons[1], layout.buttons[2]]);
             }
+            Mode::Accounts(screen) => {
+                screen.draw(batch, atlas, &mut self.caret.borrow_mut(), self.started);
+            }
             Mode::Multiplayer(screen) => screen.draw(
                 atlas,
                 batch,
@@ -3522,6 +3553,12 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
     }
     fn click_action(&mut self, x: f32, y: f32, (w, h): (f32, f32), hit: Option<u8>) -> Action {
         match (&mut self.mode, hit) {
+            (Mode::Main, Some(accounts::OPEN)) => Action::ManageAccounts,
+            (Mode::Accounts(_), Some(accounts::BACK)) => {
+                self.escape();
+                Action::None
+            }
+            (Mode::Accounts(screen), hit) => screen.click((x, y), (w, h), hit),
             (Mode::Main, Some(1)) => {
                 // The title button is no longer part of the world-select screen.
                 // Clear it so Enter can activate the selected world after a
@@ -4012,6 +4049,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 .filter(|(id, _)| id == focus)
                 .map(|(_, rect)| rect),
             Mode::Multiplayer(screen) => screen.focused_box((w, h)),
+            Mode::Accounts(screen) if screen.field_focused => Some(accounts::Screen::field(w, h)),
             Mode::Realms(screen) => screen.focused_box((w, h)),
             Mode::CreateBuffet { buffet, .. } if buffet.query_focused => {
                 Some(buffet::search_box(w))
@@ -4118,6 +4156,11 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             return (Action::None, false);
         }
         match &self.mode {
+            Mode::Accounts(screen) if screen.field_focused => {
+                let action =
+                    Action::Account(horizon_account_manager::Change::Add(screen.draft.clone()));
+                (action, true)
+            }
             Mode::Create { .. } => {
                 let action = self.create_action();
                 let sound = matches!(action, Action::Create { .. });
@@ -4179,6 +4222,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         let enabled: Vec<u8> = buttons.iter().filter(|b| b.enabled).map(|b| b.id).collect();
 
         match &mut self.mode {
+            Mode::Accounts(screen) => {
+                screen.tab(reverse, &enabled, &mut self.focused_button);
+            }
             Mode::Select { .. } => {
                 if self.search_focused {
                     // Tab leaves the search box for the world list, where the
@@ -4436,6 +4482,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
     /// loses the keys (`EditBox.setFocused(false)`).
     pub fn blur_field(&mut self) {
         match &mut self.mode {
+            Mode::Accounts(screen) => screen.field_focused = false,
             Mode::Select { .. } => self.search_focused = false,
             Mode::Edit { focused, .. } => *focused = false,
             Mode::Create { focus, .. } => *focus = 2,
@@ -4722,6 +4769,10 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             Mode::Onboarding(_) => self.onboarding_close(),
             // ConfirmScreen.keyPressed: Escape answers no, which runs `next`.
             Mode::BanNotice(_) => self.next_ban_notice(),
+            Mode::Accounts(_) => {
+                self.mode = Mode::Main;
+                self.focused_button = Some(accounts::OPEN);
+            }
             _ => self.mode = Mode::Main,
         }
     }
@@ -4767,6 +4818,9 @@ fn caret_field<'a>(
     search: &'a mut String,
 ) -> Option<(crate::clipboard::FieldId, &'a mut String, usize)> {
     match mode {
+        Mode::Accounts(screen) if screen.field_focused => {
+            Some((accounts::USERNAME, &mut screen.draft, 16))
+        }
         Mode::Select { .. } if search_focused => Some((SEARCH, search, 50)),
         Mode::Edit {
             name,

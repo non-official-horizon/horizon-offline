@@ -6,6 +6,11 @@ use crate::{
     packets::Empty,
 };
 
+/// The offline login username rule (`StringUtil.isValidPlayerName`, plus nonempty).
+pub fn valid_player_name(name: &str) -> bool {
+    (1..=16).contains(&name.len()) && name.bytes().all(|byte| (33..127).contains(&byte))
+}
+
 packet!(
     /// com.mojang.authlib.properties.Property.
     Property {

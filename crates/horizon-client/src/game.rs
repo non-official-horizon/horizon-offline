@@ -603,9 +603,9 @@ struct Options {
     window_size: [u32; 2],
     /// Multiplayer: `--server HOST[:PORT]` joins at start; `--name` is the offline player name.
     server: Option<String>,
-    /// `--name`, `HORIZON_PLAYER_NAME` or the signed-in account's name; else
-    /// [`Options::player_name`] uses the kept offline name.
+    /// The name supplied at launch or selected in the account manager.
     player_name: Option<String>,
+    offline_accounts: Option<horizon_account_manager::Manager>,
     /// `--dedicated`: run as a dedicated server; vanilla's server arguments
     /// (`--nogui`, `--port`, `--world`, `--universe`, `--initSettings`) follow.
     dedicated: Option<Vec<String>>,
@@ -641,6 +641,48 @@ impl Options {
                 },
             )
         })
+    }
+    fn accounts_available(&self) -> bool {
+        self.offline_accounts.is_some() && !self.split_guest
+    }
+
+    fn open_accounts(&mut self, title: &mut Title) {
+        if !self.accounts_available() {
+            return;
+        }
+        if let Some(manager) = &mut self.offline_accounts {
+            manager.refresh();
+        }
+        let active = self.player_name();
+        if let Some(manager) = &self.offline_accounts {
+            title.open_accounts(manager, active);
+        }
+    }
+
+    /// Returns true when an account was successfully selected.
+    fn change_account(
+        &mut self,
+        title: &mut Title,
+        change: horizon_account_manager::Change,
+    ) -> bool {
+        if !self.accounts_available() {
+            return false;
+        }
+        let active = self.player_name();
+        let Some(manager) = &mut self.offline_accounts else {
+            return false;
+        };
+        let result = manager.apply(change.clone(), &active);
+        let selected = result.is_ok() && matches!(change, horizon_account_manager::Change::Use(_));
+        let active = if selected {
+            let name = manager.default_name().to_owned();
+            self.player_name = Some(name.clone());
+            name
+        } else {
+            active
+        };
+        title.accounts_changed(manager, active, &change, result);
+        selected
     }
     /// The command line, then what it asks of the process: the game folder, the account.
     /// A bad command line is a [`launch_api::UsageError`] (exit code 2, no crash report).
@@ -758,6 +800,7 @@ impl Options {
             player_name: std::env::var("HORIZON_PLAYER_NAME")
                 .ok()
                 .filter(|n| !n.is_empty()),
+            offline_accounts: None,
             dedicated: None,
             transfers: None,
             benchmark: None,
@@ -3331,6 +3374,8 @@ struct Game<'a> {
     /// PauseScreen.showPauseMenu (false after F3+Escape).
     pause_menu: bool,
     pause_focus: Option<u8>,
+    confirm_account_switch: bool,
+    open_accounts_after_close: bool,
     death_focus: Option<u8>,
     /// The screen ([`Game::key_screen`]) the menu focus belongs to. Another
     /// screen in front drops it, as `Gui.setScreen` drops the focus of the
@@ -12296,6 +12341,18 @@ impl Game<'_> {
     /// What the title screen asked for, from a click or Enter.
     fn title_action(&mut self, event_loop: &dyn EventLoopCtl, action: Action) -> Result<()> {
         match action {
+            Action::ManageAccounts => {
+                if let Some(title) = &mut self.title {
+                    self.options.open_accounts(title);
+                }
+            }
+            Action::Account(change) => {
+                if let Some(title) = &mut self.title
+                    && self.options.change_account(title, change)
+                {
+                    self.extras_left();
+                }
+            }
             // A splitscreen player's title never ends the process (P1's does).
             Action::Quit if self.options.split_guest => {}
             Action::Quit => event_loop.exit(),
@@ -12831,11 +12888,15 @@ impl Game<'_> {
                 std::env::current_dir()?.join("saves"),
                 &self.options.resources,
             )
-            .with_user(|| self.options.player_name()),
+            .with_user(|| self.options.player_name())
+            .with_accounts(self.options.accounts_available()),
         );
         if let Some(title) = &mut self.title {
             title.last_server = self.settings.file.string("lastServer");
             title.skip_multiplayer_warning = self.settings.file.bool("skipMultiplayerWarning");
+            if std::mem::take(&mut self.open_accounts_after_close) {
+                self.options.open_accounts(title);
+            }
         }
         self.capture(false);
         Ok(())
@@ -16312,6 +16373,7 @@ impl Game<'_> {
                     self.screen = Screen::Playing;
                     self.capture(true);
                 }
+                Screen::Paused if self.confirm_account_switch => self.cancel_account_switch(),
                 Screen::Paused | Screen::Inventory => {
                     self.close_container();
                     self.pause_focus = None;
@@ -19275,6 +19337,8 @@ impl<'a> Game<'a> {
             spawn_counts: HashMap::new(),
             pause_menu: true,
             pause_focus: None,
+            confirm_account_switch: false,
+            open_accounts_after_close: false,
             death_focus: None,
             focus_screen: 0,
             previous_mode: None,
@@ -20566,7 +20630,13 @@ impl Loading {
             "Horizon: loading the title artwork after {} ms",
             self.started.elapsed().as_millis()
         );
-        self.menu.set_root(root, &self.settings);
+        self.menu.set_root(
+            root,
+            &self.settings,
+            self.options
+                .as_ref()
+                .is_some_and(Options::accounts_available),
+        );
         self.gui = Some(gui);
         self.title_drawn = false;
         horizon_client::ui_theme::reset_atlas();
@@ -21010,6 +21080,16 @@ pub fn run_with() -> Result<()> {
     let vanilla_root = options.resources.clone();
     if let Some(error) = missing_resources(&vanilla_root) {
         return Err(error.into());
+    }
+    if options.execution_role.is_client()
+        && !options.headless
+        && horizon_client::auth::current().is_none()
+    {
+        let manager = horizon_account_manager::Manager::open(horizon_client::logging::player_dir());
+        options
+            .player_name
+            .get_or_insert_with(|| manager.default_name().to_owned());
+        options.offline_accounts = Some(manager);
     }
     // Someone is playing: the anonymous ping behind the launcher's "N playing now", and the
     // official server in their list (servers.dat in the game folder, the working directory). Not

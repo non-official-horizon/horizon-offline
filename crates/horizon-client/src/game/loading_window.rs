@@ -382,7 +382,8 @@ pub(super) fn start_game<'a>(
                         std::env::current_dir()?.join("saves"),
                         &game.options.resources,
                     )
-                    .with_user(|| game.options.player_name()),
+                    .with_user(|| game.options.player_name())
+                    .with_accounts(game.options.accounts_available()),
                 );
                 game.pending_entry = Some(PendingWorldEntry::Local {
                     folder,
@@ -399,7 +400,8 @@ pub(super) fn start_game<'a>(
                 std::env::current_dir()?.join("saves"),
                 &game.options.resources,
             )
-            .with_user(|| game.options.player_name());
+            .with_user(|| game.options.player_name())
+            .with_accounts(game.options.accounts_available());
             title.last_server = game.settings.file.string("lastServer");
             title.skip_multiplayer_warning = game.settings.file.bool("skipMultiplayerWarning");
             // Gui.addInitialScreens: the accessibility onboarding comes first.

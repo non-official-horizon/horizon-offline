@@ -1998,6 +1998,7 @@ impl Game<'_> {
         use std::hash::{Hash, Hasher};
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         std::mem::discriminant(&self.screen).hash(&mut hasher);
+        self.confirm_account_switch.hash(&mut hasher);
         self.remote_menu_id().hash(&mut hasher);
         if self.screen == Screen::Options {
             std::mem::discriminant(&self.ui.options.page()).hash(&mut hasher);

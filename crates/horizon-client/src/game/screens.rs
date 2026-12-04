@@ -118,6 +118,10 @@ fn pause_buttons(
     v
 }
 
+const SWITCH_ACCOUNT: u8 = 31;
+const CONFIRM_ACCOUNT: u8 = 32;
+const CANCEL_ACCOUNT: u8 = 33;
+
 /// The icon row: report bugs, feedback, friends, player reporting.
 /// `FRIENDS_ICON` (vanilla's `CommonButtons.friends`) opens Horizon's
 /// Play with Friends; the first two open their link through
@@ -235,33 +239,97 @@ impl Game<'_> {
     pub(super) fn external_server(&self) -> bool {
         self.remote.is_some() && self.integrated.is_none()
     }
+
+    fn can_switch_account(&self) -> bool {
+        self.options.accounts_available()
+            && self.studio_replay.is_none()
+            && self.player.is_some()
+            && self.pending_save.is_none()
+    }
+
+    fn current_pause_buttons(
+        &self,
+        w: f32,
+        h: f32,
+        links: bool,
+        additions: bool,
+    ) -> Vec<(f32, f32, f32, &'static str, u8, bool)> {
+        let remote = self.external_server();
+        if self.confirm_account_switch {
+            let x = (w / 2.0).floor() - 102.0;
+            let y = (h / 2.0).floor();
+            let confirm = if remote {
+                "menu.disconnect"
+            } else {
+                "horizon.accounts.save_exit"
+            };
+            return vec![
+                (x + 104.0, y, 100.0, "gui.cancel", CANCEL_ACCOUNT, true),
+                (
+                    x,
+                    y,
+                    100.0,
+                    confirm,
+                    CONFIRM_ACCOUNT,
+                    self.can_switch_account(),
+                ),
+            ];
+        }
+        let mut buttons = pause_buttons(
+            w,
+            h,
+            remote,
+            links,
+            additions,
+            self.options.split_guest || self.split_hud.menu,
+        );
+        if self.can_switch_account()
+            && let Some(exit) = buttons.last_mut()
+        {
+            exit.2 = 100.0;
+            let (x, y) = (exit.0 + 104.0, exit.1);
+            buttons.push((x, y, 100.0, "horizon.accounts.switch", SWITCH_ACCOUNT, true));
+        }
+        buttons
+    }
+
+    pub(super) fn cancel_account_switch(&mut self) {
+        if std::mem::take(&mut self.confirm_account_switch) {
+            self.pause_focus = Some(SWITCH_ACCOUNT);
+        }
+    }
+
     pub(super) fn draw_pause_menu(&mut self, batch: &mut HudBatch) {
         let friends = self.friends_view().shown;
         let atlas = &self.gui.atlas;
         let (w, h) = (batch.width, batch.height);
         ui::menu_background(batch, atlas, 0.0, 0.0, w, h, true);
-        let title = Text::translate("menu.game", &[]);
-        widgets::begin_screen(|| ScreenInfo::new("pause", title.plain()));
+        let (screen, title, title_y) = if self.confirm_account_switch {
+            (
+                "switch_offline_account",
+                "horizon.accounts.confirm",
+                h / 2.0 - 30.0,
+            )
+        } else {
+            ("pause", "menu.game", 40.0)
+        };
+        let title = Text::translate(title, &[]);
+        widgets::begin_screen(|| ScreenInfo::new(screen, title.plain()));
         let tw = atlas.font.width_text(&title);
         batch.text_styled(
             atlas,
             &title,
             ((w - tw) / 2.0).floor(),
-            40.0,
+            title_y,
             u32::MAX,
             true,
         );
         let links = !self.server_links().is_empty();
         let additions = self.pause_screen_additions();
         let mut tooltip = None;
-        for (x, y, bw, key, id, active) in pause_buttons(
-            w,
-            h,
-            self.external_server(),
-            links,
-            additions.is_some(),
-            self.options.split_guest || self.split_hud.menu,
-        ) {
+        for (x, y, bw, key, id, active) in
+            self.current_pause_buttons(w, h, links, additions.is_some())
+        {
             let is_focused = self.pause_focus == Some(id);
             let hover = active && (ui::hovered(self.cursor, x, y, bw, 20.0) || is_focused);
             let label = match (id, &additions) {
@@ -275,6 +343,7 @@ impl Game<'_> {
                 0 => Some(horizon_client::widgets::Action::Back),
                 1 => Some(horizon_client::widgets::Action::Options),
                 2 => Some(horizon_client::widgets::Action::Exit),
+                CANCEL_ACCOUNT => Some(horizon_client::widgets::Action::Cancel),
                 _ => None,
             };
             if let Some(action) = action {
@@ -286,6 +355,9 @@ impl Game<'_> {
             if (id == 11 || id == 14) && hover {
                 tooltip = Some(Text::translate("menu.custom_options.tooltip", &[]));
             }
+        }
+        if self.confirm_account_switch {
+            return;
         }
         for (i, (x, y, sprite)) in pause_icons(
             w,
@@ -364,6 +436,19 @@ impl Game<'_> {
     }
     pub(super) fn execute_pause_action(&mut self, hit: u8) -> Result<()> {
         match hit {
+            SWITCH_ACCOUNT if self.can_switch_account() => {
+                self.confirm_account_switch = true;
+                self.pause_focus = Some(CANCEL_ACCOUNT);
+            }
+            CANCEL_ACCOUNT => self.cancel_account_switch(),
+            CONFIRM_ACCOUNT if self.confirm_account_switch && self.can_switch_account() => {
+                self.cancel_account_switch();
+                self.open_accounts_after_close = true;
+                if let Err(error) = self.close_world() {
+                    self.open_accounts_after_close = false;
+                    return Err(error);
+                }
+            }
             0 => {
                 self.pause_focus = None;
                 self.screen = Screen::Playing;
@@ -411,6 +496,18 @@ impl Game<'_> {
         };
         let links = !self.server_links().is_empty();
         let additions = self.pause_screen_additions();
+        let hit = self
+            .current_pause_buttons(w, h, links, additions.is_some())
+            .into_iter()
+            .find(|b| b.5 && ui::hovered(self.cursor, b.0, b.1, b.2, 20.0))
+            .map(|b| b.4);
+        if self.confirm_account_switch {
+            if let Some(id) = hit {
+                self.audio.play_button_click();
+                self.execute_pause_action(id)?;
+            }
+            return Ok(());
+        }
         let icons = pause_icons(
             w,
             h,
@@ -419,29 +516,19 @@ impl Game<'_> {
             self.options.split_guest || self.split_hud.menu,
         );
         let friends = icons[FRIENDS_ICON];
-        let hit = pause_buttons(
-            w,
-            h,
-            self.external_server(),
-            links,
-            additions.is_some(),
-            self.options.split_guest || self.split_hud.menu,
-        )
-        .into_iter()
-        .find(|b| b.5 && ui::hovered(self.cursor, b.0, b.1, b.2, 20.0))
-        .map(|b| b.4)
-        .or_else(|| {
-            // The report bugs, feedback and player reporting icons (ids 12, 13 and 15).
-            [0, 1, 3]
-                .into_iter()
-                .find(|&i| ui::hovered(self.cursor, icons[i].0, icons[i].1, 20.0, 20.0))
-                .map(|i| 12 + i as u8)
-        })
-        .or_else(|| {
-            (self.friends_view().shown
-                && ui::hovered(self.cursor, friends.0, friends.1, 20.0, 20.0))
-            .then_some(10)
-        });
+        let hit = hit
+            .or_else(|| {
+                // The report bugs, feedback and player reporting icons (ids 12, 13 and 15).
+                [0, 1, 3]
+                    .into_iter()
+                    .find(|&i| ui::hovered(self.cursor, icons[i].0, icons[i].1, 20.0, 20.0))
+                    .map(|i| 12 + i as u8)
+            })
+            .or_else(|| {
+                (self.friends_view().shown
+                    && ui::hovered(self.cursor, friends.0, friends.1, 20.0, 20.0))
+                .then_some(10)
+            });
         if let Some(id) = hit {
             self.pause_focus = Some(id);
             self.audio.play_button_click();
@@ -459,17 +546,13 @@ impl Game<'_> {
             (b.width, b.height)
         };
         let links = !self.server_links().is_empty();
-        let buttons = pause_buttons(
-            w,
-            h,
-            self.external_server(),
-            links,
-            self.pause_screen_additions().is_some(),
-            self.options.split_guest || self.split_hud.menu,
-        );
+        let additions = self.pause_screen_additions().is_some();
+        let buttons = self.current_pause_buttons(w, h, links, additions);
         let mut active_ids: Vec<u8> = buttons.into_iter().filter(|b| b.5).map(|b| b.4).collect();
         let friends = self.friends_view().shown;
-        active_ids.extend(pause_icon_focus_ids(friends));
+        if !self.confirm_account_switch {
+            active_ids.extend(pause_icon_focus_ids(friends));
+        }
         if active_ids.is_empty() {
             return Ok(());
         }
@@ -507,14 +590,7 @@ impl Game<'_> {
                 self.pause_focus = next;
             }
             KeyCode::ArrowUp | KeyCode::ArrowDown | KeyCode::ArrowLeft | KeyCode::ArrowRight => {
-                let buttons = pause_buttons(
-                    w,
-                    h,
-                    self.external_server(),
-                    links,
-                    self.pause_screen_additions().is_some(),
-                    self.options.split_guest || self.split_hud.menu,
-                );
+                let buttons = self.current_pause_buttons(w, h, links, additions);
                 let mut rects: Vec<(u8, f32, f32, f32)> = buttons
                     .into_iter()
                     .filter(|b| b.5)
@@ -525,13 +601,13 @@ impl Game<'_> {
                     w,
                     h,
                     links,
-                    self.pause_screen_additions().is_some(),
+                    additions,
                     self.options.split_guest || self.split_hud.menu,
                 )
                 .into_iter()
                 .enumerate()
                 {
-                    if icon_active(i, friends) {
+                    if !self.confirm_account_switch && icon_active(i, friends) {
                         let id = if i == FRIENDS_ICON { 10 } else { 12 + i as u8 };
                         rects.push((id, x, y, 20.0));
                     }

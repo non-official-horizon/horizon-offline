@@ -579,6 +579,7 @@ impl Game<'_> {
         };
         match &title.mode {
             Mode::Main => json!({ "mode": "main", "worlds": worlds() }),
+            Mode::Accounts(_) => json!({ "mode": "offline-accounts" }),
             Mode::Select {
                 worlds: list,
                 selected,

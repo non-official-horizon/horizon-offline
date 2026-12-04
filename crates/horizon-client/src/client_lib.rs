@@ -99,7 +99,7 @@ pub mod native_client_hooks;
 pub mod native_data;
 pub mod net;
 pub mod nether_portal;
-pub mod offline_name;
+pub use horizon_account_manager::offline_name;
 pub mod old_world;
 pub mod osk;
 pub mod patrol;

@@ -9,6 +9,7 @@ members = [
     "crates/horizon-hdr",
     "crates/horizon-world",
     "crates/horizon-client",
+    "crates/horizon-account-manager",
     "crates/horizon-run",
     "crates/horizon-client-lib",
     "crates/horizon-client-core",

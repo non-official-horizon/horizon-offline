@@ -14,7 +14,7 @@ const KEY: &str = "name:";
 
 /// StringUtil.isValidPlayerName, plus not empty (the login screen sends at least one character).
 pub fn is_valid(name: &str) -> bool {
-    crate::lan::conn::valid_name(name)
+    horizon_protocol::packets::login::valid_player_name(name)
 }
 
 /// `Player` and five digits (vanilla's default has three: one shared name in a
@@ -47,7 +47,7 @@ fn parse(text: &str) -> Option<String> {
         .map(str::to_owned)
 }
 
-fn seed() -> u64 {
+pub(crate) fn seed() -> u64 {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos() as u64);

@@ -90,7 +90,7 @@ impl StartupMenu {
         Ok(menu)
     }
 
-    pub(super) fn set_root(&mut self, root: PathBuf, settings: &Settings) {
+    pub(super) fn set_root(&mut self, root: PathBuf, settings: &Settings, accounts: bool) {
         horizon_client::ui::load_metadata(&root);
         horizon_client::lang::set(horizon_client::lang::Language::load(
             &[&root],
@@ -101,7 +101,8 @@ impl StartupMenu {
             let mut title = Title::new(
                 std::env::current_dir().unwrap_or_default().join("saves"),
                 &self.root,
-            );
+            )
+            .with_accounts(accounts);
             title.last_server = settings.file.string("lastServer");
             title.skip_multiplayer_warning = settings.file.bool("skipMultiplayerWarning");
             // Gui.addInitialScreens: the accessibility onboarding comes first.
@@ -716,6 +717,16 @@ impl Loading {
 
     fn menu_action(&mut self, event_loop: &dyn EventLoopCtl, action: Action) {
         match action {
+            Action::ManageAccounts => {
+                if let (Some(options), Some(title)) = (&mut self.options, &mut self.menu.title) {
+                    options.open_accounts(title);
+                }
+            }
+            Action::Account(change) => {
+                if let (Some(options), Some(title)) = (&mut self.options, &mut self.menu.title) {
+                    options.change_account(title, change);
+                }
+            }
             Action::Quit => event_loop.exit(),
             Action::Options => self.open_menu_options(Page::Main),
             Action::Accessibility => self.open_menu_options(Page::Accessibility),

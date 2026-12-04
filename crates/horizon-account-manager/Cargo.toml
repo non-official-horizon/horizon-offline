@@ -1,0 +1,16 @@
+[package]
+name = "horizon-account-manager"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Local offline account storage for Horizon"
+
+[dependencies]
+horizon-protocol = { path = "../horizon-protocol" }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.151"
+
+[lints]
+workspace = true
