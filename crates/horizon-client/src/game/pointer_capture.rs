@@ -46,6 +46,7 @@ impl Game<'_> {
             && (matches!(
                 self.screen,
                 Screen::Paused
+                    | Screen::Accounts
                     | Screen::Options
                     | Screen::Stats
                     | Screen::Advancements

@@ -646,7 +646,7 @@ impl Options {
         self.offline_accounts.is_some() && !self.split_guest
     }
 
-    fn open_accounts(&mut self, title: &mut Title) {
+    fn open_accounts(&mut self, title: &mut Title, world_exit: Option<&'static str>) {
         if !self.accounts_available() {
             return;
         }
@@ -655,8 +655,13 @@ impl Options {
         }
         let active = self.player_name();
         if let Some(manager) = &self.offline_accounts {
-            title.open_accounts(manager, active);
+            title.open_accounts(manager, active, world_exit);
         }
+    }
+
+    fn switch_account_after_close(&mut self, title: &mut Title, name: String) {
+        self.open_accounts(title, None);
+        self.change_account(title, horizon_account_manager::Change::Use(name));
     }
 
     /// Returns true when an account was successfully selected.
@@ -957,6 +962,7 @@ enum Screen {
     /// Horizon's emote wheel (`game/emote_wheel.rs`): over the world, not pausing.
     EmoteWheel,
     Paused,
+    Accounts,
     Options,
     Chat,
     Creative,
@@ -1003,6 +1009,7 @@ impl Screen {
             Screen::GameModeSwitcher => "game_mode_switcher",
             Screen::EmoteWheel => "emote_wheel",
             Screen::Paused => "paused",
+            Screen::Accounts => "offline_accounts",
             Screen::Options => "options",
             Screen::Chat => "chat",
             Screen::Creative => "creative",
@@ -3374,8 +3381,8 @@ struct Game<'a> {
     /// PauseScreen.showPauseMenu (false after F3+Escape).
     pause_menu: bool,
     pause_focus: Option<u8>,
-    confirm_account_switch: bool,
-    open_accounts_after_close: bool,
+    world_accounts: Option<Title>,
+    pending_account_switch: Option<String>,
     death_focus: Option<u8>,
     /// The screen ([`Game::key_screen`]) the menu focus belongs to. Another
     /// screen in front drops it, as `Gui.setScreen` drops the focus of the
@@ -8478,6 +8485,15 @@ impl Game<'_> {
             self.fire_screen_render_post(&mut batch);
             return batch;
         }
+        if self.screen == Screen::Accounts && !self.screen_over_playing() && !self.remote_loading()
+        {
+            if let Some(menu) = &self.world_accounts {
+                menu.draw(&self.gui.atlas, &mut batch, self.cursor, true);
+            }
+            self.fire_screen_render_post(&mut batch);
+            self.draw_split_hud(&mut batch, true);
+            return batch;
+        }
         if self.screen == Screen::Options {
             if self.title.is_none() {
                 self.flush_skin_slots();
@@ -8852,7 +8868,7 @@ impl Game<'_> {
                 self.draw_pad_menu_guide(&mut batch, from);
             }
             Screen::Chat => self.draw_chat_screen(&mut batch),
-            Screen::Playing | Screen::Options | Screen::Win => {}
+            Screen::Playing | Screen::Accounts | Screen::Options | Screen::Win => {}
         }
         // ScreenEvent.Render.Post: the open screen has drawn itself and its
         // tooltips, so a native mod draws over it here. Never `Playing`: the
@@ -12340,14 +12356,30 @@ impl Game<'_> {
     }
     /// What the title screen asked for, from a click or Enter.
     fn title_action(&mut self, event_loop: &dyn EventLoopCtl, action: Action) -> Result<()> {
+        self.sync_world_account_menu();
         match action {
             Action::ManageAccounts => {
                 if let Some(title) = &mut self.title {
-                    self.options.open_accounts(title);
+                    self.options.open_accounts(title, None);
+                }
+            }
+            Action::Account(horizon_account_manager::Change::Use(name))
+                if self.screen == Screen::Accounts =>
+            {
+                if self.pending_save.is_none() && self.player.is_some() {
+                    self.pending_account_switch = Some(name);
+                    if let Err(error) = self.close_world() {
+                        self.pending_account_switch = None;
+                        return Err(error);
+                    }
                 }
             }
             Action::Account(change) => {
-                if let Some(title) = &mut self.title
+                if self.screen == Screen::Accounts {
+                    if let Some(title) = &mut self.world_accounts {
+                        self.options.change_account(title, change);
+                    }
+                } else if let Some(title) = &mut self.title
                     && self.options.change_account(title, change)
                 {
                     self.extras_left();
@@ -12624,6 +12656,7 @@ impl Game<'_> {
         self.tick_chunks.clear();
         self.clear_entities();
         self.player = None;
+        self.world_accounts = None;
         self.sleeping = None;
         self.sleep_timer = 0;
         self.player_beds.clear();
@@ -12867,6 +12900,7 @@ impl Game<'_> {
         self.streaming.paused = true;
         self.world = World::new(self.res.facts().air, 0);
         self.player = None;
+        self.world_accounts = None;
         // `LocalPlayer`'s constructor: `KeyMapping.resetToggleKeys`, so a sneak or sprint toggled
         // in this world is not still on in the next one.
         self.reset_toggle_keys();
@@ -12894,8 +12928,8 @@ impl Game<'_> {
         if let Some(title) = &mut self.title {
             title.last_server = self.settings.file.string("lastServer");
             title.skip_multiplayer_warning = self.settings.file.bool("skipMultiplayerWarning");
-            if std::mem::take(&mut self.open_accounts_after_close) {
-                self.options.open_accounts(title);
+            if let Some(name) = self.pending_account_switch.take() {
+                self.options.switch_account_after_close(title, name);
             }
         }
         self.capture(false);
@@ -16373,7 +16407,7 @@ impl Game<'_> {
                     self.screen = Screen::Playing;
                     self.capture(true);
                 }
-                Screen::Paused if self.confirm_account_switch => self.cancel_account_switch(),
+                Screen::Accounts => self.escape_title_menu(),
                 Screen::Paused | Screen::Inventory => {
                     self.close_container();
                     self.pause_focus = None;
@@ -17717,7 +17751,12 @@ impl Game<'_> {
                         if matches!(self.screen, Screen::Inventory | Screen::Creative) {
                             self.inventory_drag_move();
                         }
-                        if let Some(title) = &mut self.title {
+                        let menu = if self.screen == Screen::Accounts {
+                            &mut self.world_accounts
+                        } else {
+                            &mut self.title
+                        };
+                        if let Some(title) = menu {
                             title.drag(self.cursor, (b.width, b.height));
                             title.drag_field(&self.gui.atlas, self.cursor.0);
                         }
@@ -17778,9 +17817,7 @@ impl Game<'_> {
                     }
                     let stick_scroll = self.pad_stick_scroll();
                     let step_scroll = self.pad_step_scroll();
-                    if let Some(title) = &mut self.title
-                        && self.screen != Screen::Win
-                    {
+                    if self.title_menu().is_some() && self.screen != Screen::Win {
                         let size = self
                             .window
                             .as_ref()
@@ -17788,12 +17825,15 @@ impl Game<'_> {
                             .unwrap_or_default();
                         let batch = HudBatch::new([size.width, size.height]);
                         let gui = (batch.width, batch.height);
-                        if step_scroll {
-                            title.step_scroll(d, self.cursor, gui);
-                        } else if stick_scroll {
-                            title.stick_scroll(d, self.cursor, gui);
-                        } else {
-                            title.scroll_worlds(d, self.cursor, gui);
+                        let cursor = self.cursor;
+                        if let Some(title) = self.title_menu_mut() {
+                            if step_scroll {
+                                title.step_scroll(d, cursor, gui);
+                            } else if stick_scroll {
+                                title.stick_scroll(d, cursor, gui);
+                            } else {
+                                title.scroll_worlds(d, cursor, gui);
+                            }
                         }
                     }
                     // MouseHandler.onScroll: the hotbar (or the spectator
@@ -17913,8 +17953,8 @@ impl Game<'_> {
                     state: ElementState::Released,
                     button: MouseButton::Left,
                     ..
-                } if self.title.is_some() && self.screen != Screen::Options => {
-                    if let Some(title) = &mut self.title {
+                } if self.title_menu().is_some() && self.screen != Screen::Options => {
+                    if let Some(title) = self.title_menu_mut() {
                         title.release();
                         title.release_field();
                     }
@@ -17923,7 +17963,7 @@ impl Game<'_> {
                     state,
                     button: MouseButton::Left,
                     ..
-                } if self.title.is_some() && state == ElementState::Pressed => {
+                } if self.title_menu().is_some() && state == ElementState::Pressed => {
                     let size = self
                         .renderer
                         .as_ref()
@@ -17932,7 +17972,12 @@ impl Game<'_> {
                     let b = HudBatch::new(size);
                     let atlas = &self.gui.atlas;
                     let shift = self.has_shift_down();
-                    let (action, sound) = self.title.as_mut().map_or((Action::None, false), |t| {
+                    let menu = if self.screen == Screen::Accounts {
+                        &mut self.world_accounts
+                    } else {
+                        &mut self.title
+                    };
+                    let (action, sound) = menu.as_mut().map_or((Action::None, false), |t| {
                         let clicked = t.click(self.cursor.0, self.cursor.1, (b.width, b.height));
                         t.press_field(atlas, self.cursor, (b.width, b.height), shift);
                         let rules = t.press_rules(atlas, self.cursor, (b.width, b.height));
@@ -17964,7 +18009,7 @@ impl Game<'_> {
                         title.select_world_at(self.cursor.0, self.cursor.1, (b.width, b.height));
                     }
                 }
-                WindowEvent::MouseInput { .. } if self.title.is_some() => {}
+                WindowEvent::MouseInput { .. } if self.title_menu().is_some() => {}
                 WindowEvent::MouseInput { state, button, .. } if self.book.is_some() => {
                     if state == ElementState::Pressed && button == MouseButton::Left {
                         let size = self
@@ -18332,7 +18377,7 @@ impl Game<'_> {
                         self.death_key(key)?;
                     }
                 }
-                WindowEvent::KeyboardInput { event, .. } if self.title.is_some() => {
+                WindowEvent::KeyboardInput { event, .. } if self.title_menu().is_some() => {
                     if event.state == ElementState::Pressed {
                         if let Some(shortcut) = self.edit_shortcut(&event) {
                             self.title_shortcut(shortcut);
@@ -18345,8 +18390,7 @@ impl Game<'_> {
                             let ctrl = self.has_control_down_with_quirk();
                             let shift = self.has_shift_down();
                             let tab = self
-                                .title
-                                .as_mut()
+                                .title_menu_mut()
                                 .and_then(|t| t.tab_bar_key(key, ctrl, shift));
                             if let Some(sound) = tab {
                                 if sound {
@@ -18361,14 +18405,13 @@ impl Game<'_> {
                             PhysicalKey::Code(
                                 code @ (KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space),
                             ) if code != KeyCode::Space
-                                || self.title.as_mut().is_some_and(|t| {
+                                || self.title_menu_mut().is_some_and(|t| {
                                     !t.has_caret_field()
                                         && (t.list_focused() || t.focused_button.is_some())
                                 }) =>
                             {
                                 let (action, sound) = self
-                                    .title
-                                    .as_mut()
+                                    .title_menu_mut()
                                     .map_or((Action::None, false), |t| t.confirm_key_size((w, h)));
                                 self.save_title_options();
                                 if sound {
@@ -18383,10 +18426,10 @@ impl Game<'_> {
                                 | KeyCode::ArrowRight
                                 | KeyCode::Home
                                 | KeyCode::End),
-                            ) if self.title.as_mut().is_some_and(|t| t.has_caret_field()) => {
+                            ) if self.title_menu_mut().is_some_and(|t| t.has_caret_field()) => {
                                 let (ctrl, shift) =
                                     (self.has_control_down(), self.has_shift_down());
-                                if let Some(t) = self.title.as_mut() {
+                                if let Some(t) = self.title_menu_mut() {
                                     t.field_key(key, ctrl, shift);
                                 }
                             }
@@ -18397,22 +18440,20 @@ impl Game<'_> {
                                 | KeyCode::ArrowDown),
                             ) => {
                                 let shift = self.has_shift_down();
-                                if let Some(t) = self.title.as_mut() {
+                                if let Some(t) = self.title_menu_mut() {
                                     t.arrow_key(key, (w, h), shift);
                                 }
                             }
                             PhysicalKey::Code(KeyCode::Backspace) => self.title_edit(None, true),
                             PhysicalKey::Code(KeyCode::Tab) => {
                                 let shift = self.has_shift_down();
-                                if let Some(t) = self.title.as_mut() {
+                                if let Some(t) = self.title_menu_mut() {
                                     t.tab_dir(shift, (w, h));
                                 }
                             }
                             PhysicalKey::Code(KeyCode::Escape) => {
-                                if let Some(t) = self.title.as_mut() {
-                                    t.escape();
-                                    self.reopen_data_packs(event_loop)?;
-                                }
+                                self.escape_title_menu();
+                                self.reopen_data_packs(event_loop)?;
                                 self.save_title_options();
                             }
                             PhysicalKey::Code(KeyCode::F5) => {
@@ -19337,8 +19378,8 @@ impl<'a> Game<'a> {
             spawn_counts: HashMap::new(),
             pause_menu: true,
             pause_focus: None,
-            confirm_account_switch: false,
-            open_accounts_after_close: false,
+            world_accounts: None,
+            pending_account_switch: None,
             death_focus: None,
             focus_screen: 0,
             previous_mode: None,
@@ -20706,6 +20747,10 @@ impl Loading {
         self.draw_menu(&mut batch);
         self.menu.frame_drawn((batch.width, batch.height));
         let mut frame = loading_frame(&batch);
+        let menu_blur = self.settings.menu_blur as f32;
+        if (1.0..=64.0).contains(&menu_blur) && self.menu.accounts_visible() {
+            frame.menu_blur = Some(menu_blur);
+        }
         frame.yaw = self.panorama_rotation.update(
             self.started.elapsed().as_secs_f32(),
             self.settings.file.double("panoramaScrollSpeed") as f32,

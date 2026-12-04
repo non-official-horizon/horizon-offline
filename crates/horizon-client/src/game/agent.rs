@@ -417,6 +417,7 @@ impl Game<'_> {
             Screen::GameModeSwitcher => "gamemode-switcher",
             Screen::EmoteWheel => "emote-wheel",
             Screen::Paused => "paused",
+            Screen::Accounts => "offline-accounts",
             Screen::Options => "options",
             Screen::Inventory if self.station.is_some() => "station",
             Screen::Inventory if self.container.is_some() => "container",

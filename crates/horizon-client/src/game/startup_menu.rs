@@ -54,6 +54,16 @@ pub(super) struct StartupMenu {
 }
 
 impl StartupMenu {
+    pub(super) fn accounts_visible(&self) -> bool {
+        self.pending.is_none()
+            && self.win.is_none()
+            && !self.options_open
+            && self
+                .title
+                .as_ref()
+                .is_some_and(|title| matches!(title.mode, horizon_client::title::Mode::Accounts(_)))
+    }
+
     pub fn new(options: &Options, pack_error: Option<&str>) -> Result<Self> {
         let pending = if let Some(address) = &options.server {
             Some(PendingWorldEntry::Server {
@@ -719,7 +729,7 @@ impl Loading {
         match action {
             Action::ManageAccounts => {
                 if let (Some(options), Some(title)) = (&mut self.options, &mut self.menu.title) {
-                    options.open_accounts(title);
+                    options.open_accounts(title, None);
                 }
             }
             Action::Account(change) => {

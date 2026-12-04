@@ -66,7 +66,12 @@ impl Game<'_> {
     }
     /// Shortcuts on the title, world creation and server screens.
     pub(super) fn title_shortcut(&mut self, shortcut: EditShortcut) {
-        let Some(title) = self.title.as_mut() else {
+        let menu = if self.screen == Screen::Accounts {
+            &mut self.world_accounts
+        } else {
+            &mut self.title
+        };
+        let Some(title) = menu else {
             return;
         };
         if title.has_caret_field() {
@@ -89,7 +94,12 @@ impl Game<'_> {
     /// Typing or a backspace in a title-screen field. A field that still only
     /// appends replaces a Select All selection before the edit.
     pub(super) fn title_edit(&mut self, typed: Option<&str>, backspace: bool) {
-        let Some(title) = self.title.as_mut() else {
+        let menu = if self.screen == Screen::Accounts {
+            &mut self.world_accounts
+        } else {
+            &mut self.title
+        };
+        let Some(title) = menu else {
             return;
         };
         let cleared = !title.has_caret_field()

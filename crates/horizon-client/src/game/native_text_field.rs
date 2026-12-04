@@ -88,8 +88,7 @@ impl Game<'_> {
         }
         if control::title_owns_text(&self.screen, self.title.is_some()) {
             let mut result = None;
-            self.title
-                .as_mut()?
+            self.title_menu_mut()?
                 .edit_focused_text_field(|edit| result = edit_box(edit, replacement));
             return result;
         }

@@ -529,6 +529,7 @@ fn debug_options_interrupts(screen: Screen, playing_overlay: bool) -> bool {
         | Screen::DialogWarning
         | Screen::Mod => true,
         Screen::Chat
+        | Screen::Accounts
         | Screen::Options
         | Screen::WorldOptions
         | Screen::CommandBlock

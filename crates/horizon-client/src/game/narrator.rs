@@ -267,8 +267,7 @@ impl Game<'_> {
             Screen::CommandBlock | Screen::Social => true,
             Screen::Inventory => self.station_typing() || self.mod_browser_typing(),
             _ => self
-                .title
-                .as_mut()
+                .title_menu_mut()
                 .is_some_and(|t| t.has_caret_field() || t.focused_field().is_some()),
         }
     }

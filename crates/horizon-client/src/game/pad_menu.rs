@@ -1132,7 +1132,7 @@ impl Game<'_> {
             return;
         }
         let size = self.gui_size();
-        if let Some(title) = self.title.as_mut().filter(|t| t.focus_selects_row()) {
+        if let Some(title) = self.title_menu_mut().filter(|t| t.focus_selects_row()) {
             title.focus_world_row(target.center(), size);
         }
     }
@@ -1188,7 +1188,7 @@ impl Game<'_> {
     /// the one in front (a screen that just opened leaves the old focus
     /// behind it), so every menu's click focus goes.
     pub(super) fn clear_screen_click_focus(&mut self) {
-        if let Some(title) = self.title.as_mut() {
+        if let Some(title) = self.title_menu_mut() {
             title.focused_button = None;
         }
         self.pause_focus = None;
@@ -1998,15 +1998,11 @@ impl Game<'_> {
         use std::hash::{Hash, Hasher};
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         std::mem::discriminant(&self.screen).hash(&mut hasher);
-        self.confirm_account_switch.hash(&mut hasher);
         self.remote_menu_id().hash(&mut hasher);
         if self.screen == Screen::Options {
             std::mem::discriminant(&self.ui.options.page()).hash(&mut hasher);
         }
-        self.title
-            .as_ref()
-            .map(|t| t.screen_key())
-            .hash(&mut hasher);
+        self.title_menu().map(|t| t.screen_key()).hash(&mut hasher);
         (self.sign_edit.is_some(), self.book.is_some()).hash(&mut hasher);
         self.pad_prompt_key().hash(&mut hasher);
         hasher.finish()
@@ -2057,7 +2053,7 @@ impl Game<'_> {
         }
         if left.is_some_and(|l| l.kind == Kind::Field)
             && target.kind != Kind::Field
-            && let Some(title) = self.title.as_mut()
+            && let Some(title) = self.title_menu_mut()
         {
             title.blur_field();
         }
@@ -2067,7 +2063,7 @@ impl Game<'_> {
             }
             Kind::Row => {
                 let size = self.gui_size();
-                if let Some(title) = self.title.as_mut() {
+                if let Some(title) = self.title_menu_mut() {
                     title.focus_world_row(target.center(), size);
                 }
             }
@@ -2209,7 +2205,10 @@ impl Game<'_> {
     fn pad_has_typing_screen(&self) -> bool {
         self.pad_typing()
             || self.title.is_some()
-            || matches!(self.screen, Screen::Options | Screen::WorldOptions)
+            || matches!(
+                self.screen,
+                Screen::Accounts | Screen::Options | Screen::WorldOptions
+            )
     }
 
     /// Enter on these goes on to a new line: a dialog's, a sign's or a book's page.
@@ -2356,10 +2355,10 @@ impl Game<'_> {
             if let Err(e) = result {
                 log::warn!("Horizon: on-screen keyboard: {e}");
             }
-        } else if self.title.is_some() {
+        } else if self.title_menu().is_some() {
             match key {
                 Some(KeyCode::Enter) => {
-                    if let Some(t) = self.title.as_mut() {
+                    if let Some(t) = self.title_menu_mut() {
                         t.confirm_edit();
                     }
                 }

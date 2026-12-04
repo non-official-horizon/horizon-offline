@@ -111,6 +111,7 @@ impl Game<'_> {
         let typing = matches!(
             self.screen,
             Screen::Chat
+                | Screen::Accounts
                 | Screen::Options
                 | Screen::WorldOptions
                 | Screen::CommandBlock

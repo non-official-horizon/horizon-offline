@@ -1,29 +1,93 @@
 use super::{Action, Button, HudAtlas, HudBatch, Mode, Title, centered, lang};
-use crate::{text::Text, ui, widgets};
+use crate::{hud_layout, screen_draw, tab_list, text::Text, ui, widgets};
 use horizon_account_manager::{Change, Error, Manager};
+use horizon_protocol::crypto::{offline_uuid, uuid_string};
+use std::cell::Cell;
 
 pub(super) const OPEN: u8 = 90;
 pub(super) const BACK: u8 = 91;
-const ADD: u8 = 92;
-const USE: u8 = 93;
+pub(super) const ADD: u8 = 92;
+pub(super) const USE: u8 = 93;
 const REMOVE: u8 = 94;
-const PREVIOUS: u8 = 95;
-const NEXT: u8 = 96;
-const ROW: u8 = 100;
-const ROWS: usize = 4;
+const SAVE: u8 = 95;
+const CONFIRM: u8 = 96;
+const ROW_HEIGHT: f32 = 36.0;
 pub(super) const USERNAME: crate::clipboard::FieldId = ("offline_accounts.username", 0);
+
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
+pub(super) enum Page {
+    List,
+    Add,
+    Confirm,
+}
+
+#[derive(Clone, Debug)]
+struct Account {
+    name: String,
+    uuid: String,
+    skin: &'static str,
+}
+
+fn entries(manager: &Manager) -> Vec<Account> {
+    manager
+        .accounts()
+        .iter()
+        .map(|name| {
+            let id = offline_uuid(name);
+            Account {
+                name: name.clone(),
+                uuid: uuid_string(id),
+                skin: tab_list::default_skin(id),
+            }
+        })
+        .collect()
+}
 
 #[derive(Clone, Debug)]
 pub struct Screen {
-    accounts: Vec<String>,
+    accounts: Vec<Account>,
     active: String,
     default: String,
-    selected: Option<String>,
-    first: usize,
+    selected: Option<usize>,
+    scroll: Cell<ui::Scroll>,
+    reveal_selection: Cell<bool>,
+    pub(super) page: Page,
     pub(super) draft: String,
     pub(super) field_focused: bool,
     error: Option<Error>,
     read_only: bool,
+    world_exit: Option<&'static str>,
+}
+
+struct Layout {
+    left: f32,
+    width: f32,
+    top: f32,
+    bottom: f32,
+    buttons_y: f32,
+}
+
+impl Layout {
+    fn new(w: f32, h: f32) -> Self {
+        let width = (w - 20.0).clamp(4.0, 308.0);
+        let top = 25.0;
+        let buttons_y = h - 36.0;
+        Self {
+            left: ((w - width) / 2.0).floor(),
+            width,
+            top,
+            bottom: (h - 58.0).max(top + 40.0).min((buttons_y - 2.0).max(top)),
+            buttons_y,
+        }
+    }
+
+    fn row_y(&self, index: usize) -> f32 {
+        self.top + 2.0 + index as f32 * ROW_HEIGHT
+    }
+
+    fn scrollbar_x(&self) -> f32 {
+        self.left + self.width + 3.0
+    }
 }
 
 impl Title {
@@ -32,18 +96,25 @@ impl Title {
         self
     }
 
-    pub fn open_accounts(&mut self, manager: &Manager, active: String) {
-        let selected = manager.accounts().iter().position(|name| *name == active);
+    pub fn open_accounts(
+        &mut self,
+        manager: &Manager,
+        active: String,
+        world_exit: Option<&'static str>,
+    ) {
         self.mode = Mode::Accounts(Screen {
-            accounts: manager.accounts().to_vec(),
+            selected: manager.accounts().iter().position(|name| *name == active),
+            accounts: entries(manager),
             default: manager.default_name().to_owned(),
-            selected: selected.map(|_| active.clone()),
-            first: selected.unwrap_or(0).saturating_sub(ROWS - 1),
             active,
+            scroll: Cell::default(),
+            reveal_selection: Cell::new(true),
+            page: Page::List,
             draft: String::new(),
             field_focused: false,
             error: manager.read_error().cloned(),
             read_only: manager.read_error().is_some(),
+            world_exit,
         });
         self.focused_button = None;
         *self.caret.get_mut() = Default::default();
@@ -63,132 +134,108 @@ impl Title {
         if screen.error.is_some() {
             return;
         }
-        screen.accounts = manager.accounts().to_vec();
+        screen.accounts = entries(manager);
         screen.default = manager.default_name().to_owned();
         screen.active = active;
-        match change {
-            Change::Add(name) | Change::Use(name) => {
-                screen.selected = Some(name.clone());
-                if let Some(index) = screen.accounts.iter().position(|saved| saved == name) {
-                    screen.first = screen.first.clamp(index.saturating_sub(ROWS - 1), index);
-                }
-            }
-            Change::Remove(_) => screen.selected = None,
-        }
-        if matches!(change, Change::Add(_)) {
-            screen.draft.clear();
-        }
-        screen.first = screen.first.min(screen.accounts.len().saturating_sub(ROWS));
-        if matches!(change, Change::Use(_) | Change::Remove(_)) {
-            self.focused_button = None;
-        }
+        screen.selected = match change {
+            Change::Add(name) | Change::Use(name) => screen
+                .accounts
+                .iter()
+                .position(|account| account.name == *name),
+            Change::Remove(_) => None,
+        };
+        screen.reveal_selection.set(true);
+        screen.close_page();
+        self.focused_button = None;
     }
 }
 
 impl Screen {
-    fn layout(w: f32, h: f32) -> (f32, f32, f32) {
-        let width = (w - 16.0).clamp(1.0, 312.0);
-        let top = ((h - 235.0) / 2.0).floor().max(1.0);
-        (((w - width) / 2.0).floor(), top, width)
+    fn title_key(&self) -> &'static str {
+        match self.page {
+            Page::List => "horizon.accounts.title",
+            Page::Add => "horizon.accounts.add",
+            Page::Confirm => "horizon.accounts.confirm",
+        }
+    }
+
+    fn content_height(&self) -> f32 {
+        4.0 + self.accounts.len() as f32 * ROW_HEIGHT
+    }
+
+    fn scroll(&self, layout: &Layout) -> ui::Scroll {
+        let mut scroll = self.scroll.get();
+        if self.reveal_selection.replace(false)
+            && let Some(index) = self.selected
+        {
+            let y = layout.row_y(index);
+            let last = y - layout.top;
+            let first = (y + ROW_HEIGHT - layout.bottom).clamp(0.0, last);
+            scroll.amount = scroll.amount.clamp(first, last);
+        }
+        scroll.clamp(layout.top, layout.bottom, self.content_height());
+        self.scroll.set(scroll);
+        scroll
     }
 
     pub(super) fn field(w: f32, h: f32) -> [f32; 4] {
-        let (x, top, width) = Self::layout(w, h);
-        [x, top + 169.0, (width - 99.0).max(1.0), 20.0]
+        let width = (w - 20.0).clamp(1.0, 200.0);
+        [
+            ((w - width) / 2.0).floor(),
+            (h / 2.0).floor() - 16.0,
+            width,
+            20.0,
+        ]
     }
 
     pub(super) fn buttons(&self, w: f32, h: f32) -> Vec<Button> {
-        let (x, top, width) = Self::layout(w, h);
-        let button = |x, y, w, label, enabled, id| Button {
-            x,
-            y,
-            w,
-            label,
-            enabled,
-            id,
-            icon: None,
-            trailing: None,
-            action: (id == BACK).then_some(widgets::Action::Back),
+        let layout = Layout::new(w, h);
+        let selected = self.selected.and_then(|i| self.accounts.get(i));
+        let can_use = !self.read_only && selected.is_some();
+        let can_delete = !self.read_only
+            && selected
+                .is_some_and(|account| account.name != self.active && account.name != self.default);
+        let footer: &[(u8, &str, bool)] = match self.page {
+            Page::List => &[
+                (USE, "horizon.accounts.use", can_use),
+                (ADD, "horizon.accounts.add", !self.read_only),
+                (REMOVE, "horizon.accounts.remove", can_delete),
+                (BACK, "gui.cancel", true),
+            ],
+            Page::Add => &[
+                (SAVE, "horizon.accounts.add", true),
+                (BACK, "gui.cancel", true),
+            ],
+            Page::Confirm => &[
+                (
+                    CONFIRM,
+                    self.world_exit.unwrap_or("horizon.accounts.use"),
+                    can_use,
+                ),
+                (BACK, "gui.cancel", true),
+            ],
         };
-        let mut buttons = Vec::new();
-        for (row, name) in self.accounts.iter().skip(self.first).take(ROWS).enumerate() {
-            let key = if name == &self.active {
-                "horizon.accounts.active_row"
-            } else if name == &self.default {
-                "horizon.accounts.default_row"
-            } else {
-                "horizon.accounts.row"
-            };
-            let label = Text::tr(key, &[name]).plain();
-            let label = if Some(name) == self.selected.as_ref() {
-                Text::tr("horizon.accounts.selected_row", &[&label]).plain()
-            } else {
-                label
-            };
-            buttons.push(button(
-                x,
-                top + 42.0 + row as f32 * 22.0,
-                width,
-                label,
-                true,
-                ROW + row as u8,
-            ));
-        }
-        let half = (width - 4.0) / 2.0;
-        let third = (width - 8.0) / 3.0;
-        let selected = self.selected.as_ref();
-        buttons.extend([
-            button(
-                x,
-                top + 132.0,
-                half,
-                lang::get("horizon.accounts.previous"),
-                self.first > 0,
-                PREVIOUS,
-            ),
-            button(
-                x + half + 4.0,
-                top + 132.0,
-                half,
-                lang::get("horizon.accounts.next"),
-                self.first + ROWS < self.accounts.len(),
-                NEXT,
-            ),
-            button(
-                x + width - 95.0,
-                top + 169.0,
-                95.0,
-                lang::get("horizon.accounts.add"),
-                !self.read_only,
-                ADD,
-            ),
-            button(
-                x,
-                top + 214.0,
-                third,
-                lang::get("horizon.accounts.use"),
-                !self.read_only && selected.is_some(),
-                USE,
-            ),
-            button(
-                x + third + 4.0,
-                top + 214.0,
-                third,
-                lang::get("horizon.accounts.remove"),
-                !self.read_only
-                    && selected.is_some_and(|name| name != &self.active && name != &self.default),
-                REMOVE,
-            ),
-            button(
-                x + 2.0 * (third + 4.0),
-                top + 214.0,
-                third,
-                lang::get("gui.back"),
-                true,
-                BACK,
-            ),
-        ]);
-        buttons
+        let count = footer.len() as f32;
+        let gap = 4.0;
+        let width = ((layout.width - (count - 1.0) * gap) / count)
+            .floor()
+            .clamp(1.0, if self.page == Page::List { 74.0 } else { 100.0 });
+        let x = ((w - count * width - (count - 1.0) * gap) / 2.0).floor();
+        footer
+            .iter()
+            .enumerate()
+            .map(|(i, &(id, label, enabled))| Button {
+                x: x + i as f32 * (width + gap),
+                y: layout.buttons_y,
+                w: width,
+                label: lang::get(label),
+                enabled,
+                id,
+                icon: None,
+                trailing: None,
+                action: (id == BACK).then_some(widgets::Action::Cancel),
+            })
+            .collect()
     }
 
     pub(super) fn draw(
@@ -197,62 +244,177 @@ impl Screen {
         atlas: &HudAtlas,
         caret: &mut ui::Caret,
         started: std::time::Instant,
+        cursor: (f32, f32),
     ) {
         let (w, h) = (batch.width.ceil(), batch.height.ceil());
-        let (x, top, width) = Self::layout(w, h);
-        ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
-        centered(
-            atlas,
-            batch,
-            &lang::get("horizon.accounts.title"),
-            top + 2.0,
-            u32::MAX,
-        );
-        let active = Text::tr("horizon.accounts.active", &[&self.active]).plain();
-        centered(atlas, batch, &active, top + 17.0, u32::MAX);
-        centered(
-            atlas,
-            batch,
-            &lang::get("horizon.accounts.shared_world"),
-            top + 29.0,
-            u32::MAX,
-        );
-        let label = lang::get("horizon.accounts.username");
-        batch.text(atlas, &label, x, top + 157.0, u32::MAX, true);
-        if !self.read_only {
-            caret.draw(
+        let layout = Layout::new(w, h);
+        // The renderer draws the panorama or the world and applies the normal menu blur.
+        if self.world_exit.is_some() {
+            ui::menu_background(batch, atlas, 0.0, 0.0, w, h, true);
+        }
+        centered(atlas, batch, &lang::get(self.title_key()), 12.0, u32::MAX);
+        match self.page {
+            Page::List => self.draw_list(batch, atlas, &layout, cursor),
+            Page::Add => {
+                let rect = Self::field(w, h);
+                let label = lang::get("horizon.accounts.username");
+                batch.text(atlas, &label, rect[0], rect[1] - 12.0, u32::MAX, true);
+                caret.draw(
+                    batch,
+                    atlas,
+                    (USERNAME, &self.draft, 16),
+                    rect,
+                    self.field_focused,
+                    started,
+                );
+                widgets::name_last_edit_box(|| label);
+            }
+            Page::Confirm => {
+                if let Some(account) = self.selected.and_then(|i| self.accounts.get(i)) {
+                    centered(
+                        atlas,
+                        batch,
+                        &account.name,
+                        (h / 2.0).floor() - 8.0,
+                        u32::MAX,
+                    );
+                }
+            }
+        }
+        if let Some(error) = &self.error {
+            let text = Text::translate(error_key(error), &[]);
+            let y = if self.page == Page::Add {
+                Self::field(w, h)[1] + 26.0
+            } else {
+                layout.bottom + 2.0
+            };
+            let lines = ((layout.buttons_y - y) / 9.0).clamp(0.0, 2.0) as usize;
+            for (i, line) in atlas
+                .font
+                .split(&text, layout.width)
+                .iter()
+                .take(lines)
+                .enumerate()
+            {
+                centered(atlas, batch, &line.plain(), y + i as f32 * 9.0, u32::MAX);
+            }
+        }
+    }
+
+    fn draw_list(
+        &self,
+        batch: &mut HudBatch,
+        atlas: &HudAtlas,
+        layout: &Layout,
+        cursor: (f32, f32),
+    ) {
+        let in_world = self.world_exit.is_some();
+        // Keep the native list shading translucent over either backdrop.
+        ui::list_background(batch, atlas, layout.top, layout.bottom, true);
+        let start = batch.vertices.len();
+        let offset = self.scroll(layout).amount.trunc();
+        let width = layout.width - 2.0;
+        let x = layout.left + 1.0;
+        let measure = screen_draw::Measure(&atlas.font);
+        let hovered = self.row_at(layout, cursor);
+        widgets::narratable(|| {
+            let row = |i: usize| {
+                let account = &self.accounts[i];
+                let label = if account.name == self.active {
+                    Text::tr("horizon.accounts.active_row", &[&account.name]).plain()
+                } else if account.name == self.default {
+                    Text::tr("horizon.accounts.default_row", &[&account.name]).plain()
+                } else {
+                    account.name.clone()
+                };
+                widgets::Row::new(i, format!("{label}. {}", account.uuid))
+            };
+            widgets::Narratable::list(
+                widgets::ListKind::Object,
+                self.accounts.len(),
+                hovered.map(row),
+                self.selected.map(row),
+                [x, layout.top, width, layout.bottom - layout.top],
+            )
+            .key(widgets::key_of(&"offline_accounts/list"))
+        });
+        let first = ((offset - 2.0).max(0.0) / ROW_HEIGHT) as usize;
+        let mut faces = Vec::with_capacity(2);
+        for (i, account) in self.accounts.iter().enumerate().skip(first) {
+            let y = layout.row_y(i) - offset;
+            if y >= layout.bottom {
+                break;
+            }
+            let rect = [
+                x,
+                y.max(layout.top),
+                width,
+                (y + ROW_HEIGHT).min(layout.bottom) - y.max(layout.top),
+            ];
+            if rect[3] <= 0.0 {
+                continue;
+            }
+            widgets::record_as(&account.name, rect, true, widgets::Kind::Row);
+            widgets::target_as(rect, widgets::Kind::Row);
+            widgets::widget_cursor(hovered == Some(i), true);
+            if self.selected == Some(i) {
+                batch.fill(atlas, x, y, width, ROW_HEIGHT, u32::MAX);
+                batch.fill(
+                    atlas,
+                    x + 1.0,
+                    y + 1.0,
+                    width - 2.0,
+                    ROW_HEIGHT - 2.0,
+                    0xFF000000,
+                );
+            }
+            tab_list::face(
+                &mut faces,
+                account.skin,
+                x as i32 + 3,
+                y as i32 + 2,
+                32,
+                true,
+                false,
+                u32::MAX,
+            );
+            hud_layout::paint(batch, atlas, &faces);
+            faces.clear();
+            for (line, dy, color) in [
+                (&account.name, 3.0, u32::MAX),
+                (&account.uuid, 14.0, 0xFF808080),
+            ] {
+                let text = Text::literal(line.as_str());
+                let available = (width - 40.0) as i32;
+                let text = if measure.width(&text) > available {
+                    screen_draw::clip(&measure, &text, available)
+                } else {
+                    text
+                };
+                batch.text_styled(atlas, &text, x + 37.0, y + dy, color, true);
+            }
+        }
+        batch.clip_since(start, x, layout.top, x + width, layout.bottom);
+        ui::separators(batch, atlas, layout.top, layout.bottom, in_world);
+        if layout.bottom - layout.top >= 40.0 {
+            ui::scrollbar(
                 batch,
                 atlas,
-                (USERNAME, &self.draft, 16),
-                Self::field(w, h),
-                self.field_focused,
-                started,
-            );
-            widgets::name_last_edit_box(|| label);
-        }
-        let hint = self
-            .error
-            .as_ref()
-            .map_or("horizon.accounts.remove_hint", error_key);
-        let text = Text::translate(hint, &[]);
-        for (index, line) in atlas.font.split(&text, width).iter().take(2).enumerate() {
-            batch.text_styled(
-                atlas,
-                line,
-                x,
-                top + 191.0 + index as f32 * 9.0,
-                u32::MAX,
-                true,
+                layout.scrollbar_x(),
+                layout.top,
+                layout.bottom,
+                self.content_height(),
+                offset,
             );
         }
     }
 
     pub(super) fn narration(&self) -> String {
-        let mut text = format!(
-            "{}. {}",
-            lang::get("horizon.accounts.title"),
-            Text::tr("horizon.accounts.active", &[&self.active]).plain()
-        );
+        let mut text = lang::get(self.title_key());
+        if self.page == Page::List {
+            text.push_str(". ");
+            text.push_str(&Text::tr("horizon.accounts.active", &[&self.active]).plain());
+        }
         if let Some(error) = &self.error {
             text.push_str(". ");
             text.push_str(&lang::get(error_key(error)));
@@ -260,21 +422,77 @@ impl Screen {
         text
     }
 
-    fn shift(&mut self, delta: isize) {
-        self.first = self
-            .first
-            .saturating_add_signed(delta)
-            .min(self.accounts.len().saturating_sub(ROWS));
+    pub(super) fn wheel(&mut self, delta: f32, cursor: (f32, f32), (w, h): (f32, f32)) {
+        let layout = Layout::new(w.ceil(), h.ceil());
+        if self.page == Page::List && (layout.top..layout.bottom).contains(&cursor.1) {
+            let mut scroll = self.scroll(&layout);
+            scroll.wheel(
+                delta,
+                ROW_HEIGHT / 2.0,
+                layout.top,
+                layout.bottom,
+                self.content_height(),
+            );
+            self.scroll.set(scroll);
+        }
     }
 
-    pub(super) fn wheel(&mut self, delta: f32, cursor: (f32, f32), (w, h): (f32, f32)) -> bool {
-        let (x, top, width) = Self::layout(w.ceil(), h.ceil());
-        if delta == 0.0 || !ui::hovered(cursor, x, top + 42.0, width, 88.0) {
+    pub(super) fn drag(&mut self, y: f32, (w, h): (f32, f32)) {
+        let layout = Layout::new(w.ceil(), h.ceil());
+        let mut scroll = self.scroll(&layout);
+        if layout.bottom - layout.top >= 40.0 {
+            scroll.drag(y, layout.top, layout.bottom, self.content_height());
+        } else {
+            scroll.release();
+        }
+        self.scroll.set(scroll);
+    }
+
+    pub(super) fn release(&mut self) {
+        self.scroll.get_mut().release();
+    }
+
+    fn row_at(&self, layout: &Layout, cursor: (f32, f32)) -> Option<usize> {
+        if self.page != Page::List
+            || !ui::hovered(
+                cursor,
+                layout.left + 1.0,
+                layout.top,
+                layout.width - 2.0,
+                layout.bottom - layout.top,
+            )
+        {
+            return None;
+        }
+        let y = cursor.1 + self.scroll(layout).amount.trunc() - layout.row_y(0);
+        let index = (y / ROW_HEIGHT) as usize;
+        (y >= 0.0 && index < self.accounts.len()).then_some(index)
+    }
+
+    pub(super) fn select_at(&mut self, cursor: (f32, f32), (w, h): (f32, f32)) -> bool {
+        if let Some(index) = self.row_at(&Layout::new(w.ceil(), h.ceil()), cursor) {
+            self.selected = Some(index);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub(super) fn move_selection(&mut self, up: bool, (w, h): (f32, f32)) -> bool {
+        if self.page != Page::List || self.accounts.is_empty() {
             return false;
         }
-        let before = self.first;
-        self.shift(if delta > 0.0 { -1 } else { 1 });
-        before != self.first
+        let index = self.selected.map_or(0, |i| {
+            if up {
+                i.saturating_sub(1)
+            } else {
+                (i + 1).min(self.accounts.len() - 1)
+            }
+        });
+        self.selected = Some(index);
+        self.reveal_selection.set(true);
+        self.scroll(&Layout::new(w.ceil(), h.ceil()));
+        true
     }
 
     pub(super) fn click(
@@ -282,43 +500,76 @@ impl Screen {
         cursor: (f32, f32),
         (w, h): (f32, f32),
         hit: Option<u8>,
+        focus: &mut Option<u8>,
     ) -> Action {
         let [x, y, width, height] = Self::field(w, h);
         self.field_focused =
-            hit.is_none() && !self.read_only && ui::hovered(cursor, x, y, width, height);
+            self.page == Page::Add && hit.is_none() && ui::hovered(cursor, x, y, width, height);
         match hit {
-            Some(ADD) => return Action::Account(Change::Add(self.draft.clone())),
-            Some(USE | REMOVE) => {
-                if let Some(name) = self.selected.clone() {
-                    return Action::Account(if hit == Some(USE) {
-                        Change::Use(name)
-                    } else {
+            Some(ADD) => {
+                self.page = Page::Add;
+                self.draft.clear();
+                self.error = None;
+                self.field_focused = true;
+                *focus = None;
+            }
+            Some(SAVE) => {
+                self.field_focused = true;
+                *focus = None;
+                return Action::Account(Change::Add(self.draft.clone()));
+            }
+            Some(USE) if self.world_exit.is_some() => {
+                self.page = Page::Confirm;
+                self.error = None;
+                *focus = Some(BACK);
+            }
+            Some(USE | CONFIRM | REMOVE) => {
+                if let Some(account) = self.selected.and_then(|i| self.accounts.get(i)) {
+                    let name = account.name.clone();
+                    self.close_page();
+                    return Action::Account(if hit == Some(REMOVE) {
                         Change::Remove(name)
+                    } else {
+                        Change::Use(name)
                     });
                 }
             }
-            Some(PREVIOUS) => self.shift(-(ROWS as isize)),
-            Some(NEXT) => self.shift(ROWS as isize),
-            Some(id) if id >= ROW => {
-                self.selected = self
-                    .accounts
-                    .get(self.first + usize::from(id - ROW))
-                    .cloned();
+            None if self.page == Page::List => {
+                let layout = Layout::new(w, h);
+                let mut scroll = self.scroll(&layout);
+                if layout.bottom - layout.top >= 40.0
+                    && scroll.press(
+                        cursor,
+                        layout.scrollbar_x(),
+                        layout.top,
+                        layout.bottom,
+                        self.content_height(),
+                    )
+                {
+                    self.scroll.set(scroll);
+                } else if self.select_at(cursor, (w, h)) {
+                    *focus = None;
+                }
             }
             _ => {}
         }
         Action::None
     }
 
+    pub(super) fn close_page(&mut self) {
+        self.page = Page::List;
+        self.field_focused = false;
+        self.draft.clear();
+        self.error = None;
+    }
+
     pub(super) fn tab(&mut self, reverse: bool, enabled: &[u8], focus: &mut Option<u8>) {
-        // Put the username field immediately before Add in the tab order.
-        let mut targets: Vec<_> = enabled.iter().copied().map(Some).collect();
-        if let Some(add) = targets.iter().position(|id| *id == Some(ADD)) {
-            targets.insert(add, None);
-        }
-        let current = targets
-            .iter()
-            .position(|target| target.is_none() == self.field_focused && *target == *focus);
+        // None is the list or the username box, before the footer buttons.
+        let targets: Vec<_> = std::iter::once(None)
+            .filter(|_| self.page != Page::Confirm)
+            .chain(enabled.iter().copied().map(Some))
+            .collect();
+        let current = targets.iter().position(|target| *target == *focus);
         let index = match (current, reverse) {
             (Some(index), false) => (index + 1) % targets.len(),
             (Some(index), true) => (index + targets.len() - 1) % targets.len(),
@@ -326,7 +577,7 @@ impl Screen {
             (None, true) => targets.len() - 1,
         };
         *focus = targets[index];
-        self.field_focused = focus.is_none();
+        self.field_focused = self.page == Page::Add && focus.is_none();
     }
 }
 

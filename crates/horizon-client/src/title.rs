@@ -1134,6 +1134,9 @@ impl Title {
     }
     /// The pointer moved with the button held (`mouseDragged`).
     pub fn drag(&mut self, cursor: (f32, f32), size: (f32, f32)) {
+        if let Mode::Accounts(screen) = &mut self.mode {
+            return screen.drag(cursor.1, size);
+        }
         if let Some(rules) = self.rules.get_mut() {
             return rules.drag(cursor.1, size.1.ceil());
         }
@@ -1157,6 +1160,9 @@ impl Title {
     }
     /// The button was released (`onRelease`).
     pub fn release(&mut self) {
+        if let Mode::Accounts(screen) = &mut self.mode {
+            screen.release();
+        }
         if let Some(rules) = self.rules.get_mut() {
             rules.release();
         }
@@ -1174,9 +1180,7 @@ impl Title {
     /// Mouse wheel over the classic world and server lists, or cycle buttons. Returns true if a button was cycled.
     pub fn scroll_worlds(&mut self, delta: f32, cursor: (f32, f32), size: (f32, f32)) -> bool {
         if let Mode::Accounts(screen) = &mut self.mode {
-            if screen.wheel(delta, cursor, size) {
-                self.focused_button = None;
-            }
+            screen.wheel(delta, cursor, size);
             return false;
         }
         if let Some(rules) = self.rules.get_mut() {
@@ -3234,7 +3238,13 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                     .set([layout.buttons[0], layout.buttons[1], layout.buttons[2]]);
             }
             Mode::Accounts(screen) => {
-                screen.draw(batch, atlas, &mut self.caret.borrow_mut(), self.started);
+                screen.draw(
+                    batch,
+                    atlas,
+                    &mut self.caret.borrow_mut(),
+                    self.started,
+                    cursor,
+                );
             }
             Mode::Multiplayer(screen) => screen.draw(
                 atlas,
@@ -3255,6 +3265,20 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             ),
         }
         for b in self.buttons(w, h) {
+            if matches!(self.mode, Mode::Accounts(_)) {
+                let hover = b.enabled
+                    && (crate::ui::hovered(cursor, b.x, b.y, b.w, 20.0)
+                        || self.focused_button == Some(b.id));
+                let label = Text::literal(b.label);
+                if let Some(action) = b.action {
+                    crate::ui::action_button(
+                        batch, atlas, action, b.x, b.y, b.w, 20.0, &label, b.enabled, hover,
+                    );
+                } else {
+                    crate::ui::button(batch, atlas, b.x, b.y, b.w, 20.0, &label, b.enabled, hover);
+                }
+                continue;
+            }
             crate::widgets::record(&b.label, [b.x, b.y, b.w, 20.0], b.enabled);
             // Realms' icon buttons have no label to record.
             if b.enabled && b.label.trim().is_empty() {
@@ -3558,7 +3582,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 self.escape();
                 Action::None
             }
-            (Mode::Accounts(screen), hit) => screen.click((x, y), (w, h), hit),
+            (Mode::Accounts(screen), hit) => {
+                screen.click((x, y), (w, h), hit, &mut self.focused_button)
+            }
             (Mode::Main, Some(1)) => {
                 // The title button is no longer part of the world-select screen.
                 // Clear it so Enter can activate the selected world after a
@@ -4359,6 +4385,13 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             return;
         }
         if self.focused_button.is_none()
+            && let Mode::Accounts(screen) = &mut self.mode
+            && matches!(key, KeyCode::ArrowUp | KeyCode::ArrowDown)
+            && screen.move_selection(key == KeyCode::ArrowUp, size)
+        {
+            return;
+        }
+        if self.focused_button.is_none()
             && let Mode::Multiplayer(screen) = &mut self.mode
             && matches!(key, KeyCode::ArrowUp | KeyCode::ArrowDown)
             && screen.arrow(key == KeyCode::ArrowUp, shift, size, &self.saves)
@@ -4435,7 +4468,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
     pub fn focus_selects_row(&self) -> bool {
         matches!(
             self.mode,
-            Mode::CreateFlat { .. } | Mode::CreateBuffet { .. }
+            Mode::CreateFlat { .. } | Mode::CreateBuffet { .. } | Mode::Accounts(_)
         )
     }
     /// The focus landed on the list row at `point`
@@ -4448,6 +4481,13 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         match &mut self.mode {
             Mode::CreateFlat { flat, .. } => return flat::focus_row(flat, point, size),
             Mode::CreateBuffet { buffet, .. } => return buffet::focus_row(buffet, point, size),
+            Mode::Accounts(screen) => {
+                if screen.select_at(point, size) {
+                    self.focused_button = None;
+                    return true;
+                }
+                return false;
+            }
             _ => {}
         }
         let Mode::Select { worlds, .. } = &self.mode else {
@@ -4474,6 +4514,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         std::mem::discriminant(&self.mode).hash(&mut hasher);
         if let Mode::Multiplayer(screen) = &self.mode {
             std::mem::discriminant(screen).hash(&mut hasher);
+        }
+        if let Mode::Accounts(screen) = &self.mode {
+            screen.page.hash(&mut hasher);
         }
         self.rules.borrow().is_some().hash(&mut hasher);
         hasher.finish()
@@ -4769,6 +4812,15 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             Mode::Onboarding(_) => self.onboarding_close(),
             // ConfirmScreen.keyPressed: Escape answers no, which runs `next`.
             Mode::BanNotice(_) => self.next_ban_notice(),
+            Mode::Accounts(screen) if screen.page != accounts::Page::List => {
+                let was_confirming = screen.page == accounts::Page::Confirm;
+                screen.close_page();
+                self.focused_button = Some(if was_confirming {
+                    accounts::USE
+                } else {
+                    accounts::ADD
+                });
+            }
             Mode::Accounts(_) => {
                 self.mode = Mode::Main;
                 self.focused_button = Some(accounts::OPEN);

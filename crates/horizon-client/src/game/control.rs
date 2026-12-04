@@ -298,7 +298,7 @@ impl Game<'_> {
         // The title's screens: the world name, the seed, a server's address.
         // A screen opened over the title (Options, say) keeps its own text.
         if title_owns_text(&self.screen, self.title.is_some())
-            && let Some(title) = &mut self.title
+            && let Some(title) = self.title_menu_mut()
         {
             title.type_text(text);
             return Ok(());
@@ -1333,6 +1333,7 @@ impl Game<'_> {
             Screen::GameModeSwitcher => "gamemode-switcher",
             Screen::EmoteWheel => "emote-wheel",
             Screen::Paused => "paused",
+            Screen::Accounts => "offline-accounts",
             Screen::Options => "options",
             Screen::Inventory => "inventory",
             Screen::Creative => "creative",
@@ -1696,7 +1697,7 @@ fn key_code(name: &str) -> Option<KeyCode> {
 /// The title's own screens (not one opened over it, as Options is) take the
 /// text: the world name, the seed, a server's address.
 pub(super) fn title_owns_text(screen: &Screen, title_up: bool) -> bool {
-    title_up && *screen == Screen::Playing
+    *screen == Screen::Accounts || (title_up && *screen == Screen::Playing)
 }
 
 #[cfg(test)]

@@ -1,5 +1,5 @@
 //! The pause menu (PauseScreen) and death screen (DeathScreen) layouts.
-use super::{Game, Screen};
+use super::{Game, Screen, Title};
 use horizon_client::{
     Result,
     confirm_screen::Confirm,
@@ -19,6 +19,7 @@ impl Screen {
         match self {
             Self::Paused => pause_menu,
             Self::Options
+            | Self::Accounts
             | Self::Stats
             | Self::Advancements
             | Self::WorldOptions
@@ -119,8 +120,6 @@ fn pause_buttons(
 }
 
 const SWITCH_ACCOUNT: u8 = 31;
-const CONFIRM_ACCOUNT: u8 = 32;
-const CANCEL_ACCOUNT: u8 = 33;
 
 /// The icon row: report bugs, feedback, friends, player reporting.
 /// `FRIENDS_ICON` (vanilla's `CommonButtons.friends`) opens Horizon's
@@ -254,31 +253,10 @@ impl Game<'_> {
         links: bool,
         additions: bool,
     ) -> Vec<(f32, f32, f32, &'static str, u8, bool)> {
-        let remote = self.external_server();
-        if self.confirm_account_switch {
-            let x = (w / 2.0).floor() - 102.0;
-            let y = (h / 2.0).floor();
-            let confirm = if remote {
-                "menu.disconnect"
-            } else {
-                "horizon.accounts.save_exit"
-            };
-            return vec![
-                (x + 104.0, y, 100.0, "gui.cancel", CANCEL_ACCOUNT, true),
-                (
-                    x,
-                    y,
-                    100.0,
-                    confirm,
-                    CONFIRM_ACCOUNT,
-                    self.can_switch_account(),
-                ),
-            ];
-        }
         let mut buttons = pause_buttons(
             w,
             h,
-            remote,
+            self.external_server(),
             links,
             additions,
             self.options.split_guest || self.split_hud.menu,
@@ -293,10 +271,52 @@ impl Game<'_> {
         buttons
     }
 
-    pub(super) fn cancel_account_switch(&mut self) {
-        if std::mem::take(&mut self.confirm_account_switch) {
+    fn open_world_accounts(&mut self) {
+        let mut menu = Title::new(Default::default(), &self.options.resources);
+        let exit = if self.external_server() {
+            "menu.disconnect"
+        } else {
+            "horizon.accounts.save_exit"
+        };
+        self.options.open_accounts(&mut menu, Some(exit));
+        self.world_accounts = Some(menu);
+        self.screen = Screen::Accounts;
+    }
+
+    pub(super) fn title_menu(&self) -> Option<&Title> {
+        if self.screen == Screen::Accounts {
+            self.world_accounts.as_ref()
+        } else {
+            self.title.as_ref()
+        }
+    }
+
+    pub(super) fn title_menu_mut(&mut self) -> Option<&mut Title> {
+        if self.screen == Screen::Accounts {
+            self.world_accounts.as_mut()
+        } else {
+            self.title.as_mut()
+        }
+    }
+
+    pub(super) fn sync_world_account_menu(&mut self) {
+        if self.screen == Screen::Accounts
+            && self
+                .world_accounts
+                .as_ref()
+                .is_some_and(|menu| matches!(menu.mode, horizon_client::title::Mode::Main))
+        {
+            self.world_accounts = None;
+            self.screen = Screen::Paused;
             self.pause_focus = Some(SWITCH_ACCOUNT);
         }
+    }
+
+    pub(super) fn escape_title_menu(&mut self) {
+        if let Some(menu) = self.title_menu_mut() {
+            menu.escape();
+        }
+        self.sync_world_account_menu();
     }
 
     pub(super) fn draw_pause_menu(&mut self, batch: &mut HudBatch) {
@@ -304,23 +324,14 @@ impl Game<'_> {
         let atlas = &self.gui.atlas;
         let (w, h) = (batch.width, batch.height);
         ui::menu_background(batch, atlas, 0.0, 0.0, w, h, true);
-        let (screen, title, title_y) = if self.confirm_account_switch {
-            (
-                "switch_offline_account",
-                "horizon.accounts.confirm",
-                h / 2.0 - 30.0,
-            )
-        } else {
-            ("pause", "menu.game", 40.0)
-        };
-        let title = Text::translate(title, &[]);
-        widgets::begin_screen(|| ScreenInfo::new(screen, title.plain()));
+        let title = Text::translate("menu.game", &[]);
+        widgets::begin_screen(|| ScreenInfo::new("pause", title.plain()));
         let tw = atlas.font.width_text(&title);
         batch.text_styled(
             atlas,
             &title,
             ((w - tw) / 2.0).floor(),
-            title_y,
+            40.0,
             u32::MAX,
             true,
         );
@@ -343,7 +354,6 @@ impl Game<'_> {
                 0 => Some(horizon_client::widgets::Action::Back),
                 1 => Some(horizon_client::widgets::Action::Options),
                 2 => Some(horizon_client::widgets::Action::Exit),
-                CANCEL_ACCOUNT => Some(horizon_client::widgets::Action::Cancel),
                 _ => None,
             };
             if let Some(action) = action {
@@ -355,9 +365,6 @@ impl Game<'_> {
             if (id == 11 || id == 14) && hover {
                 tooltip = Some(Text::translate("menu.custom_options.tooltip", &[]));
             }
-        }
-        if self.confirm_account_switch {
-            return;
         }
         for (i, (x, y, sprite)) in pause_icons(
             w,
@@ -436,19 +443,7 @@ impl Game<'_> {
     }
     pub(super) fn execute_pause_action(&mut self, hit: u8) -> Result<()> {
         match hit {
-            SWITCH_ACCOUNT if self.can_switch_account() => {
-                self.confirm_account_switch = true;
-                self.pause_focus = Some(CANCEL_ACCOUNT);
-            }
-            CANCEL_ACCOUNT => self.cancel_account_switch(),
-            CONFIRM_ACCOUNT if self.confirm_account_switch && self.can_switch_account() => {
-                self.cancel_account_switch();
-                self.open_accounts_after_close = true;
-                if let Err(error) = self.close_world() {
-                    self.open_accounts_after_close = false;
-                    return Err(error);
-                }
-            }
+            SWITCH_ACCOUNT if self.can_switch_account() => self.open_world_accounts(),
             0 => {
                 self.pause_focus = None;
                 self.screen = Screen::Playing;
@@ -501,13 +496,6 @@ impl Game<'_> {
             .into_iter()
             .find(|b| b.5 && ui::hovered(self.cursor, b.0, b.1, b.2, 20.0))
             .map(|b| b.4);
-        if self.confirm_account_switch {
-            if let Some(id) = hit {
-                self.audio.play_button_click();
-                self.execute_pause_action(id)?;
-            }
-            return Ok(());
-        }
         let icons = pause_icons(
             w,
             h,
@@ -550,9 +538,7 @@ impl Game<'_> {
         let buttons = self.current_pause_buttons(w, h, links, additions);
         let mut active_ids: Vec<u8> = buttons.into_iter().filter(|b| b.5).map(|b| b.4).collect();
         let friends = self.friends_view().shown;
-        if !self.confirm_account_switch {
-            active_ids.extend(pause_icon_focus_ids(friends));
-        }
+        active_ids.extend(pause_icon_focus_ids(friends));
         if active_ids.is_empty() {
             return Ok(());
         }
@@ -607,7 +593,7 @@ impl Game<'_> {
                 .into_iter()
                 .enumerate()
                 {
-                    if !self.confirm_account_switch && icon_active(i, friends) {
+                    if icon_active(i, friends) {
                         let id = if i == FRIENDS_ICON { 10 } else { 12 + i as u8 };
                         rects.push((id, x, y, 20.0));
                     }
