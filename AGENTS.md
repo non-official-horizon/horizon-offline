@@ -4,12 +4,12 @@
 
 This fork of [Horizon](https://github.com/horizon-rust/horizon) runs `horizon-client` directly:
 
-- On Windows, `build.ps1` assembles a portable folder with `Run.bat` and copies the
+- On Windows, `build.ps1` assembles a portable folder with `Run.exe` and copies the
   existing `resources/` folder. `-Resources PATH` overrides the source.
-- No launcher, mod browser, mod loader or Java modpack importer ships with this fork.
+- No installer, mod browser, mod loader or Java modpack importer ships with this fork.
   Vanilla resource and data packs and the normal in-game menus stay available.
 - `.github/workflows/game.yml` publishes this fork's signed Windows `nightly` release with
-  `horizon-client.exe` as its sole executable and `resources/` from the latest `horizon-resources/main`
+  `Run.exe`, `horizon-client.exe` and `resources/` from the latest `horizon-resources/main`
   commit at the start of the run. The other submodules also use their latest `main` commits.
 - The protocol reads a compressed packet like vanilla's Inflater: exactly the declared size, without
   needing the stream's end (`horizon-protocol` frame.rs, `Inflater::inflate`).

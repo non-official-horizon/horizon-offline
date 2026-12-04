@@ -98,18 +98,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: game-${{ matrix.name }}
-      - name: Build the client
+      - name: Build the client and launcher
         run: |
           set -euo pipefail
           target=(); [[ -n "${{ matrix.target }}" ]] && target=(--target "${{ matrix.target }}")
-          cargo build --release --locked -p horizon-client --bin horizon-client \
-            --features portable-client "${target[@]}"
+          cargo build --release --locked -p horizon-client -p horizon-run \
+            --bin horizon-client --bin horizon-run --features horizon-client/portable-client "${target[@]}"
           out=target/release; [[ -n "${{ matrix.target }}" ]] && out="target/${{ matrix.target }}/release"
           echo "CLIENT=$out/horizon-client.exe" >> "$GITHUB_ENV"
-      - name: Package the client
+          echo "RUNNER=$out/horizon-run.exe" >> "$GITHUB_ENV"
+      - name: Package the game
         run: |
           set -euo pipefail
-          cargo run --locked -p xtask -- package "$CLIENT" Horizon-Portable
+          cargo run --locked -p xtask -- package "$CLIENT" "$RUNNER" Horizon-Portable
           git -C resources archive --format=tar --prefix=resources/ HEAD | tar -xf - -C Horizon-Portable
           [[ -s Horizon-Portable/resources/horizon-resources.json ]] || {
             echo "::error::The resources submodule did not provide horizon-resources.json"; exit 1;
@@ -176,7 +177,7 @@ jobs:
           set -euo pipefail
           cat > notes.md <<EOF
           Horizon Portable for Windows (commit $SHORT).
-          Extract the ZIP for Windows and double-click Run.bat. The resource bundle is included.
+          Extract the ZIP for Windows and double-click Run.exe. The resource bundle is included.
           EOF
           {
             printf '\nSubmodule commits:\n'

@@ -7,8 +7,8 @@ and Microsoft.
 
 Playing the standalone game
   The portable package includes the Minecraft 26.3 resource bundle in the
-  resources folder next to Run.bat, with horizon-resources.json at its root.
-  Double-click Run.bat to play. No Java or Minecraft JARs are needed.
+  resources folder next to Run.exe, with horizon-resources.json at its root.
+  Double-click Run.exe to play. No Java or Minecraft JARs are needed.
   Worlds and settings are saved in the game folder.
 
 Controls: mouse look, WASD move, Space jump, Left Shift sneak, Left Ctrl

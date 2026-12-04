@@ -61,6 +61,11 @@ pub const OPTIONS: &[LaunchOption] = &[
         "Opens the window fullscreen, whatever `options.txt` says; `options.txt` is not changed.",
     ),
     option(
+        "--no-console",
+        None,
+        "On Windows, detaches the game from its console after startup arguments and session input are read. Logs still go to disk.",
+    ),
+    option(
         "--session-file",
         Some("PATH"),
         "The signed-in account, as the session JSON below. Read once, then deleted.",

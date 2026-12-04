@@ -1,6 +1,6 @@
 //! Repository tasks, run with `cargo run -p xtask -- TASK`.
 //!
-//! `package BINARY OUTDIR`: the Windows client, run script, instructions, and license.
+//! `package CLIENT RUNNER OUTDIR`: the Windows client, launcher, instructions, and license.
 //!
 //! `tokens`: writes `crates/horizon-theme/tokens.css`, the design tokens of `crates/horizon-theme` as CSS
 //! custom properties (a horizon-theme test fails when the file is out of date).
@@ -14,12 +14,14 @@ use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, ExitCode};
 
-const USAGE: &str = "usage: cargo run -p xtask -- package BINARY OUTDIR | tokens | icons";
+const USAGE: &str = "usage: cargo run -p xtask -- package CLIENT RUNNER OUTDIR | tokens | icons";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.as_slice() {
-        [task, binary, out] if task == "package" => package(Path::new(binary), Path::new(out)),
+        [task, client, runner, out] if task == "package" => {
+            package(Path::new(client), Path::new(runner), Path::new(out))
+        }
         [task] if task == "mod-api" => mod_api::run(),
         [task] if task == "tokens" => tokens(),
         [task] if task == "icons" => icons(),
@@ -145,17 +147,19 @@ fn icons() -> Result<(), String> {
     Ok(())
 }
 
-fn package(binary: &Path, out: &Path) -> Result<(), String> {
-    if binary.extension() != Some(std::ffi::OsStr::new("exe")) {
-        return Err("Package a Windows horizon-client.exe.".into());
+fn package(client: &Path, runner: &Path, out: &Path) -> Result<(), String> {
+    for binary in [client, runner] {
+        if binary.extension() != Some(std::ffi::OsStr::new("exe")) || !binary.is_file() {
+            return Err(format!(
+                "Windows executable not found: {}",
+                binary.display()
+            ));
+        }
     }
     let repo = new_folder(out)?;
-    copy(binary, &out.join("horizon-client.exe"))?;
-    copy(&repo.join("packaging/PLAY.txt"), &out.join("PLAY.txt"))?;
-    copy(
-        &repo.join("packaging/windows/Run.bat"),
-        &out.join("Run.bat"),
-    )
+    copy(client, &out.join("horizon-client.exe"))?;
+    copy(runner, &out.join("Run.exe"))?;
+    copy(&repo.join("packaging/PLAY.txt"), &out.join("PLAY.txt"))
 }
 
 /// Create a fresh package folder with the files selected from Git.

@@ -223,7 +223,7 @@ the large one; there are no game-mode images yet.
 From a checkout, run `.\build.ps1` in Developer PowerShell. It copies the contents of
 `resources/` into the portable folder. Pass `-Resources PATH` to use a different
 folder of prepared resources.
-Copy the resulting `dist\Horizon-Portable` folder to a Windows PC of the same architecture and open `Run.bat`.
+Copy the resulting `dist\Horizon-Portable` folder to a Windows PC of the same architecture and open `Run.exe`.
 Keep the prepared resources private. Saves and settings stay in `game\`.
 
 ## How it fits together

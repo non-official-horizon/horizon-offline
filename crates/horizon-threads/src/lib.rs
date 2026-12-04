@@ -8,6 +8,13 @@ pub mod heap_census;
 pub mod jobs;
 pub mod process_memory;
 
+/// Disconnect this process from its Windows console without hiding the caller's terminal.
+#[cfg(windows)]
+pub fn detach_console() {
+    // SAFETY: FreeConsole takes no arguments and affects only the calling process.
+    unsafe { windows_sys::Win32::System::Console::FreeConsole() };
+}
+
 use std::sync::{
     OnceLock,
     atomic::{AtomicBool, Ordering},

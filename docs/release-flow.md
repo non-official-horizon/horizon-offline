@@ -262,7 +262,8 @@ the notes.
 ### Builds
 
 The fork's [`game.yml`](../.github/workflows/game.yml) packages `horizon-client.exe` on Windows
-with `Run.bat`, `PLAY.txt`, `LICENSE` and the resource bundle from `horizon-resources/main`.
+with the console-free `Run.exe` launcher, `PLAY.txt`, `LICENSE` and the resource bundle
+from `horizon-resources/main`.
 The workflow resolves the latest `main` commit of each submodule once per run, uses those commits
 for both Windows builds and records their SHAs in the release notes.
 For private submodules, configure the Actions secret `SUBMODULES_TOKEN` with Contents: Read

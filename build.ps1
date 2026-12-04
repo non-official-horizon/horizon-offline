@@ -36,11 +36,14 @@ try {
     $metadata = cargo metadata --locked --no-deps --format-version 1
     if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed.' }
     $target = ($metadata | ConvertFrom-Json).target_directory
-    cargo build --locked --release -p horizon-client --bin horizon-client --features portable-client
-    if ($LASTEXITCODE -ne 0) { throw 'Client build failed.' }
+    cargo build --locked --release -p horizon-client -p horizon-run --bin horizon-client --bin horizon-run --features horizon-client/portable-client
+    if ($LASTEXITCODE -ne 0) { throw 'Portable build failed.' }
     $client = Join-Path $target 'release\horizon-client.exe'
-    if (-not (Test-Path -LiteralPath $client -PathType Leaf)) {
-        throw "Windows client not found at $client. Run this script with the default host target."
+    $runner = Join-Path $target 'release\horizon-run.exe'
+    foreach ($binary in @($client, $runner)) {
+        if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
+            throw "Windows executable not found at $binary. Run this script with the default host target."
+        }
     }
 } finally {
     Pop-Location
@@ -49,11 +52,11 @@ try {
 $null = New-Item -ItemType Directory -Path $Output
 $packageFiles = @(
     $client
-    (Join-Path $PSScriptRoot 'packaging\windows\Run.bat')
     (Join-Path $PSScriptRoot 'packaging\PLAY.txt')
     (Join-Path $PSScriptRoot 'LICENSE')
 )
 Copy-Item -LiteralPath $packageFiles -Destination $Output
+Copy-Item -LiteralPath $runner -Destination (Join-Path $Output 'Run.exe')
 if ($Dxc) {
     Copy-Item -LiteralPath $dxcFile.FullName -Destination $Output
 }
@@ -63,4 +66,4 @@ $copyLog = robocopy $Resources (Join-Path $Output 'resources') /E /XJ /XD .git /
 if ($LASTEXITCODE -ge 8) {
     throw "Resource copy failed (robocopy exit code $LASTEXITCODE):`n$($copyLog -join "`n")"
 }
-Write-Output "Portable game: $(Join-Path $Output 'Run.bat')"
+Write-Output "Portable game: $(Join-Path $Output 'Run.exe')"
