@@ -50,7 +50,7 @@ impl Screen {
 
 /// The pause menu grid's origin: GridLayout of two 98px columns (padding 4),
 /// aligned at (0.5, 0.25). Extra rows hold a server dialog or links
-/// (`PauseScreen.getCustomAdditions`), followed by the guest profile settings.
+/// (`PauseScreen.getCustomAdditions`), guest profile settings, or account switching.
 fn pause_grid(w: f32, h: f32, extra_rows: u8) -> (f32, f32) {
     let (grid_w, grid_h) = (212.0, 166.0 + 24.0 * f32::from(extra_rows));
     (((w - grid_w) * 0.5).floor(), ((h - grid_h) * 0.25).floor())
@@ -72,10 +72,12 @@ fn pause_buttons(
     links: bool,
     additions: bool,
     split: bool,
+    switch_account: bool,
 ) -> Vec<(f32, f32, f32, &'static str, u8, bool)> {
     let row3 = links || additions;
-    let (x0, y0) = pause_grid(w, h, u8::from(row3) + u8::from(split));
-    let down = 24.0 * f32::from(u8::from(row3) + u8::from(split));
+    let rows_above_options = u8::from(row3) + u8::from(split);
+    let (x0, y0) = pause_grid(w, h, rows_above_options + u8::from(switch_account));
+    let down = 24.0 * f32::from(rows_above_options);
     let mut v = vec![
         (x0 + 4.0, y0 + 50.0, 204.0, "menu.returnToGame", 0, true),
         (x0 + 4.0, y0 + 74.0, 98.0, "gui.advancements", 4, true),
@@ -103,19 +105,31 @@ fn pause_buttons(
             9,
             true,
         ),
-        (
-            x0 + 4.0,
-            y0 + 146.0 + down,
-            204.0,
-            if remote {
-                "menu.disconnect"
-            } else {
-                "menu.returnToMenu"
-            },
-            2,
-            true,
-        ),
     ]);
+    let mut exit_y = y0 + 146.0 + down;
+    if switch_account {
+        v.push((
+            x0 + 4.0,
+            exit_y,
+            204.0,
+            "horizon.accounts.switch",
+            SWITCH_ACCOUNT,
+            true,
+        ));
+        exit_y += 24.0;
+    }
+    v.push((
+        x0 + 4.0,
+        exit_y,
+        204.0,
+        if remote {
+            "menu.disconnect"
+        } else {
+            "menu.returnToMenu"
+        },
+        2,
+        true,
+    ));
     v
 }
 
@@ -166,8 +180,10 @@ fn pause_icons(
     links: bool,
     additions: bool,
     split: bool,
+    switch_account: bool,
 ) -> [(f32, f32, &'static str); 4] {
-    let (x0, y0) = pause_grid(w, h, u8::from(links || additions) + u8::from(split));
+    let extra_rows = u8::from(links || additions) + u8::from(split) + u8::from(switch_account);
+    let (x0, y0) = pause_grid(w, h, extra_rows);
     let (x0, y) = (x0 + 60.0, y0 + 98.0);
     [
         (x0, y, "gui/sprites/pause_menu/bug"),
@@ -253,22 +269,15 @@ impl Game<'_> {
         links: bool,
         additions: bool,
     ) -> Vec<(f32, f32, f32, &'static str, u8, bool)> {
-        let mut buttons = pause_buttons(
+        pause_buttons(
             w,
             h,
             self.external_server(),
             links,
             additions,
             self.options.split_guest || self.split_hud.menu,
-        );
-        if self.can_switch_account()
-            && let Some(exit) = buttons.last_mut()
-        {
-            exit.2 = 100.0;
-            let (x, y) = (exit.0 + 104.0, exit.1);
-            buttons.push((x, y, 100.0, "horizon.accounts.switch", SWITCH_ACCOUNT, true));
-        }
-        buttons
+            self.can_switch_account(),
+        )
     }
 
     fn open_world_accounts(&mut self) {
@@ -278,7 +287,7 @@ impl Game<'_> {
         } else {
             "horizon.accounts.save_exit"
         };
-        self.options.open_accounts(&mut menu, Some(exit));
+        self.options.open_accounts(&mut menu, true, Some(exit));
         self.world_accounts = Some(menu);
         self.screen = Screen::Accounts;
     }
@@ -372,6 +381,7 @@ impl Game<'_> {
             links,
             additions.is_some(),
             self.options.split_guest || self.split_hud.menu,
+            self.can_switch_account(),
         )
         .into_iter()
         .enumerate()
@@ -502,6 +512,7 @@ impl Game<'_> {
             links,
             additions.is_some(),
             self.options.split_guest || self.split_hud.menu,
+            self.can_switch_account(),
         );
         let friends = icons[FRIENDS_ICON];
         let hit = hit
@@ -589,6 +600,7 @@ impl Game<'_> {
                     links,
                     additions,
                     self.options.split_guest || self.split_hud.menu,
+                    self.can_switch_account(),
                 )
                 .into_iter()
                 .enumerate()
@@ -947,13 +959,25 @@ mod tests {
     }
 
     #[test]
-    fn pause_menu_uses_disconnect_for_servers_and_keeps_world_options() {
+    fn pause_menu_places_account_switch_above_the_full_width_exit() {
         for (remote, label) in [(false, "menu.returnToMenu"), (true, "menu.disconnect")] {
-            let buttons = pause_buttons(427.0, 240.0, remote, false, false, false);
-            let quit = buttons.iter().find(|b| b.4 == 2).unwrap();
-            assert_eq!(quit.3, label);
-            assert!(quit.5);
-            assert!(buttons.iter().any(|b| b.4 == 9 && b.5));
+            let without = pause_buttons(427.0, 240.0, remote, false, false, false, false);
+            let with = pause_buttons(427.0, 240.0, remote, false, false, false, true);
+            let back = with[0];
+            let quit = with[with.len() - 1];
+            let account = with[with.len() - 2];
+            let world_options = with.iter().find(|b| b.4 == 9 && b.5).unwrap();
+            assert_eq!(
+                (account.3, account.4, account.5),
+                ("horizon.accounts.switch", super::SWITCH_ACCOUNT, true)
+            );
+            assert_eq!((quit.3, quit.4, quit.5), (label, 2, true));
+            assert_eq!((account.0, account.2), (back.0, back.2));
+            assert_eq!((quit.0, quit.2), (back.0, back.2));
+            assert_eq!(account.1, world_options.1 + 24.0);
+            assert_eq!(quit.1, account.1 + 24.0);
+            assert_eq!(without.last().unwrap().3, label);
+            assert!(!without.iter().any(|b| b.4 == super::SWITCH_ACCOUNT));
         }
     }
 
@@ -974,14 +998,14 @@ mod tests {
 
     #[test]
     fn server_links_adds_a_full_width_row_above_options() {
-        let with = pause_buttons(427.0, 240.0, true, true, false, false);
-        let without = pause_buttons(427.0, 240.0, true, false, false, false);
+        let with = pause_buttons(427.0, 240.0, true, true, false, false, false);
+        let without = pause_buttons(427.0, 240.0, true, false, false, false, false);
         let links = with.iter().find(|b| b.4 == 11).unwrap();
         assert_eq!(links.2, 204.0);
         assert_eq!(links.3, "menu.server_links");
         assert!(links.5);
         // The icon row sits above it; Options and Disconnect move down 24.
-        let icons = pause_icons(427.0, 240.0, true, false, false);
+        let icons = pause_icons(427.0, 240.0, true, false, false, false);
         let y0_icons = ((240.0f32 - 190.0) * 0.25).floor() + 98.0;
         assert_eq!(icons[0].1, y0_icons);
         assert!(links.1 > icons[0].1);
@@ -997,8 +1021,8 @@ mod tests {
     fn pause_screen_additions_takes_the_server_links_row() {
         // getCustomAdditions: one additions button in row 3, never next to the
         // links button, so the grid keeps one extra row either way.
-        let with = pause_buttons(427.0, 240.0, true, true, true, false);
-        let links = pause_buttons(427.0, 240.0, true, true, false, false);
+        let with = pause_buttons(427.0, 240.0, true, true, true, false, false);
+        let links = pause_buttons(427.0, 240.0, true, true, false, false, false);
         assert!(with.iter().all(|b| b.4 != 11));
         let button = with.iter().find(|b| b.4 == 14).unwrap();
         assert_eq!(
@@ -1011,14 +1035,14 @@ mod tests {
             assert_eq!(add.1, link.1);
         }
         assert_eq!(
-            pause_icons(427.0, 240.0, true, true, false)[0].1,
-            pause_icons(427.0, 240.0, true, false, false)[0].1
+            pause_icons(427.0, 240.0, true, true, false, false)[0].1,
+            pause_icons(427.0, 240.0, true, false, false, false)[0].1
         );
     }
     #[test]
     fn split_settings_preserves_dialog_rows_and_icon_actions() {
         for (links, additions) in [(false, false), (true, false), (false, true), (true, true)] {
-            let buttons = pause_buttons(427.0, 300.0, true, links, additions, true);
+            let buttons = pause_buttons(427.0, 300.0, true, links, additions, true, false);
             let split = buttons.iter().find(|b| b.4 == 30).unwrap();
             let options = buttons.iter().find(|b| b.4 == 1).unwrap();
             assert_eq!(options.1, split.1 + 24.0);
@@ -1031,7 +1055,7 @@ mod tests {
             }
             assert!(buttons.iter().all(|b| b.4 != 12 && b.4 != 13));
             assert!(
-                !pause_buttons(427.0, 300.0, true, links, additions, false)
+                !pause_buttons(427.0, 300.0, true, links, additions, false, false)
                     .iter()
                     .any(|b| b.4 == 30)
             );

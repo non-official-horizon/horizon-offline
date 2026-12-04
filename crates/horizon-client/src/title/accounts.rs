@@ -1,5 +1,9 @@
 use super::{Action, Button, HudAtlas, HudBatch, Mode, Title, centered, lang};
-use crate::{hud_layout, screen_draw, tab_list, text::Text, ui, widgets};
+use crate::{
+    hud_layout, screen_draw, tab_list,
+    text::{GREEN, Text, WHITE},
+    ui, widgets,
+};
 use horizon_account_manager::{Change, Error, Manager};
 use horizon_protocol::crypto::{offline_uuid, uuid_string};
 use std::cell::Cell;
@@ -56,6 +60,7 @@ pub struct Screen {
     pub(super) field_focused: bool,
     error: Option<Error>,
     read_only: bool,
+    in_world: bool,
     world_exit: Option<&'static str>,
 }
 
@@ -100,6 +105,7 @@ impl Title {
         &mut self,
         manager: &Manager,
         active: String,
+        in_world: bool,
         world_exit: Option<&'static str>,
     ) {
         self.mode = Mode::Accounts(Screen {
@@ -114,6 +120,7 @@ impl Title {
             field_focused: false,
             error: manager.read_error().cloned(),
             read_only: manager.read_error().is_some(),
+            in_world,
             world_exit,
         });
         self.focused_button = None;
@@ -191,49 +198,56 @@ impl Screen {
     pub(super) fn buttons(&self, w: f32, h: f32) -> Vec<Button> {
         let layout = Layout::new(w, h);
         let selected = self.selected.and_then(|i| self.accounts.get(i));
-        let can_use = !self.read_only && selected.is_some();
+        let can_use =
+            !self.read_only && selected.is_some_and(|account| account.name != self.active);
         let can_delete = !self.read_only
             && selected
                 .is_some_and(|account| account.name != self.active && account.name != self.default);
-        let footer: &[(u8, &str, bool)] = match self.page {
+        let footer: &[(u8, &str, bool, f32)] = match self.page {
             Page::List => &[
-                (USE, "horizon.accounts.use", can_use),
-                (ADD, "horizon.accounts.add", !self.read_only),
-                (REMOVE, "horizon.accounts.remove", can_delete),
-                (BACK, "gui.cancel", true),
+                (USE, "horizon.accounts.use", can_use, 74.0),
+                (ADD, "horizon.accounts.add_local", !self.read_only, 118.0),
+                (REMOVE, "horizon.accounts.remove", can_delete, 52.0),
+                (BACK, "gui.cancel", true, 52.0),
             ],
             Page::Add => &[
-                (SAVE, "horizon.accounts.add", true),
-                (BACK, "gui.cancel", true),
+                (SAVE, "horizon.accounts.add_local", true, 118.0),
+                (BACK, "gui.cancel", true, 100.0),
             ],
             Page::Confirm => &[
                 (
                     CONFIRM,
                     self.world_exit.unwrap_or("horizon.accounts.use"),
                     can_use,
+                    100.0,
                 ),
-                (BACK, "gui.cancel", true),
+                (BACK, "gui.cancel", true, 100.0),
             ],
         };
-        let count = footer.len() as f32;
         let gap = 4.0;
-        let width = ((layout.width - (count - 1.0) * gap) / count)
-            .floor()
-            .clamp(1.0, if self.page == Page::List { 74.0 } else { 100.0 });
-        let x = ((w - count * width - (count - 1.0) * gap) / 2.0).floor();
+        let gaps = (footer.len() - 1) as f32 * gap;
+        let preferred: f32 = footer.iter().map(|button| button.3).sum();
+        let scale = ((layout.width - gaps) / preferred).clamp(0.0, 1.0);
+        let button_width = |width: f32| (width * scale).floor().max(1.0);
+        let total: f32 = footer.iter().map(|button| button_width(button.3)).sum();
+        let mut x = ((w - total - gaps) / 2.0).floor();
         footer
             .iter()
-            .enumerate()
-            .map(|(i, &(id, label, enabled))| Button {
-                x: x + i as f32 * (width + gap),
-                y: layout.buttons_y,
-                w: width,
-                label: lang::get(label),
-                enabled,
-                id,
-                icon: None,
-                trailing: None,
-                action: (id == BACK).then_some(widgets::Action::Cancel),
+            .map(|&(id, label, enabled, preferred_width)| {
+                let width = button_width(preferred_width);
+                let button = Button {
+                    x,
+                    y: layout.buttons_y,
+                    w: width,
+                    label: lang::get(label),
+                    enabled,
+                    id,
+                    icon: None,
+                    trailing: None,
+                    action: (id == BACK).then_some(widgets::Action::Cancel),
+                };
+                x += width + gap;
+                button
             })
             .collect()
     }
@@ -248,10 +262,18 @@ impl Screen {
     ) {
         let (w, h) = (batch.width.ceil(), batch.height.ceil());
         let layout = Layout::new(w, h);
-        // The renderer draws the panorama or the world and applies the normal menu blur.
-        if self.world_exit.is_some() {
-            ui::menu_background(batch, atlas, 0.0, 0.0, w, h, true);
-        }
+        // A filtered-out texture leaves the renderer's blurred backdrop visible.
+        ui::tiled(
+            batch,
+            atlas,
+            ui::menu_background_sprite(self.in_world),
+            0.0,
+            0.0,
+            w,
+            h,
+            32.0,
+            u32::MAX,
+        );
         centered(atlas, batch, &lang::get(self.title_key()), 12.0, u32::MAX);
         match self.page {
             Page::List => self.draw_list(batch, atlas, &layout, cursor),
@@ -308,14 +330,13 @@ impl Screen {
         layout: &Layout,
         cursor: (f32, f32),
     ) {
-        let in_world = self.world_exit.is_some();
-        // Keep the native list shading translucent over either backdrop.
-        ui::list_background(batch, atlas, layout.top, layout.bottom, true);
+        ui::list_background(batch, atlas, layout.top, layout.bottom, self.in_world);
         let start = batch.vertices.len();
         let offset = self.scroll(layout).amount.trunc();
         let width = layout.width - 2.0;
         let x = layout.left + 1.0;
         let measure = screen_draw::Measure(&atlas.font);
+        let available = (width - 40.0) as i32;
         let hovered = self.row_at(layout, cursor);
         widgets::narratable(|| {
             let row = |i: usize| {
@@ -380,12 +401,17 @@ impl Screen {
             );
             hud_layout::paint(batch, atlas, &faces);
             faces.clear();
-            for (line, dy, color) in [
-                (&account.name, 3.0, u32::MAX),
-                (&account.uuid, 14.0, 0xFF808080),
+            let name = Text::literal(account.name.as_str());
+            let name = if account.name == self.active {
+                Text::translate("horizon.accounts.active_row", &[name.with_color(WHITE)])
+                    .with_color(GREEN)
+            } else {
+                name
+            };
+            for (text, dy, color) in [
+                (name, 3.0, u32::MAX),
+                (Text::literal(account.uuid.as_str()), 14.0, 0xFF808080),
             ] {
-                let text = Text::literal(line.as_str());
-                let available = (width - 40.0) as i32;
                 let text = if measure.width(&text) > available {
                     screen_draw::clip(&measure, &text, available)
                 } else {
@@ -395,7 +421,7 @@ impl Screen {
             }
         }
         batch.clip_since(start, x, layout.top, x + width, layout.bottom);
-        ui::separators(batch, atlas, layout.top, layout.bottom, in_world);
+        ui::separators(batch, atlas, layout.top, layout.bottom, self.in_world);
         if layout.bottom - layout.top >= 40.0 {
             ui::scrollbar(
                 batch,

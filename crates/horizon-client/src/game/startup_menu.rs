@@ -729,7 +729,7 @@ impl Loading {
         match action {
             Action::ManageAccounts => {
                 if let (Some(options), Some(title)) = (&mut self.options, &mut self.menu.title) {
-                    options.open_accounts(title, None);
+                    options.open_accounts(title, false, None);
                 }
             }
             Action::Account(change) => {

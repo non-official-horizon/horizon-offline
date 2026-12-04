@@ -760,6 +760,15 @@ fn slider_sprites_ext(
 pub fn slider_value(x: f32, w: f32, cx: f32) -> f32 {
     ((cx - (x + 4.0)) / (w - 8.0)).clamp(0.0, 1.0)
 }
+/// The menu background texture for the screen's render context.
+pub fn menu_background_sprite(in_world: bool) -> &'static str {
+    if in_world {
+        "gui/inworld_menu_background"
+    } else {
+        "gui/menu_background"
+    }
+}
+
 /// Screen.renderMenuBackground: in a world the translucent dark texture,
 /// otherwise the dirt-like menu texture, tiled at 32 pixels.
 pub fn menu_background(
@@ -771,11 +780,7 @@ pub fn menu_background(
     h: f32,
     in_world: bool,
 ) {
-    let sprite = if in_world {
-        "gui/inworld_menu_background"
-    } else {
-        "gui/menu_background"
-    };
+    let sprite = menu_background_sprite(in_world);
     if atlas.sprites.contains_key(sprite) {
         tiled(batch, atlas, sprite, x, y, w, h, 32.0, u32::MAX);
     } else {

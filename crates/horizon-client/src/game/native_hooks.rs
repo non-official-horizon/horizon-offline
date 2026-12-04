@@ -1166,6 +1166,7 @@ pub(super) use horizon_world::level::flags;
 
 /// The hook points' API version. The launcher reads this line from the
 /// source it builds; keep its form.
+#[allow(dead_code, reason = "native hook tooling reads this version from source")]
 pub(crate) const NATIVE_HOOKS_API: u32 = 411;
 
 impl GameLevel<'_> {
@@ -3185,6 +3186,7 @@ impl Game<'_> {
         mod_api::dispatch_minimap(self, mod_api::mods(), minimap);
     }
     /// Register namespaced NBT component types before content loads.
+    #[allow(dead_code, reason = "native mod registration hook unused by the standalone client")]
     pub(super) fn native_component_types(types: &mut Vec<String>) {
         mod_api::dispatch_component_types(mod_api::mods(), types);
     }
@@ -3204,6 +3206,7 @@ impl Game<'_> {
     /// nothing but your code. Declarations that don't pass the files' checks
     /// are logged and that namespace's are left out. API
     /// 145.
+    #[allow(dead_code, reason = "native mod registration hook unused by the standalone client")]
     pub(super) fn native_blocks(blocks: &mut Vec<horizon_mods::content::Block>) {
         mod_api::dispatch_blocks(mod_api::mods(), blocks);
     }
@@ -3214,6 +3217,7 @@ impl Game<'_> {
     /// `max_stack_size`, `rarity`, `components`, `crafting_remainder`). A
     /// block's item comes with its block (`item: true`), not from here.
     /// Asked once at start, on every side. API 145.
+    #[allow(dead_code, reason = "native mod registration hook unused by the standalone client")]
     pub(super) fn native_items(items: &mut Vec<horizon_mods::content::Item>) {
         mod_api::dispatch_items(mod_api::mods(), items);
     }
@@ -3227,6 +3231,7 @@ impl Game<'_> {
     /// from that pack's files. A model that doesn't read is logged and left
     /// out; an id without a namespace is dropped. Every side asks it, but
     /// only a window bakes models. API 151.
+    #[allow(dead_code, reason = "native mod registration hook unused by the standalone client")]
     pub(super) fn native_standalone_models(models: &mut Vec<String>) {
         mod_api::dispatch_standalone_models(mod_api::mods(), models);
     }
@@ -3238,6 +3243,7 @@ impl Game<'_> {
     /// `ModelPart` tree `native_draw_model_part` draws. Asked once at start,
     /// on every side. An id in vanilla's namespace, not of that form, or
     /// registered already is logged and left out. API @API:model_layers@.
+    #[allow(dead_code, reason = "native mod registration hook unused by the standalone client")]
     pub(super) fn native_layer_definitions(layers: &mut Vec<(String, LayerDefinition)>) {
         mod_api::dispatch_layer_definitions(mod_api::mods(), layers);
     }

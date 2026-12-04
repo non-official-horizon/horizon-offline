@@ -646,7 +646,12 @@ impl Options {
         self.offline_accounts.is_some() && !self.split_guest
     }
 
-    fn open_accounts(&mut self, title: &mut Title, world_exit: Option<&'static str>) {
+    fn open_accounts(
+        &mut self,
+        title: &mut Title,
+        in_world: bool,
+        world_exit: Option<&'static str>,
+    ) {
         if !self.accounts_available() {
             return;
         }
@@ -655,13 +660,20 @@ impl Options {
         }
         let active = self.player_name();
         if let Some(manager) = &self.offline_accounts {
-            title.open_accounts(manager, active, world_exit);
+            title.open_accounts(manager, active, in_world, world_exit);
         }
     }
 
     fn switch_account_after_close(&mut self, title: &mut Title, name: String) {
-        self.open_accounts(title, None);
-        self.change_account(title, horizon_account_manager::Change::Use(name));
+        let change = horizon_account_manager::Change::Use(name);
+        // The new title screen is the destination. Only open the account
+        // manager if it needs to show why the switch failed.
+        if let Some(Err(error)) = self.apply_account_change(&change) {
+            self.open_accounts(title, false, None);
+            if let Some(manager) = &self.offline_accounts {
+                title.accounts_changed(manager, self.player_name(), &change, Err(error));
+            }
+        }
     }
 
     /// Returns true when an account was successfully selected.
@@ -670,24 +682,30 @@ impl Options {
         title: &mut Title,
         change: horizon_account_manager::Change,
     ) -> bool {
-        if !self.accounts_available() {
+        let Some(result) = self.apply_account_change(&change) else {
             return false;
+        };
+        let selected = result.is_ok() && matches!(change, horizon_account_manager::Change::Use(_));
+        if let Some(manager) = &self.offline_accounts {
+            title.accounts_changed(manager, self.player_name(), &change, result);
+        }
+        selected
+    }
+
+    fn apply_account_change(
+        &mut self,
+        change: &horizon_account_manager::Change,
+    ) -> Option<std::result::Result<(), horizon_account_manager::Error>> {
+        if !self.accounts_available() {
+            return None;
         }
         let active = self.player_name();
-        let Some(manager) = &mut self.offline_accounts else {
-            return false;
-        };
+        let manager = self.offline_accounts.as_mut()?;
         let result = manager.apply(change.clone(), &active);
-        let selected = result.is_ok() && matches!(change, horizon_account_manager::Change::Use(_));
-        let active = if selected {
-            let name = manager.default_name().to_owned();
-            self.player_name = Some(name.clone());
-            name
-        } else {
-            active
-        };
-        title.accounts_changed(manager, active, &change, result);
-        selected
+        if result.is_ok() && matches!(change, horizon_account_manager::Change::Use(_)) {
+            self.player_name = Some(manager.default_name().to_owned());
+        }
+        Some(result)
     }
     /// The command line, then what it asks of the process: the game folder, the account.
     /// A bad command line is a [`launch_api::UsageError`] (exit code 2, no crash report).
@@ -12360,7 +12378,7 @@ impl Game<'_> {
         match action {
             Action::ManageAccounts => {
                 if let Some(title) = &mut self.title {
-                    self.options.open_accounts(title, None);
+                    self.options.open_accounts(title, false, None);
                 }
             }
             Action::Account(horizon_account_manager::Change::Use(name))
@@ -21584,6 +21602,34 @@ mod tests {
 
     use super::*;
     use horizon_client::container_screen::{Button, Clicks, Release, Target};
+
+    #[test]
+    fn switching_accounts_after_leaving_keeps_the_title_menu_open() {
+        use horizon_account_manager::{Change, Manager};
+        let dir = std::env::temp_dir().join(format!(
+            "horizon-account-switch-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&dir).unwrap();
+        let mut manager = Manager::open(dir.clone());
+        let old = manager.default_name().to_owned();
+        let next = "NextPlayer";
+        manager.apply(Change::Add(next.into()), &old).unwrap();
+
+        let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
+        options.player_name = Some(old);
+        options.offline_accounts = Some(manager);
+        let mut title = Title::new(dir.join("saves"), &dir).with_accounts(true);
+        options.switch_account_after_close(&mut title, next.to_owned());
+
+        assert_eq!(options.player_name(), next);
+        assert!(matches!(title.mode, horizon_client::title::Mode::Main));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     /// `ClipContext.Block.OUTLINE` for the SOURCE_ONLY ray (#8180): a ray
     /// through the empty part of a torch's cell is not stopped by it.
