@@ -7,10 +7,6 @@ on:
         description: Fast build
         type: boolean
         default: true
-      require_ely:
-        description: Require a registered Ely.by Desktop client ID
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -154,11 +150,9 @@ jobs:
           shared-key: game-${{ matrix.name }}-${{ env.BUILD_PROFILE }}
           cache-workspace-crates: 'true'
       - name: Build the client
-        env:
-          REQUIRE_ELY: ${{ inputs.require_ely }}
         run: |
           set -euo pipefail
-          if [[ "$REQUIRE_ELY" == true && -z "${HORIZON_ELY_CLIENT_ID//[[:space:]]/}" ]]; then
+          if [[ -z "${HORIZON_ELY_CLIENT_ID:-}" || -z "${HORIZON_ELY_CLIENT_ID//[[:space:]]/}" ]]; then
             echo "::error::Set the HORIZON_ELY_CLIENT_ID repository variable to a registered Desktop application ID."
             exit 1
           fi

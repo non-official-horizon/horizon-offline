@@ -11,13 +11,13 @@ console](https://account.ely.by/dev). It must allow an ephemeral `127.0.0.1`
 loopback port, the `/oauth/ely` callback, and PKCE S256 without a client secret.
 Set the public ID in the GitHub Actions repository variable
 `HORIZON_ELY_CLIENT_ID`; both Windows architectures embed it at build time.
-For a local `build.ps1` run, set the same environment variable before invoking
-the script. Builds without an ID support Local accounts and report that Ely.by
-sign-in is unconfigured. No variables are needed on the player's machine.
+The nightly workflow fails if the variable is missing or blank. For a local
+`build.ps1` run, set the same environment variable before invoking the script
+to enable Ely.by. Local builds without an ID still support Local accounts.
+No variables are needed on the player's machine.
 
-Use the `require_ely` workflow input for a nightly advertised with Ely.by
-support. It checks that the ID is present. Before that announcement, exercise
-real browser consent with a test account and a build carrying the same ID.
+The workflow checks that an ID is present. Before announcing Ely.by support,
+exercise real browser consent with a test account and a build carrying the same ID.
 On clean Windows x64 and ARM64, check a candidate via the `build.ps1` portable
 `Run.exe` path and the nightly's direct client path. Record which architectures
 were tested interactively. With the build variable absent at runtime, verify
