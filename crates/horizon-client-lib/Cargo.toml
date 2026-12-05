@@ -19,6 +19,7 @@ horizon-client-core = { path = "../horizon-client-core" }
 horizon-client-input = { path = "../horizon-client-input" }
 horizon-client-render = { path = "../horizon-client-render" }
 horizon-command = { path = "../horizon-command" }
+horizon-command-extras = { path = "../horizon-command-extras" }
 # Emotes pose the player model (`Mob::emote`, `mobs::anim::setup`).
 horizon-cosmetics = { path = "../horizon-cosmetics" }
 horizon-items = { path = "../horizon-items" }

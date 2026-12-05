@@ -172,6 +172,7 @@ pub use horizon_client_input::keymapping;
 pub use horizon_client_input::mouse;
 pub use horizon_client_input::window;
 pub use horizon_command as command;
+pub use horizon_command_extras as command_extras;
 pub use horizon_items::blocks;
 pub use horizon_items::bundle;
 pub use horizon_items::cooldowns;

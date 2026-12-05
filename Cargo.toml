@@ -17,6 +17,7 @@ members = [
     "crates/horizon-client-render",
     "crates/horizon-cosmetics",
     "crates/horizon-command",
+    "crates/horizon-command-extras",
     "crates/horizon-items",
     "crates/horizon-mcp",
     "crates/horizon-assets",

@@ -129,6 +129,19 @@ impl CommandTree {
         features: &[String],
         granted: &[String],
     ) -> Commands {
+        self.packet_with_roots(level, dedicated, builtin, &[extra], features, granted)
+    }
+
+    /// Build a packet with additional report roots after vanilla's.
+    pub(super) fn packet_with_roots(
+        &self,
+        level: u8,
+        dedicated: bool,
+        builtin: &Builtin,
+        extra: &[&Value],
+        features: &[String],
+        granted: &[String],
+    ) -> Commands {
         let minecart_improvements = features
             .iter()
             .any(|f| f == crate::gamerules::MINECART_IMPROVEMENTS);
@@ -153,7 +166,10 @@ impl CommandTree {
         } else {
             Value::Null
         };
-        for root in [&self.root, extra, &horizon] {
+        for root in std::iter::once(&self.root)
+            .chain(extra.iter().copied())
+            .chain(std::iter::once(&horizon))
+        {
             fill(
                 root,
                 0,
@@ -400,6 +416,45 @@ fn properties(parser: &str, p: &Value) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gm_completes_modes_and_players_from_the_server_packet() {
+        use crate::command::{Registries, network, vanilla};
+
+        let tree = CommandTree { root: Value::Null };
+        let builtin = Builtin::default();
+        let extras = [crate::command_extras::command_tree()];
+        let registries = Registries {
+            players: vec!["Alex".into()],
+            ..Default::default()
+        };
+        for dedicated in [false, true] {
+            let guest = tree.packet_with_roots(0, dedicated, &builtin, &extras, &[], &[]);
+            let guest = network::from_packet(&guest, vanilla::dispatcher());
+            assert!(guest.find("gm").is_none());
+
+            let operator = tree.packet_with_roots(2, dedicated, &builtin, &extras, &[], &[]);
+            let operator = network::from_packet(&operator, vanilla::dispatcher());
+            let complete = |input: &str| {
+                let parsed = operator.parse(input, &registries);
+                operator
+                    .client_suggestions(&parsed, input.len(), &registries)
+                    .1
+                    .into_iter()
+                    .map(|suggestion| suggestion.text)
+                    .collect::<Vec<_>>()
+            };
+            let mut modes = complete("gm ");
+            modes.sort();
+            assert_eq!(
+                modes,
+                ["0", "1", "2", "3", "adventure", "creative", "spectator", "survival"]
+            );
+            for input in ["gm 1 Al", "gm creative Al"] {
+                assert_eq!(complete(input), ["Alex"]);
+            }
+        }
+    }
 
     #[test]
     fn pregen_completion_keeps_permissions_and_radius_bounds() {

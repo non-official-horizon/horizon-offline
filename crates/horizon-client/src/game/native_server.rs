@@ -11,7 +11,8 @@ use super::{Dim, Game, commands::execute, lan::LanHost, lan_actions::GuestComman
 // Their old home, for mixin code that names them here.
 pub(crate) use horizon_client::mod_api::{NativeCommand, NativeServerPlayer};
 use horizon_client::{
-    command::{Dispatcher, vanilla},
+    command::Dispatcher,
+    command_extras,
     items::ItemStack,
     lan::data::component_nbt,
     mod_api::{NativeCommandInfo, NativeCommandResult},
@@ -126,11 +127,11 @@ fn usage_nodes(usage: &str) -> Result<Vec<(String, Value, bool)>, String> {
 /// Native mods' commands as a root in the commands report's format
 /// (`lan::commands`, which sends each player what their level allows), and
 /// each command's level: the lowest of its usages. A node is runnable where
-/// only optional arguments follow it. A command vanilla has (`vanilla`
-/// answers) or a usage that doesn't parse is left out, with why.
+/// only optional arguments follow it. A command the server already has
+/// or a usage that doesn't parse is left out, with why.
 pub(super) fn command_tree(
     commands: &[NativeCommand],
-    vanilla: impl Fn(&str) -> bool,
+    builtin: impl Fn(&str) -> bool,
 ) -> (Value, HashMap<String, u8>, Vec<String>) {
     let mut root = Map::new();
     let mut levels: HashMap<String, u8> = HashMap::new();
@@ -143,8 +144,11 @@ pub(super) fn command_tree(
                 continue;
             }
         };
-        if vanilla(&nodes[0].0) {
-            problems.push(format!("`{}`: vanilla has /{}", command.usage, nodes[0].0));
+        if builtin(&nodes[0].0) {
+            problems.push(format!(
+                "`{}`: /{} is already registered",
+                command.usage, nodes[0].0
+            ));
             continue;
         }
         let mut children = &mut root;
@@ -814,7 +818,7 @@ impl Game<'_> {
                 vanilla: false,
             });
         }
-        let d = vanilla::game_dispatcher_with_features(&self.level.enabled_features);
+        let d = command_extras::game_dispatcher_with_features(&self.level.enabled_features);
         vanilla_command_info(d, label)
     }
     /// Runs `line` (a leading slash allowed) as the player `uuid` typing it
@@ -1317,8 +1321,9 @@ impl Game<'_> {
         // instead of showing them as unknown; the game still runs them itself (`run_guest_command`).
         let extras = super::tempban::moderation_commands(self.server_lists.is_some());
         commands.extend(extras.iter().cloned());
-        let (tree, mut levels, problems) =
-            command_tree(&commands, |name| host.hub.vanilla_command(name));
+        let (tree, mut levels, problems) = command_tree(&commands, |name| {
+            name == command_extras::GM || host.hub.vanilla_command(name)
+        });
         for p in problems {
             log::warn!("Horizon: a native mod's command was left out: {p}");
         }

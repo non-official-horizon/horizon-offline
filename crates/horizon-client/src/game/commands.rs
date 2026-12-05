@@ -26,8 +26,9 @@ use horizon_client::{
     command::{
         Arg, CommandError, Context, Reader,
         args::{BlockInput, Coordinates, GameMode, ItemInput, Selector, Sort},
-        vanilla::{self, DIFFICULTIES},
+        vanilla::DIFFICULTIES,
     },
+    command_extras,
     gamerules::{self, Value},
     items::ItemStack,
     text::{self, Style, Text},
@@ -206,7 +207,7 @@ impl Game<'_> {
         if self.client_mod_command(command) {
             return true;
         }
-        let d = vanilla::game_dispatcher_with_features(&self.level.enabled_features);
+        let d = command_extras::game_dispatcher_with_features(&self.level.enabled_features);
         let parse = d.parse(command, &self.ui.registries);
         let result = match parse.executable() {
             Err(e) => {
@@ -1067,6 +1068,12 @@ impl Game<'_> {
         match id {
             "help" => self.cmd_help(ctx),
             "gamemode" => self.cmd_gamemode(ctx),
+            command_extras::GM => {
+                let Some(mode) = command_extras::game_mode(ctx) else {
+                    return Ok(0);
+                };
+                self.change_game_mode(ctx, mode, command_extras::PLAYER)
+            }
             "defaultgamemode" => {
                 let Some(Arg::GameMode(m)) = ctx.get("gamemode") else {
                     return Ok(0);
@@ -1200,7 +1207,7 @@ impl Game<'_> {
         }
     }
     fn cmd_help(&mut self, ctx: &Context) -> R<i32> {
-        let d = vanilla::game_dispatcher_with_features(&self.level.enabled_features);
+        let d = command_extras::game_dispatcher_with_features(&self.level.enabled_features);
         let level = self.ui.registries.permission;
         match ctx.get("command") {
             None => {
@@ -1259,8 +1266,12 @@ impl Game<'_> {
         let Some(Arg::GameMode(mode)) = ctx.get("gamemode").cloned() else {
             return Ok(0);
         };
-        let targets = if ctx.get("target").is_some() {
-            self.entities(ctx, "target", true)?
+        self.change_game_mode(ctx, mode, "target")
+    }
+
+    fn change_game_mode(&mut self, ctx: &Context, mode: GameMode, player: &str) -> R<i32> {
+        let targets = if ctx.get(player).is_some() {
+            self.entities(ctx, player, true)?
         } else {
             vec![self.implied_player()]
         };

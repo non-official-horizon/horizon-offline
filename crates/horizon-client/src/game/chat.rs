@@ -30,7 +30,7 @@ pub(super) fn chat_tree(
 ) -> &horizon_client::command::Dispatcher {
     match remote.as_ref() {
         Some(server) => &server.chat_tree,
-        None => horizon_client::command::vanilla::game_dispatcher(),
+        None => horizon_client::command_extras::game_dispatcher(),
     }
 }
 use winit::{
@@ -69,7 +69,7 @@ impl Game<'_> {
         names.push("studio");
         let base = match base {
             Some(tree) => tree,
-            None => horizon_client::command::vanilla::game_dispatcher(),
+            None => horizon_client::command_extras::game_dispatcher(),
         };
         with_native_commands(base, &names)
     }

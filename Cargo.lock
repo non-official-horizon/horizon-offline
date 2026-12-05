@@ -1211,6 +1211,7 @@ dependencies = [
  "horizon-client-input",
  "horizon-client-render",
  "horizon-command",
+ "horizon-command-extras",
  "horizon-core",
  "horizon-cosmetics",
  "horizon-dualsense",
@@ -1310,6 +1311,14 @@ dependencies = [
  "horizon-core",
  "horizon-protocol",
  "horizon-world",
+]
+
+[[package]]
+name = "horizon-command-extras"
+version = "0.1.0"
+dependencies = [
+ "horizon-command",
+ "serde_json",
 ]
 
 [[package]]

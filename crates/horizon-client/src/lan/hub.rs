@@ -1916,11 +1916,11 @@ impl Hub {
         match &self.sync.commands {
             Some(tree) => {
                 let dedicated = !self.config.integrated;
-                tree.packet_granting(
+                tree.packet_with_roots(
                     permission,
                     dedicated,
                     &self.sync.builtin,
-                    &self.mod_commands.0,
+                    &[crate::command_extras::command_tree(), &self.mod_commands.0],
                     &self.sync.features,
                     granted,
                 )
