@@ -322,6 +322,10 @@ impl Game<'_> {
     }
 
     pub(super) fn escape_title_menu(&mut self) {
+        if self.title_menu().is_some_and(Title::accounts_waiting) {
+            self.cancel_ely_sign_in();
+            return;
+        }
         if let Some(menu) = self.title_menu_mut() {
             menu.escape();
         }

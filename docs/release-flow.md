@@ -4,6 +4,28 @@ Horizon Portable publishes Windows client ZIPs through the manually triggered
 [`game` workflow](../.github/workflows/game.yml). See [Builds](#builds) for the ZIP contents.
 The other sections record upstream Horizon's historical release process.
 
+## Enable Ely.by in Windows builds
+
+Register a public **Desktop** application in the fork's [Ely.by developer
+console](https://account.ely.by/dev). It must allow an ephemeral `127.0.0.1`
+loopback port, the `/oauth/ely` callback, and PKCE S256 without a client secret.
+Set the public ID in the GitHub Actions repository variable
+`HORIZON_ELY_CLIENT_ID`; both Windows architectures embed it at build time.
+For a local `build.ps1` run, set the same environment variable before invoking
+the script. Builds without an ID support Local accounts and report that Ely.by
+sign-in is unconfigured. No variables are needed on the player's machine.
+
+Use the `require_ely` workflow input for a nightly advertised with Ely.by
+support. It checks that the ID is present. Before that announcement, exercise
+real browser consent with a test account and a build carrying the same ID.
+On clean Windows x64 and ARM64, check a candidate via the `build.ps1` portable
+`Run.exe` path and the nightly's direct client path. Record which architectures
+were tested interactively. With the build variable absent at runtime, verify
+adding two accounts, activation and restart, renewal against a compatible
+server, switching back to Local, and reauthorization after copying the
+profile store to a different Windows user. Keep the test account and its
+tokens out of fixtures and workflow variables.
+
 ## Pull request checks
 
 The `checks` workflow (`.github/workflows/ci.yml`) runs two jobs on every pull request (opened, pushed to or

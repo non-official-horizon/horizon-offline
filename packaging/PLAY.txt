@@ -11,6 +11,21 @@ Playing the standalone game
   Double-click Run.exe to play. No Java or Minecraft JARs are needed.
   Worlds and settings are saved in the game folder.
 
+Accounts
+  Open Manage Accounts on the title screen, or Switch Account in the pause
+  menu. Add a Local name or, in an Ely.by-enabled Windows build, add an
+  Ely.by account through your browser. Select Use Account to activate it and
+  save it as the startup default. Switching in a world requires saving and
+  exiting or disconnecting first.
+  Ely.by accounts work in local worlds and on servers that accept Ely.by;
+  they do not sign you into Realms. Local and Ely.by profiles with the
+  exact same name share local world progress. Removing an account from
+  Horizon does not revoke access at Ely.by or delete world data.
+  The account file is upgraded on the first successful change. Older
+  clients cannot manage accounts in the upgraded file. If you copy the
+  portable to another Windows user or computer, profiles carry over but
+  Ely.by may require signing in again. Local profiles remain available.
+
 Controls: mouse look, WASD move, Space jump, Left Shift sneak, Left Ctrl
 sprint, left click break, right click place/use, 1-9 or scroll for the hotbar,
 E inventory, Q drop, F1 hide the HUD, F3 debug, Esc pause.

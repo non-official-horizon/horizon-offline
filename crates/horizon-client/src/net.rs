@@ -3,9 +3,9 @@
 //! game thread. Keep-alives are answered on the network thread; pings wait for
 //! the game thread, like ClientCommonPacketListenerImpl.handlePing, so a pong
 //! cannot overtake an earlier world update or teleport acknowledgement.
-//! Online-mode servers need the Microsoft account the launcher signed in
-//! (crate::auth): the login joins the server through the session service and
-//! encrypts the connection (ClientHandshakePacketListenerImpl.handleHello).
+//! Online-mode servers need a compatible account. Login uses the selected
+//! provider's session service, then encrypts the connection
+//! (ClientHandshakePacketListenerImpl.handleHello).
 use crate::auth::AuthSession;
 use crate::studio::{Metadata, RecorderStatus, StudioRecorder};
 use horizon_protocol::{
@@ -25,7 +25,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering},
         mpsc::{Receiver, Sender, channel},
     },
     thread::JoinHandle,
@@ -100,12 +100,17 @@ pub enum Event {
     },
 }
 
+const OPEN: u8 = 0;
+const CLIENT_CLOSED: u8 = 1;
+const NETWORK_CLOSED: u8 = 2;
+
 pub struct Session {
     events: Receiver<Event>,
     writer: Arc<Mutex<Option<ConnWriter>>>,
     /// The connection is in configuration (else in play). Changed only
     /// with `writer` locked, as the packet that switches is sent.
     configuring: Arc<AtomicBool>,
+    lifecycle: Arc<AtomicU8>,
     thread: Option<JoinHandle<()>>,
     pub address: String,
     pub name: String,
@@ -196,6 +201,7 @@ impl Session {
             events,
             writer: Arc::new(Mutex::new(None)),
             configuring: Arc::new(AtomicBool::new(false)),
+            lifecycle: Arc::new(AtomicU8::new(OPEN)),
             thread: None,
             address: "studio-replay".to_owned(),
             name: name.to_owned(),
@@ -220,6 +226,8 @@ impl Session {
         let (send, events) = channel();
         let writer = Arc::new(Mutex::new(None));
         let configuring = Arc::new(AtomicBool::new(true));
+        let lifecycle = Arc::new(AtomicU8::new(OPEN));
+        let thread_lifecycle = lifecycle.clone();
         let counters = Arc::new(Mutex::new(None));
         // Connection.initiateServerboundPlayConnection: a transfer's
         // handshake says so (ClientIntent.TRANSFER).
@@ -253,6 +261,15 @@ impl Session {
                     &resources,
                     lan,
                     &thread_recorder,
+                    || thread_lifecycle.load(Ordering::Acquire) == CLIENT_CLOSED,
+                );
+                // Publish this before queuing the reason so an account switch
+                // cannot treat an already lost connection as a deliberate exit.
+                let _ = thread_lifecycle.compare_exchange(
+                    OPEN,
+                    NETWORK_CLOSED,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
                 );
                 thread_far.cancel();
                 let from_server = result.is_ok();
@@ -272,6 +289,7 @@ impl Session {
             events,
             writer,
             configuring,
+            lifecycle,
             thread,
             address: address.to_owned(),
             name: name.to_owned(),
@@ -457,10 +475,21 @@ impl Session {
     /// doesn't wake a read already waiting, so joining it held the window until
     /// the server dropped the connection, many seconds later.
     pub fn disconnect(&mut self) {
+        self.disconnect_with_status();
+    }
+
+    /// Disconnect and report whether the client initiated the close before
+    /// the network had already ended.
+    pub fn disconnect_with_status(&mut self) -> bool {
+        let initiated = self
+            .lifecycle
+            .compare_exchange(OPEN, CLIENT_CLOSED, Ordering::AcqRel, Ordering::Acquire)
+            .is_ok();
         if let Some(w) = self.writer.lock().unwrap().take() {
             w.shutdown();
         }
         drop(self.thread.take());
+        initiated
     }
 }
 impl Drop for Session {
@@ -749,6 +778,7 @@ fn run(
     resources: &Path,
     lan: bool,
     recorder: &Arc<Mutex<Option<StudioRecorder>>>,
+    cancelled: impl Fn() -> bool,
 ) -> Result<Reason, Reason> {
     let (host, port, mut c) = if let Some(pipe) = local {
         (address.to_owned(), 0, Connection::local(pipe))
@@ -781,6 +811,9 @@ fn run(
         }
         (host, port, c)
     };
+    if cancelled() {
+        return Err(Reason::keyed("connect.aborted", lang));
+    }
     *shared_counters.lock().unwrap() = Some(c.reader.counters.clone());
     let e = |e: horizon_protocol::Error| Reason::plain(connection_lost(e, lang));
     c.send(
@@ -808,6 +841,9 @@ fn run(
     )
     .map_err(e)?;
     let profile = loop {
+        if cancelled() {
+            return Err(Reason::keyed("connect.aborted", lang));
+        }
         let (id, payload) = c.recv().map_err(e)?;
         match login::Clientbound::decode(id, &payload).map_err(e)? {
             login::Clientbound::Compression(p) => c.set_compression(p.threshold),
@@ -824,7 +860,14 @@ fn run(
                 let key = RsaPublicKey::from_der(&hello.public_key)
                     .map_err(|err| Reason::plain(format!("Protocol error: {err}")))?;
                 let secret = generate_secret().map_err(e)?;
-                if hello.should_authenticate {
+                if hello.should_authenticate
+                    && let Some(account) = auth.filter(|account| account.is_ely())
+                {
+                    let hash = server_hash(&hello.server_id, &secret, &hello.public_key);
+                    account
+                        .join_ely(&hash, &cancelled)
+                        .map_err(|error| Reason::keyed(error.key(), lang))?;
+                } else if hello.should_authenticate {
                     let signed_in = auth.is_some();
                     let authenticated = auth
                         .ok_or_else(|| Reason::keyed("horizon.multiplayer.not_signed_in", lang))
@@ -854,6 +897,9 @@ fn run(
                         }
                         log::warn!("Authentication failed: {}", reason.text);
                     }
+                }
+                if cancelled() {
+                    return Err(Reason::keyed("connect.aborted", lang));
                 }
                 status(send, &tr(lang, "connect.encrypting"));
                 c.send(
@@ -2003,6 +2049,7 @@ mod tests {
                 events,
                 writer: writer.clone(),
                 configuring: Arc::new(AtomicBool::new(false)),
+                lifecycle: Arc::new(AtomicU8::new(OPEN)),
                 thread: Some(thread),
                 address: "local".into(),
                 name: "TestPlayer".into(),
@@ -2014,8 +2061,8 @@ mod tests {
             };
             let started = std::time::Instant::now();
             if explicit_disconnect {
-                session.disconnect();
-                session.disconnect(); // Repeated cleanup is harmless.
+                assert!(session.disconnect_with_status());
+                assert!(!session.disconnect_with_status()); // Repeated cleanup is harmless.
             }
             drop(session);
             let elapsed = started.elapsed();
@@ -2106,6 +2153,7 @@ mod tests {
             events,
             writer: Arc::new(Mutex::new(Some(writer))),
             configuring: Arc::new(AtomicBool::new(false)),
+            lifecycle: Arc::new(AtomicU8::new(OPEN)),
             thread: None,
             address: "local".into(),
             name: "Player".into(),
@@ -2344,6 +2392,75 @@ mod tests {
     }
 
     #[test]
+    fn ely_sends_its_uuid_but_needs_credentials_only_when_authentication_is_requested() {
+        let dir = std::env::temp_dir().join(format!("horizon-ely-hello-{}", std::process::id()));
+        std::fs::create_dir(&dir).unwrap();
+        let manager = horizon_account_manager::Manager::open(dir.clone());
+        let uuid = 0xffc8fdc95824509e8a57c99b940fb996;
+        let account = Arc::new(AuthSession::ely("Ab".into(), uuid, manager));
+        let key = horizon_protocol::rsa::RsaPrivateKey::generate(1024).unwrap();
+        for should_authenticate in [false, true] {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let mut session = Session::connect_lan(
+                &listener.local_addr().unwrap().to_string(),
+                "Ab",
+                Some(account.clone()),
+                cfg::ClientInformation::new(8),
+                Arc::new(Language::new()),
+                PathBuf::new(),
+            );
+            let (stream, _) = listener.accept().unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut server = Connection::from_stream(stream).unwrap();
+            server.recv().unwrap(); // intention
+            let (id, body) = server.recv().unwrap();
+            let login::Serverbound::Hello(profile) = login::Serverbound::decode(id, &body).unwrap()
+            else {
+                panic!("expected Hello");
+            };
+            assert_eq!((profile.name.as_str(), profile.uuid), ("Ab", uuid));
+            server
+                .send(
+                    &login::Clientbound::Hello(login::Hello {
+                        server_id: String::new(),
+                        public_key: key.public_der(),
+                        challenge: vec![1, 2, 3, 4],
+                        should_authenticate,
+                    })
+                    .encode(),
+                )
+                .unwrap();
+            if should_authenticate {
+                let reason = loop {
+                    if let Event::Disconnected { key, .. } =
+                        session.events.recv_timeout(Duration::from_secs(5)).unwrap()
+                    {
+                        break key;
+                    }
+                };
+                assert!(reason.is_some_and(|key| key.starts_with("horizon.accounts.ely.")));
+                assert!(
+                    !session.disconnect_with_status(),
+                    "the network closed before the player left"
+                );
+                assert!(
+                    server.recv().is_err(),
+                    "Ely must not use Microsoft's LAN fallback"
+                );
+            } else {
+                let (id, body) = server.recv().unwrap();
+                assert!(matches!(
+                    login::Serverbound::decode(id, &body).unwrap(),
+                    login::Serverbound::Key(_)
+                ));
+            }
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn session_studio_recording_tap_records_packets_to_mcpr() {
         let (client, server) = horizon_protocol::connection::Pipe::pair();
         let (mut reader, writer) = Connection::local(client).split();
@@ -2352,6 +2469,7 @@ mod tests {
             events,
             writer: Arc::new(Mutex::new(Some(writer))),
             configuring: Arc::new(AtomicBool::new(false)),
+            lifecycle: Arc::new(AtomicU8::new(OPEN)),
             thread: None,
             address: "local".into(),
             name: "StudioTester".into(),

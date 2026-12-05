@@ -1,10 +1,10 @@
 use super::{Action, Button, HudAtlas, HudBatch, Mode, Title, centered, lang};
 use crate::{
     hud_layout, screen_draw, tab_list,
-    text::{GREEN, Text, WHITE},
+    text::{GREEN, Text},
     ui, widgets,
 };
-use horizon_account_manager::{Change, Error, Manager};
+use horizon_account_manager::{Change, Error, Key, Manager};
 use horizon_protocol::crypto::{offline_uuid, uuid_string};
 use std::cell::Cell;
 
@@ -15,6 +15,8 @@ pub(super) const USE: u8 = 93;
 const REMOVE: u8 = 94;
 const SAVE: u8 = 95;
 const CONFIRM: u8 = 96;
+const ADD_ELY: u8 = 97;
+const SIGN_IN: u8 = 98;
 const ROW_HEIGHT: f32 = 36.0;
 pub(super) const USERNAME: crate::clipboard::FieldId = ("offline_accounts.username", 0);
 
@@ -23,25 +25,50 @@ pub(super) enum Page {
     List,
     Add,
     Confirm,
+    Waiting,
+    Saving,
 }
 
 #[derive(Clone, Debug)]
 struct Account {
+    key: Key,
     name: String,
     uuid: String,
     skin: &'static str,
+    needs_sign_in: bool,
+}
+
+impl Account {
+    fn provider(&self) -> &'static str {
+        match self.key {
+            Key::Local { .. } => "horizon.accounts.local",
+            Key::Ely { .. } => "horizon.accounts.ely",
+        }
+    }
+
+    fn label(&self) -> String {
+        Text::tr(
+            "horizon.accounts.profile",
+            &[&self.name, &lang::get(self.provider())],
+        )
+        .plain()
+    }
 }
 
 fn entries(manager: &Manager) -> Vec<Account> {
     manager
         .accounts()
-        .iter()
-        .map(|name| {
-            let id = offline_uuid(name);
+        .map(|profile| {
+            let id = match profile.key {
+                Key::Local { .. } => offline_uuid(&profile.name),
+                Key::Ely { uuid } => uuid,
+            };
             Account {
-                name: name.clone(),
+                key: profile.key,
+                name: profile.name,
                 uuid: uuid_string(id),
                 skin: tab_list::default_skin(id),
+                needs_sign_in: profile.needs_sign_in,
             }
         })
         .collect()
@@ -50,8 +77,8 @@ fn entries(manager: &Manager) -> Vec<Account> {
 #[derive(Clone, Debug)]
 pub struct Screen {
     accounts: Vec<Account>,
-    active: String,
-    default: String,
+    active: Key,
+    default: Key,
     selected: Option<usize>,
     scroll: Cell<ui::Scroll>,
     reveal_selection: Cell<bool>,
@@ -59,6 +86,7 @@ pub struct Screen {
     pub(super) draft: String,
     pub(super) field_focused: bool,
     error: Option<Error>,
+    message: Option<&'static str>,
     read_only: bool,
     in_world: bool,
     world_exit: Option<&'static str>,
@@ -76,12 +104,12 @@ impl Layout {
     fn new(w: f32, h: f32) -> Self {
         let width = (w - 20.0).clamp(4.0, 308.0);
         let top = 25.0;
-        let buttons_y = h - 36.0;
+        let buttons_y = h - 26.0;
         Self {
             left: ((w - width) / 2.0).floor(),
             width,
             top,
-            bottom: (h - 58.0).max(top + 40.0).min((buttons_y - 2.0).max(top)),
+            bottom: (buttons_y - 48.0).max(top),
             buttons_y,
         }
     }
@@ -104,14 +132,15 @@ impl Title {
     pub fn open_accounts(
         &mut self,
         manager: &Manager,
-        active: String,
+        active: Key,
         in_world: bool,
         world_exit: Option<&'static str>,
     ) {
+        let accounts = entries(manager);
         self.mode = Mode::Accounts(Screen {
-            selected: manager.accounts().iter().position(|name| *name == active),
-            accounts: entries(manager),
-            default: manager.default_name().to_owned(),
+            selected: accounts.iter().position(|row| row.key == active),
+            accounts,
+            default: manager.default_key().clone(),
             active,
             scroll: Cell::default(),
             reveal_selection: Cell::new(true),
@@ -119,6 +148,7 @@ impl Title {
             draft: String::new(),
             field_focused: false,
             error: manager.read_error().cloned(),
+            message: None,
             read_only: manager.read_error().is_some(),
             in_world,
             world_exit,
@@ -130,39 +160,85 @@ impl Title {
     pub fn accounts_changed(
         &mut self,
         manager: &Manager,
-        active: String,
+        active: Key,
         change: &Change,
         result: Result<(), Error>,
     ) {
         let Mode::Accounts(screen) = &mut self.mode else {
             return;
         };
-        screen.error = result.err();
-        if screen.error.is_some() {
-            return;
-        }
-        screen.accounts = entries(manager);
-        screen.default = manager.default_name().to_owned();
-        screen.active = active;
-        screen.selected = match change {
-            Change::Add(name) | Change::Use(name) => screen
-                .accounts
-                .iter()
-                .position(|account| account.name == *name),
-            Change::Remove(_) => None,
+        let selected = match change {
+            Change::Use(key) => Some(key.clone()),
+            Change::AddLocal(name) if result.is_ok() => Some(Key::local(name)),
+            Change::Remove(_) if result.is_ok() => None,
+            _ => screen.selected.map(|i| screen.accounts[i].key.clone()),
         };
-        screen.reveal_selection.set(true);
-        screen.close_page();
-        self.focused_button = None;
+        screen.reload(manager, selected);
+        screen.active = active;
+        if result.is_ok() {
+            screen.close_page();
+            self.focused_button = None;
+        }
+        screen.error = result.err();
+    }
+
+    pub fn accounts_waiting(&self) -> bool {
+        matches!(&self.mode, Mode::Accounts(screen) if matches!(screen.page, Page::Waiting | Page::Saving))
+    }
+
+    pub fn accounts_in_world(&self) -> bool {
+        matches!(&self.mode, Mode::Accounts(screen) if screen.in_world)
+    }
+
+    pub fn accounts_working(&mut self, saving: bool) {
+        if let Mode::Accounts(screen) = &mut self.mode {
+            screen.page = if saving { Page::Saving } else { Page::Waiting };
+            screen.error = None;
+            screen.message = None;
+            self.focused_button = (!saving).then_some(BACK);
+        }
+    }
+
+    pub fn accounts_finished(&mut self, manager: &Manager, result: Result<Key, Error>) {
+        if let Mode::Accounts(screen) = &mut self.mode {
+            let previous = screen.selected.map(|i| screen.accounts[i].key.clone());
+            screen.close_page();
+            match result {
+                Ok(key) => {
+                    screen.reload(manager, Some(key));
+                    if screen.selected.is_some() {
+                        screen.message = Some("horizon.accounts.ely.saved");
+                    } else {
+                        screen.error = Some(Error::MissingAccount);
+                    }
+                }
+                Err(error) => {
+                    screen.reload(manager, previous);
+                    screen.error = Some(error);
+                }
+            }
+            self.focused_button = None;
+        }
     }
 }
 
 impl Screen {
+    fn reload(&mut self, manager: &Manager, selected: Option<Key>) {
+        self.accounts = entries(manager);
+        self.default = manager.default_key().clone();
+        self.read_only = manager.read_error().is_some();
+        self.selected =
+            selected.and_then(|key| self.accounts.iter().position(|row| row.key == key));
+        self.reveal_selection.set(true);
+    }
+
     fn title_key(&self) -> &'static str {
         match self.page {
             Page::List => "horizon.accounts.title",
             Page::Add => "horizon.accounts.add",
             Page::Confirm => "horizon.accounts.confirm",
+            Page::Waiting => "horizon.accounts.ely.waiting",
+            Page::Saving => "horizon.accounts.ely.saving",
         }
     }
 
@@ -198,17 +274,29 @@ impl Screen {
     pub(super) fn buttons(&self, w: f32, h: f32) -> Vec<Button> {
         let layout = Layout::new(w, h);
         let selected = self.selected.and_then(|i| self.accounts.get(i));
-        let can_use =
-            !self.read_only && selected.is_some_and(|account| account.name != self.active);
+        let can_use = !self.read_only
+            && selected.is_some_and(|account| {
+                (account.key != self.active || account.key != self.default)
+                    && !account.needs_sign_in
+            });
         let can_delete = !self.read_only
             && selected
-                .is_some_and(|account| account.name != self.active && account.name != self.default);
+                .is_some_and(|account| account.key != self.active && account.key != self.default);
+        let needs_sign_in = selected.is_some_and(|account| account.needs_sign_in);
         let footer: &[(u8, &str, bool, f32)] = match self.page {
             Page::List => &[
-                (USE, "horizon.accounts.use", can_use, 74.0),
-                (ADD, "horizon.accounts.add_local", !self.read_only, 118.0),
-                (REMOVE, "horizon.accounts.remove", can_delete, 52.0),
-                (BACK, "gui.cancel", true, 52.0),
+                if needs_sign_in {
+                    (
+                        SIGN_IN,
+                        "horizon.accounts.ely.reauthorize",
+                        !self.read_only,
+                        124.0,
+                    )
+                } else {
+                    (USE, "horizon.accounts.use", can_use, 104.0)
+                },
+                (REMOVE, "horizon.accounts.remove", can_delete, 72.0),
+                (BACK, "gui.cancel", true, 80.0),
             ],
             Page::Add => &[
                 (SAVE, "horizon.accounts.add_local", true, 118.0),
@@ -223,33 +311,57 @@ impl Screen {
                 ),
                 (BACK, "gui.cancel", true, 100.0),
             ],
+            Page::Waiting => &[(BACK, "gui.cancel", true, 120.0)],
+            Page::Saving => return Vec::new(),
         };
+        let mut buttons = Vec::new();
+        if self.page == Page::List {
+            self.button_row(
+                w,
+                layout.width,
+                layout.buttons_y - 24.0,
+                &[
+                    (ADD, "horizon.accounts.add_local", !self.read_only, 148.0),
+                    (ADD_ELY, "horizon.accounts.add_ely", !self.read_only, 148.0),
+                ],
+                &mut buttons,
+            );
+        }
+        self.button_row(w, layout.width, layout.buttons_y, footer, &mut buttons);
+        buttons
+    }
+
+    fn button_row(
+        &self,
+        w: f32,
+        width: f32,
+        y: f32,
+        footer: &[(u8, &str, bool, f32)],
+        buttons: &mut Vec<Button>,
+    ) {
         let gap = 4.0;
         let gaps = (footer.len() - 1) as f32 * gap;
         let preferred: f32 = footer.iter().map(|button| button.3).sum();
-        let scale = ((layout.width - gaps) / preferred).clamp(0.0, 1.0);
+        let scale = ((width - gaps) / preferred).clamp(0.0, 1.0);
         let button_width = |width: f32| (width * scale).floor().max(1.0);
         let total: f32 = footer.iter().map(|button| button_width(button.3)).sum();
         let mut x = ((w - total - gaps) / 2.0).floor();
-        footer
-            .iter()
-            .map(|&(id, label, enabled, preferred_width)| {
-                let width = button_width(preferred_width);
-                let button = Button {
-                    x,
-                    y: layout.buttons_y,
-                    w: width,
-                    label: lang::get(label),
-                    enabled,
-                    id,
-                    icon: None,
-                    trailing: None,
-                    action: (id == BACK).then_some(widgets::Action::Cancel),
-                };
-                x += width + gap;
-                button
-            })
-            .collect()
+        buttons.extend(footer.iter().map(|&(id, label, enabled, preferred_width)| {
+            let width = button_width(preferred_width);
+            let button = Button {
+                x,
+                y,
+                w: width,
+                label: lang::get(label),
+                enabled,
+                id,
+                icon: None,
+                trailing: None,
+                action: (id == BACK).then_some(widgets::Action::Cancel),
+            };
+            x += width + gap;
+            button
+        }));
     }
 
     pub(super) fn draw(
@@ -296,21 +408,27 @@ impl Screen {
                     centered(
                         atlas,
                         batch,
-                        &account.name,
+                        &account.label(),
                         (h / 2.0).floor() - 8.0,
                         u32::MAX,
                     );
                 }
             }
+            Page::Waiting | Page::Saving => {}
         }
-        if let Some(error) = &self.error {
-            let text = Text::translate(error_key(error), &[]);
+        if let Some(key) = self.error.as_ref().map(error_key).or(self.message) {
+            let text = Text::translate(key, &[]);
             let y = if self.page == Page::Add {
                 Self::field(w, h)[1] + 26.0
             } else {
                 layout.bottom + 2.0
             };
-            let lines = ((layout.buttons_y - y) / 9.0).clamp(0.0, 2.0) as usize;
+            let limit = if self.page == Page::List {
+                layout.buttons_y - 24.0
+            } else {
+                layout.buttons_y
+            };
+            let lines = ((limit - y) / 9.0).clamp(0.0, 2.0) as usize;
             for (i, line) in atlas
                 .font
                 .split(&text, layout.width)
@@ -341,14 +459,8 @@ impl Screen {
         widgets::narratable(|| {
             let row = |i: usize| {
                 let account = &self.accounts[i];
-                let label = if account.name == self.active {
-                    Text::tr("horizon.accounts.active_row", &[&account.name]).plain()
-                } else if account.name == self.default {
-                    Text::tr("horizon.accounts.default_row", &[&account.name]).plain()
-                } else {
-                    account.name.clone()
-                };
-                widgets::Row::new(i, format!("{label}. {}", account.uuid))
+                let state = self.row_state(account).plain();
+                widgets::Row::new(i, format!("{}. {}. {state}", account.label(), account.uuid))
             };
             widgets::Narratable::list(
                 widgets::ListKind::Object,
@@ -375,7 +487,7 @@ impl Screen {
             if rect[3] <= 0.0 {
                 continue;
             }
-            widgets::record_as(&account.name, rect, true, widgets::Kind::Row);
+            widgets::record_as(&account.label(), rect, true, widgets::Kind::Row);
             widgets::target_as(rect, widgets::Kind::Row);
             widgets::widget_cursor(hovered == Some(i), true);
             if self.selected == Some(i) {
@@ -401,16 +513,16 @@ impl Screen {
             );
             hud_layout::paint(batch, atlas, &faces);
             faces.clear();
-            let name = Text::literal(account.name.as_str());
-            let name = if account.name == self.active {
-                Text::translate("horizon.accounts.active_row", &[name.with_color(WHITE)])
-                    .with_color(GREEN)
+            let name = Text::literal(account.label());
+            let name = if account.key == self.active {
+                name.with_color(GREEN)
             } else {
                 name
             };
             for (text, dy, color) in [
                 (name, 3.0, u32::MAX),
-                (Text::literal(account.uuid.as_str()), 14.0, 0xFF808080),
+                (Text::literal(account.uuid.as_str()), 13.0, 0xFFB0B0B0),
+                (self.row_state(account), 23.0, u32::MAX),
             ] {
                 let text = if measure.width(&text) > available {
                     screen_draw::clip(&measure, &text, available)
@@ -435,15 +547,42 @@ impl Screen {
         }
     }
 
+    fn row_state(&self, account: &Account) -> Text {
+        let state = match (account.key == self.active, account.key == self.default) {
+            (true, true) => "horizon.accounts.active_default",
+            (true, false) => "horizon.accounts.active_status",
+            (false, true) => "horizon.accounts.default_status",
+            _ => "",
+        };
+        let mut label = if state.is_empty() {
+            String::new()
+        } else {
+            lang::get(state)
+        };
+        if account.needs_sign_in {
+            if !label.is_empty() {
+                label.push_str(" · ");
+            }
+            label.push_str(&lang::get("horizon.accounts.ely.reauthorize"));
+        }
+        Text::literal(label)
+    }
+
     pub(super) fn narration(&self) -> String {
         let mut text = lang::get(self.title_key());
-        if self.page == Page::List {
+        if self.page == Page::List
+            && let Some(active) = self.accounts.iter().find(|row| row.key == self.active)
+        {
             text.push_str(". ");
-            text.push_str(&Text::tr("horizon.accounts.active", &[&self.active]).plain());
+            text.push_str(&Text::tr("horizon.accounts.active", &[&active.label()]).plain());
         }
         if let Some(error) = &self.error {
             text.push_str(". ");
             text.push_str(&lang::get(error_key(error)));
+        }
+        if let Some(message) = self.message {
+            text.push_str(". ");
+            text.push_str(&lang::get(message));
         }
         text
     }
@@ -542,7 +681,17 @@ impl Screen {
             Some(SAVE) => {
                 self.field_focused = true;
                 *focus = None;
-                return Action::Account(Change::Add(self.draft.clone()));
+                return Action::Account(Change::AddLocal(self.draft.clone()));
+            }
+            Some(ADD_ELY) => return Action::AccountSignIn(None),
+            Some(SIGN_IN) => {
+                if let Some(Account {
+                    key: Key::Ely { uuid },
+                    ..
+                }) = self.selected.and_then(|i| self.accounts.get(i))
+                {
+                    return Action::AccountSignIn(Some(*uuid));
+                }
             }
             Some(USE) if self.world_exit.is_some() => {
                 self.page = Page::Confirm;
@@ -551,12 +700,12 @@ impl Screen {
             }
             Some(USE | CONFIRM | REMOVE) => {
                 if let Some(account) = self.selected.and_then(|i| self.accounts.get(i)) {
-                    let name = account.name.clone();
+                    let key = account.key.clone();
                     self.close_page();
                     return Action::Account(if hit == Some(REMOVE) {
-                        Change::Remove(name)
+                        Change::Remove(key)
                     } else {
-                        Change::Use(name)
+                        Change::Use(key)
                     });
                 }
             }
@@ -587,14 +736,18 @@ impl Screen {
         self.field_focused = false;
         self.draft.clear();
         self.error = None;
+        self.message = None;
     }
 
     pub(super) fn tab(&mut self, reverse: bool, enabled: &[u8], focus: &mut Option<u8>) {
         // None is the list or the username box, before the footer buttons.
         let targets: Vec<_> = std::iter::once(None)
-            .filter(|_| self.page != Page::Confirm)
+            .filter(|_| matches!(self.page, Page::List | Page::Add))
             .chain(enabled.iter().copied().map(Some))
             .collect();
+        if targets.is_empty() {
+            return;
+        }
         let current = targets.iter().position(|target| *target == *focus);
         let index = match (current, reverse) {
             (Some(index), false) => (index + 1) % targets.len(),
@@ -615,5 +768,7 @@ fn error_key(error: &Error) -> &'static str {
         Error::ActiveAccount => "horizon.accounts.remove_active",
         Error::InvalidFile => "horizon.accounts.invalid_file",
         Error::Storage => "horizon.accounts.storage_error",
+        Error::Busy => "horizon.accounts.busy",
+        Error::Ely(error) => error.key(),
     }
 }

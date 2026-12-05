@@ -1,4 +1,4 @@
-use horizon_account_manager::{Change, Error, Manager, offline_name};
+use horizon_account_manager::{Change, Error, Key, Manager, offline_name};
 use std::{
     fs,
     path::PathBuf,
@@ -48,26 +48,42 @@ fn legacy_name_survives_switching_and_restarting() {
     let mut manager = dir.open();
     assert_eq!(manager.default_name(), "Alex");
     assert_eq!(
-        manager.apply(Change::Add("Alex".into()), "Alex"),
+        manager.apply(Change::AddLocal("Alex".into()), &Key::local("Alex")),
         Err(Error::AlreadySaved)
     );
     assert_eq!(
-        manager.apply(Change::Add("has space".into()), "Alex"),
+        manager.apply(Change::AddLocal("has space".into()), &Key::local("Alex")),
         Err(Error::InvalidName)
     );
-    manager.apply(Change::Add("alex".into()), "Alex").unwrap();
-    manager.apply(Change::Use("alex".into()), "Alex").unwrap();
+    manager
+        .apply(Change::AddLocal("alex".into()), &Key::local("Alex"))
+        .unwrap();
+    manager
+        .apply(Change::Use(Key::local("alex")), &Key::local("Alex"))
+        .unwrap();
     let mut restarted = dir.open();
     assert_eq!(restarted.default_name(), "alex");
     assert_eq!(
-        restarted.apply(Change::Remove("alex".into()), "alex"),
+        restarted.apply(Change::Remove(Key::local("alex")), &Key::local("alex")),
         Err(Error::ActiveAccount)
     );
-    restarted.apply(Change::Use("Alex".into()), "alex").unwrap();
     restarted
-        .apply(Change::Remove("alex".into()), "Alex")
+        .apply(Change::Use(Key::local("Alex")), &Key::local("alex"))
         .unwrap();
-    assert_eq!(dir.open().accounts(), ["Alex"]);
+    assert_eq!(
+        restarted.apply(Change::Remove(Key::local("alex")), &Key::local("alex")),
+        Err(Error::ActiveAccount)
+    );
+    restarted
+        .apply(Change::Remove(Key::local("alex")), &Key::local("Alex"))
+        .unwrap();
+    assert_eq!(
+        dir.open()
+            .accounts()
+            .map(|row| row.name)
+            .collect::<Vec<_>>(),
+        ["Alex"]
+    );
     assert_eq!(
         fs::read_to_string(dir.path().join(offline_name::FILE)).unwrap(),
         "name:Alex\r\n"
@@ -79,22 +95,41 @@ fn an_older_account_list_does_not_overwrite_another_instances_edits() {
     let dir = PlayerDir::new();
     let mut first = dir.open();
     let mut second = dir.open();
-    first.apply(Change::Add("Bob".into()), "Alex").unwrap();
-    second.apply(Change::Add("Charlie".into()), "Alex").unwrap();
-    assert_eq!(dir.open().accounts(), ["Alex", "Bob", "Charlie"]);
+    first
+        .apply(Change::AddLocal("Bob".into()), &Key::local("Alex"))
+        .unwrap();
+    second
+        .apply(Change::AddLocal("Charlie".into()), &Key::local("Alex"))
+        .unwrap();
+    assert_eq!(
+        dir.open()
+            .accounts()
+            .map(|row| row.name)
+            .collect::<Vec<_>>(),
+        ["Alex", "Bob", "Charlie"]
+    );
+    first
+        .apply(Change::Use(Key::local("Charlie")), &Key::local("Alex"))
+        .unwrap();
+    assert_eq!(
+        second.apply(Change::Remove(Key::local("Charlie")), &Key::local("Alex")),
+        Err(Error::ActiveAccount),
+    );
 }
 
 #[test]
 fn storage_failure_preserves_the_saved_and_live_selection() {
     let dir = PlayerDir::new();
     let mut manager = dir.open();
-    manager.apply(Change::Add("Bob".into()), "Alex").unwrap();
+    manager
+        .apply(Change::AddLocal("Bob".into()), &Key::local("Alex"))
+        .unwrap();
     let backup = dir.0.join("backup");
     fs::rename(dir.path(), &backup).unwrap();
     // A file in place of the player directory prevents writes on all platforms.
     fs::write(dir.path(), "").unwrap();
     assert_eq!(
-        manager.apply(Change::Use("Bob".into()), "Alex"),
+        manager.apply(Change::Use(Key::local("Bob")), &Key::local("Alex")),
         Err(Error::Storage)
     );
     assert_eq!(manager.default_name(), "Alex");
@@ -112,8 +147,115 @@ fn a_malformed_file_is_preserved_and_the_legacy_name_is_available() {
     assert_eq!(manager.default_name(), "Alex");
     assert_eq!(manager.read_error(), Some(&Error::InvalidFile));
     assert_eq!(
-        manager.apply(Change::Add("Bob".into()), "Alex"),
+        manager.apply(Change::AddLocal("Bob".into()), &Key::local("Alex")),
         Err(Error::InvalidFile)
     );
     assert_eq!(fs::read_to_string(path).unwrap(), "{broken");
+}
+
+#[test]
+fn v1_is_migrated_only_after_a_successful_write() {
+    let dir = PlayerDir::new();
+    let path = dir.path().join("horizon-accounts.json");
+    let earlier = r#"{"version":1,"default":"bob","accounts":["Alex","bob","Bob"]}"#;
+    fs::write(&path, earlier).unwrap();
+    let mut manager = dir.open();
+    assert_eq!(manager.default_key(), &Key::local("bob"));
+    assert_eq!(
+        manager.accounts().map(|row| row.name).collect::<Vec<_>>(),
+        ["Alex", "bob", "Bob"]
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), earlier);
+    assert_eq!(
+        manager.apply(Change::Use(Key::local("missing")), &Key::local("bob")),
+        Err(Error::MissingAccount)
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), earlier);
+    manager
+        .apply(Change::Use(Key::local("Bob")), &Key::local("bob"))
+        .unwrap();
+    let newer: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    assert_eq!(newer["version"], 2);
+    assert_eq!(
+        newer["default"],
+        serde_json::json!({"provider":"local","name":"Bob"})
+    );
+    assert_eq!(dir.open().default_name(), "Bob");
+}
+
+#[test]
+fn unreadable_ely_credentials_preserve_the_profile_and_do_not_affect_local_rows() {
+    let dir = PlayerDir::new();
+    let path = dir.path().join("horizon-accounts.json");
+    fs::write(&path, r#"{"version":2,
+        "default":{"provider":"ely","uuid":"12345678-1234-1234-1234-123456789abc"},
+        "accounts":[
+            {"provider":"local","name":"Alex"},
+            {"provider":"ely","name":"Alex","uuid":"12345678123412341234123456789abc","credentials":{"version":1,"dpapi":"broken"}}
+        ]}"#).unwrap();
+    let mut manager = dir.open();
+    let rows = manager.accounts().collect::<Vec<_>>();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(manager.default_name(), "Alex");
+    assert_ne!(rows[0].key, rows[1].key);
+    assert!(!rows[0].needs_sign_in && rows[1].needs_sign_in && rows[1].is_default);
+    assert!(matches!(
+        manager.check_use(&rows[1].key),
+        Err(Error::Ely(_))
+    ));
+    manager
+        .apply(Change::Use(rows[0].key.clone()), &rows[1].key)
+        .unwrap();
+    let updated = dir.open();
+    assert_eq!(updated.default_key(), &rows[0].key);
+    assert!(updated.accounts().nth(1).unwrap().needs_sign_in);
+    assert_eq!(updated.accounts().nth(1).unwrap().key, rows[1].key);
+    assert!(fs::read_to_string(path).unwrap().contains("broken"));
+}
+
+#[test]
+fn an_unknown_version_cannot_be_overwritten() {
+    let dir = PlayerDir::new();
+    let path = dir.path().join("horizon-accounts.json");
+    let bytes = br#"{"version":42,"default":"Alex","accounts":["Alex"]}"#;
+    fs::write(&path, bytes).unwrap();
+    let mut manager = dir.open();
+    assert_eq!(manager.read_error(), Some(&Error::InvalidFile));
+    assert_eq!(
+        manager.apply(Change::AddLocal("Bob".into()), &Key::local("Alex")),
+        Err(Error::InvalidFile)
+    );
+    assert_eq!(fs::read(path).unwrap(), bytes);
+}
+
+#[cfg(windows)]
+#[test]
+fn failed_replacement_keeps_the_destination_and_previous_selection() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let dir = PlayerDir::new();
+    let mut manager = dir.open();
+    let alex = Key::local("Alex");
+    manager
+        .apply(Change::AddLocal("Bob".into()), &alex)
+        .unwrap();
+    let path = dir.path().join("horizon-accounts.json");
+    let original = fs::read(&path).unwrap();
+    // Windows permits reads but rejects replacing a file held without FILE_SHARE_DELETE.
+    let pinned = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(3)
+        .open(&path)
+        .unwrap();
+    assert_eq!(
+        manager.apply(Change::Use(Key::local("Bob")), &alex),
+        Err(Error::Storage)
+    );
+    assert_eq!(manager.default_key(), &alex);
+    assert_eq!(fs::read(&path).unwrap(), original);
+    drop(pinned);
+    manager
+        .apply(Change::Use(Key::local("Bob")), &alex)
+        .unwrap();
+    assert_eq!(dir.open().default_name(), "Bob");
 }

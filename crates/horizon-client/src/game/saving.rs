@@ -30,6 +30,10 @@ const SNAPSHOT_BUDGET: Duration = Duration::from_millis(2);
 
 impl Game<'_> {
     pub(super) fn begin_closing_save(&mut self, quit: bool) -> Result<()> {
+        if quit {
+            super::accounts::SignIn::finish_on_exit(&mut self.ely_sign_in);
+            self.pending_account_switch = None;
+        }
         if let Some(save) = &mut self.pending_save {
             save.quit |= quit;
             return Ok(());

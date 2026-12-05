@@ -45,6 +45,19 @@ pub fn base64_decode(text: &str) -> Option<Vec<u8>> {
 /// `unpackTextures(property)`: the textures of a `textures` property's
 /// base64 JSON payload.
 pub fn unpack(value: &str, signature: Signature, valid_uris: &[&str]) -> Textures {
+    unpack_with(value, signature, |url| {
+        valid_uris
+            .iter()
+            .any(|u| url.starts_with(&u.replace("{textureId}", "")))
+            .then(|| url.to_owned())
+    })
+}
+
+fn unpack_with(
+    value: &str,
+    signature: Signature,
+    allowed_url: impl Fn(&str) -> Option<String>,
+) -> Textures {
     let empty = Textures::default();
     let Some(json) = base64_decode(value)
         .map(|b| String::from_utf8_lossy(&b).into_owned())
@@ -63,15 +76,13 @@ pub fn unpack(value: &str, signature: Signature, valid_uris: &[&str]) -> Texture
         ..empty.clone()
     };
     for (kind, texture) in textures {
-        let Some(url) = texture.get("url").and_then(|u| u.as_str()) else {
+        let Some(url) = texture
+            .get("url")
+            .and_then(|u| u.as_str())
+            .and_then(&allowed_url)
+        else {
             return empty;
         };
-        let allowed = valid_uris
-            .iter()
-            .any(|u| url.starts_with(&u.replace("{textureId}", "")));
-        if !allowed {
-            return empty;
-        }
         if kind == "SKIN" {
             out.slim = texture
                 .get("metadata")
@@ -85,9 +96,46 @@ pub fn unpack(value: &str, signature: Signature, valid_uris: &[&str]) -> Texture
             "ELYTRA" => &mut out.elytra,
             _ => continue,
         };
-        *slot = Some(url.to_owned());
+        *slot = Some(url);
     }
     out
+}
+
+/// Ely properties are never promoted to Mojang-signed textures. Only callers
+/// with an Ely profile source use this allowlist.
+pub fn unpack_ely(value: &str) -> Textures {
+    if value.len() > 65536 {
+        return Textures::default();
+    }
+    unpack_with(value, Signature::Unsigned, ely_texture_url)
+}
+
+fn ely_texture_url(raw: &str) -> Option<String> {
+    let (scheme, path) = raw.split_once("://ely.by")?;
+    if !matches!(scheme, "http" | "https") || !path.starts_with("/storage/") {
+        return None;
+    }
+    let url = url::Url::parse(raw).ok()?;
+    if url.host_str() != Some("ely.by")
+        || url.port().is_some()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.path() != path
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return None;
+    }
+    let (kind, name) = path.strip_prefix("/storage/")?.split_once('/')?;
+    let hash = name.strip_suffix(".png")?;
+    if !matches!(kind, "skins" | "cloaks" | "capes")
+        || !matches!(hash.len(), 32 | 40 | 64)
+        || !hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+    {
+        return None;
+    }
+    // This legacy HTTP URL is also served on HTTPS with the same texture.
+    Some(format!("https://ely.by{path}"))
 }
 
 /// The skin URL of a `minecraft:profile` component's property list. Player
@@ -652,6 +700,10 @@ fn resample_64(width: u32, height: u32, rgba: &[u8]) -> Option<Vec<u8>> {
 
 /// `MinecraftProfileTexture.getHash`: the base name of the URL's path.
 pub fn texture_hash(url: &str) -> Option<String> {
+    if let Some(canonical) = ely_texture_url(url) {
+        // A provider asset can never fill a Mojang cache entry of the same basename.
+        return Some(canonical);
+    }
     let rest = url.split_once("://")?.1;
     let path = &rest[rest.find('/').unwrap_or(rest.len())..];
     let path = &path[..path.find(['?', '#']).unwrap_or(path.len())];
@@ -756,6 +808,40 @@ pub fn fetch_own_properties(id: u128) -> Vec<(String, String, Option<String>)> {
         .and_then(|doc| resolve_profile(&NameOrId::Id(id), &doc))
         .map(|p| p.properties)
         .unwrap_or_default()
+}
+
+pub fn fetch_ely_properties(id: u128) -> Vec<(String, String, Option<String>)> {
+    let Some((value, _)) =
+        fetch_ely_profile(id).and_then(|profile| parse_profile(&profile).textures)
+    else {
+        return Vec::new();
+    };
+    let textures = unpack_ely(&value);
+    if textures.skin.is_some() || textures.cape.is_some() {
+        vec![("textures".into(), value, None)]
+    } else {
+        Vec::new()
+    }
+}
+
+fn fetch_ely_profile(id: u128) -> Option<serde_json::Value> {
+    let url = format!("https://authserver.ely.by/session/profile/{id:032x}");
+    let profile: serde_json::Value =
+        serde_json::from_slice(&http_get_bounded(&url, 0, 65536)?).ok()?;
+    let returned = crate::auth::parse_uuid(profile.get("id")?.as_str()?)?;
+    (returned == id).then_some(profile)
+}
+
+/// An absent result is a failed lookup; a valid profile without textures
+/// explicitly clears the previously equipped skin and cape.
+pub fn ely_own_textures(id: u128) -> Option<Textures> {
+    let profile = fetch_ely_profile(id)?;
+    profile.get("properties")?.as_array()?;
+    Some(
+        parse_profile(&profile)
+            .textures
+            .map_or_else(Textures::default, |(value, _)| unpack_ely(&value)),
+    )
 }
 
 /// Where a texture download stands.
@@ -1013,7 +1099,13 @@ impl Downloader {
         let digest: String = skin_location(&key.1)["skins/".len()..].to_owned();
         let (url, send, root) = (url.to_owned(), self.send.clone(), self.root.clone());
         std::thread::spawn(move || {
-            let image = Self::load_texture(&root, kind, &digest, &url, http_get);
+            let image = Self::load_texture(&root, kind, &digest, &url, |url| {
+                if let Some(ely) = ely_texture_url(url) {
+                    http_get_bounded(&ely, 0, 1 << 20)
+                } else {
+                    http_get(url)
+                }
+            });
             let _ = send.send((key, image));
         });
         Download::Pending
@@ -1194,21 +1286,29 @@ impl SkinSlots {
 /// A GET over HTTP or HTTPS (textures.minecraft.net serves both; vanilla
 /// uses https): the body of a 2xx answer, 16 MiB at most, after redirects.
 fn http_get(url: &str) -> Option<Vec<u8>> {
+    http_get_bounded(url, 5, 16 << 20)
+}
+
+fn http_get_bounded(url: &str, redirects: u32, limit: u64) -> Option<Vec<u8>> {
     use std::io::Read;
     let response = ureq::AgentBuilder::new()
         .timeout(std::time::Duration::from_secs(15))
+        .redirects(redirects)
         .user_agent("Java")
         .build()
         .get(url)
         .call()
         .ok()?;
+    if !(200..300).contains(&response.status()) {
+        return None;
+    }
     let mut body = Vec::new();
     response
         .into_reader()
-        .take(16 << 20)
+        .take(limit + 1)
         .read_to_end(&mut body)
         .ok()?;
-    Some(body)
+    (body.len() as u64 <= limit).then_some(body)
 }
 
 /// SHA-1 (FIPS 180-4).
@@ -1219,6 +1319,42 @@ pub fn sha1(data: &[u8]) -> [u8; 20] {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn ely_textures_use_https_and_do_not_change_mojang_texture_trust() {
+        use base64::Engine;
+        let hash = "69c6740d2993e5d6f6a7fc92420efc29";
+        let url = format!("http://ely.by/storage/skins/{hash}.png");
+        let pack = |url: &str| {
+            base64::engine::general_purpose::STANDARD.encode(
+            serde_json::json!({"textures": {"SKIN": {"url": url, "metadata": {"model": "slim"}}}}).to_string(),
+        )
+        };
+        let property = pack(&url);
+        let ely = super::unpack_ely(&property);
+        assert_eq!(
+            ely.skin,
+            Some(format!("https://ely.by/storage/skins/{hash}.png"))
+        );
+        assert!(ely.slim && !ely.signed);
+        assert!(
+            super::unpack(&property, super::Signature::Signed, &super::TEXTURE_URIS)
+                .skin
+                .is_none()
+        );
+        assert_ne!(
+            super::texture_hash(&url),
+            super::texture_hash(&format!("https://textures.minecraft.net/texture/{hash}"))
+        );
+        for bad in [
+            format!("https://ely.by.evil.invalid/storage/skins/{hash}.png"),
+            format!("https://ely.by@127.0.0.1/storage/skins/{hash}.png"),
+            format!("https://ely.by:443/storage/skins/{hash}.png"),
+            format!("https://ely.by/storage/../storage/skins/{hash}.png"),
+            format!("https://ely.by/storage/skins/{hash}.png?extra=1"),
+        ] {
+            assert!(super::unpack_ely(&pack(&bad)).skin.is_none(), "{bad}");
+        }
+    }
     #[test]
     fn head_profile_cache_matches_uncached_and_is_bounded() {
         use base64::Engine;

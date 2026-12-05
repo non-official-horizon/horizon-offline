@@ -399,7 +399,12 @@ impl Game<'_> {
         horizon_client::command::vanilla::set_horizon_commands(
             self.options.pregen || self.settings.extras.pregen,
         );
+        self.options.sync_ely_name();
         let auth = horizon_client::auth::current();
+        let ely = self
+            .options
+            .active_ely
+            .filter(|_| !self.options.split_guest);
         let player = auth
             .as_ref()
             .map_or_else(|| self.options.player_name(), |a| a.name.clone());
@@ -413,10 +418,14 @@ impl Game<'_> {
             // An offline-mode server names its players by their offline profile.
             owner: offline_uuid(&player),
             player: player.clone(),
-            owner_profile: auth.as_ref().map(|a| {
-                let id = a.uuid;
+            owner_profile: auth.as_ref().map(|a| a.uuid).or(ely).map(|id| {
                 Arc::new(OwnerProfile::new(move || {
-                    horizon_client::skins::fetch_own_properties(id)
+                    let properties = if ely.is_some() {
+                        horizon_client::skins::fetch_ely_properties(id)
+                    } else {
+                        horizon_client::skins::fetch_own_properties(id)
+                    };
+                    properties
                         .into_iter()
                         .map(|(name, value, signature)| {
                             horizon_protocol::packets::login::Property {
@@ -430,6 +439,8 @@ impl Game<'_> {
             }),
         };
         let mut options = self.options.clone();
+        options.offline_accounts = None;
+        options.active_ely = None;
         // A server without a console: no local player, no window, no control socket.
         // Compatibility for gameplay checks outside startup/world loading.
         options.dedicated = Some(Vec::new());

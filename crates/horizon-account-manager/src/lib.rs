@@ -1,5 +1,8 @@
-//! A per-player directory of offline Minecraft usernames.
+//! Profiles stored in the player directory. Credential writers take the
+//! per-account lock before the shared document lock.
 
+mod credentials;
+pub mod ely;
 pub mod offline_name;
 
 use serde::{Deserialize, Serialize};
@@ -11,7 +14,6 @@ use std::{
 };
 
 const FILE: &str = "horizon-accounts.json";
-const VERSION: u32 = 1;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Error {
@@ -21,28 +23,132 @@ pub enum Error {
     ActiveAccount,
     InvalidFile,
     Storage,
+    Busy,
+    Ely(ely::Error),
+}
+
+#[derive(Clone, Debug, Hash, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "provider", rename_all = "lowercase")]
+pub enum Key {
+    Local {
+        name: String,
+    },
+    Ely {
+        #[serde(with = "uuid")]
+        uuid: u128,
+    },
+}
+
+impl Key {
+    pub fn local(name: impl Into<String>) -> Self {
+        Self::Local { name: name.into() }
+    }
+}
+
+mod uuid {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub(super) fn parse(s: &str) -> Option<u128> {
+        if s.len() == 32 {
+            return s
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit())
+                .then(|| u128::from_str_radix(s, 16).ok())
+                .flatten();
+        }
+        let mut groups = s.split('-');
+        let mut hex = String::with_capacity(32);
+        for len in [8, 4, 4, 4, 12] {
+            let part = groups.next()?;
+            if part.len() != len {
+                return None;
+            }
+            hex.push_str(part);
+        }
+        groups.next().is_none().then(|| parse(&hex)).flatten()
+    }
+
+    pub fn serialize<S: Serializer>(id: &u128, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&format!("{id:032x}"))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<u128, D::Error> {
+        parse(&String::deserialize(d)?).ok_or_else(|| serde::de::Error::custom("invalid UUID"))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Change {
-    Add(String),
-    Use(String),
-    Remove(String),
+    AddLocal(String),
+    Use(Key),
+    Remove(Key),
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(tag = "provider", rename_all = "lowercase")]
+enum Record {
+    Local {
+        name: String,
+    },
+    Ely {
+        name: String,
+        #[serde(with = "uuid")]
+        uuid: u128,
+        // Keep even unrecognized or damaged envelopes opaque to the document.
+        #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
+        credentials: serde_json::Value,
+    },
+}
+
+impl Record {
+    fn key(&self) -> Key {
+        match self {
+            Self::Local { name } => Key::local(name),
+            Self::Ely { uuid, .. } => Key::Ely { uuid: *uuid },
+        }
+    }
+
+    fn name(&self) -> &str {
+        match self {
+            Self::Local { name } | Self::Ely { name, .. } => name,
+        }
+    }
+
+    fn usable(&self) -> Result<(), Error> {
+        if let Self::Ely {
+            uuid, credentials, ..
+        } = self
+        {
+            credentials::open(*uuid, credentials).map_err(Error::Ely)?;
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Profile {
+    pub key: Key,
+    pub name: String,
+    pub is_default: bool,
+    pub needs_sign_in: bool,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
 struct Profiles {
     version: u32,
-    default: String,
-    accounts: Vec<String>,
+    default: Key,
+    accounts: Vec<Record>,
 }
 
 impl Profiles {
-    fn new(name: String) -> Self {
+    fn local(default: String, accounts: Vec<String>) -> Self {
         Self {
-            version: VERSION,
-            default: name.clone(),
-            accounts: vec![name],
+            version: 2,
+            default: Key::local(default),
+            accounts: accounts
+                .into_iter()
+                .map(|name| Record::Local { name })
+                .collect(),
         }
     }
 
@@ -52,50 +158,46 @@ impl Profiles {
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(_) => return Err(Error::Storage),
         };
-        let profiles: Self = serde_json::from_slice(&bytes).map_err(|_| Error::InvalidFile)?;
+        #[derive(Deserialize)]
+        struct Version {
+            version: u32,
+        }
+        #[derive(Deserialize)]
+        struct Legacy {
+            default: String,
+            accounts: Vec<String>,
+        }
+        let invalid = |_| Error::InvalidFile;
+        let profiles: Self = match serde_json::from_slice::<Version>(&bytes)
+            .map_err(invalid)?
+            .version
+        {
+            1 => {
+                let old: Legacy = serde_json::from_slice(&bytes).map_err(invalid)?;
+                Self::local(old.default, old.accounts)
+            }
+            2 => serde_json::from_slice(&bytes).map_err(invalid)?,
+            _ => return Err(Error::InvalidFile),
+        };
         let mut seen = HashSet::new();
-        if profiles.version != VERSION
-            || !profiles.accounts.contains(&profiles.default)
-            || !profiles
-                .accounts
-                .iter()
-                .all(|name| offline_name::is_valid(name) && seen.insert(name))
+        if !profiles.accounts.iter().all(|row| {
+            let valid = match row {
+                Record::Local { name } => offline_name::is_valid(name),
+                Record::Ely { name, uuid, .. } => *uuid != 0 && ely::valid_name(name),
+            };
+            valid && seen.insert(row.key())
+        }) || !seen.contains(&profiles.default)
         {
             return Err(Error::InvalidFile);
         }
         Ok(Some(profiles))
     }
 
-    fn apply(&mut self, change: Change, active: &str) -> Result<(), Error> {
-        match change {
-            Change::Add(name) => {
-                if !offline_name::is_valid(&name) {
-                    return Err(Error::InvalidName);
-                }
-                if self.accounts.contains(&name) {
-                    return Err(Error::AlreadySaved);
-                }
-                self.accounts.push(name);
-            }
-            Change::Use(name) => {
-                if !self.accounts.contains(&name) {
-                    return Err(Error::MissingAccount);
-                }
-                self.default = name;
-            }
-            Change::Remove(name) => {
-                if name == self.default || name == active {
-                    return Err(Error::ActiveAccount);
-                }
-                let index = self
-                    .accounts
-                    .iter()
-                    .position(|saved| *saved == name)
-                    .ok_or(Error::MissingAccount)?;
-                self.accounts.remove(index);
-            }
-        }
-        Ok(())
+    fn index(&self, key: &Key) -> Result<usize, Error> {
+        self.accounts
+            .iter()
+            .position(|row| row.key() == *key)
+            .ok_or(Error::MissingAccount)
     }
 }
 
@@ -110,10 +212,10 @@ impl Manager {
     pub fn open(dir: PathBuf) -> Self {
         let (profiles, read_error) = match Profiles::read(&dir) {
             Ok(Some(profiles)) => (profiles, None),
-            result => (
-                Profiles::new(offline_name::load_or_create(&dir)),
-                result.err(),
-            ),
+            result => {
+                let name = offline_name::load_or_create(&dir);
+                (Profiles::local(name.clone(), vec![name]), result.err())
+            }
         };
         Self {
             dir,
@@ -122,49 +224,134 @@ impl Manager {
         }
     }
 
-    /// Reload before opening the screen so changes from another instance are visible.
     pub fn refresh(&mut self) {
         match Profiles::read(&self.dir) {
-            Ok(profiles) => {
-                if let Some(profiles) = profiles {
-                    self.profiles = profiles;
-                }
+            Ok(Some(profiles)) => {
+                self.profiles = profiles;
                 self.read_error = None;
             }
+            Ok(None) => *self = Self::open(self.dir.clone()),
             Err(error) => self.read_error = Some(error),
         }
     }
 
-    pub fn accounts(&self) -> &[String] {
-        &self.profiles.accounts
+    pub fn accounts(&self) -> impl Iterator<Item = Profile> + '_ {
+        self.profiles.accounts.iter().map(|row| {
+            let key = row.key();
+            Profile {
+                is_default: key == self.profiles.default,
+                key,
+                name: row.name().to_owned(),
+                needs_sign_in: row.usable().is_err(),
+            }
+        })
+    }
+
+    pub fn default_key(&self) -> &Key {
+        &self.profiles.default
     }
 
     pub fn default_name(&self) -> &str {
-        &self.profiles.default
+        self.profiles.accounts[self
+            .profiles
+            .index(self.default_key())
+            .expect("validated default")]
+        .name()
     }
 
     pub fn read_error(&self) -> Option<&Error> {
         self.read_error.as_ref()
     }
 
-    pub fn apply(&mut self, change: Change, active: &str) -> Result<(), Error> {
-        let lock = File::options()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(self.dir.join("horizon-accounts.lock"))
-            .map_err(|_| Error::Storage)?;
-        lock.lock().map_err(|_| Error::Storage)?;
-        // Read under the lock so an instance with an older menu cannot overwrite
-        // accounts saved by another instance. The open handle releases the lock.
-        let mut profiles = Profiles::read(&self.dir)?.unwrap_or_else(|| self.profiles.clone());
-        profiles.apply(change, active)?;
-        write_profiles(&self.dir, &profiles).map_err(|_| Error::Storage)?;
-        self.profiles = profiles;
+    pub fn check_use(&self, key: &Key) -> Result<(), Error> {
+        let current = self.read_current()?;
+        current.accounts[current.index(key)?].usable()
+    }
+
+    pub fn apply(&mut self, change: Change, active: &Key) -> Result<(), Error> {
+        let _account_lock = match &change {
+            Change::Remove(Key::Ely { uuid }) => {
+                // The menu must not wait for a server connection's HTTP work
+                // in this or another process. The user can retry the removal.
+                let lock = open_lock(&self.account_lock_path(*uuid))?;
+                lock.try_lock().map_err(|error| match error {
+                    fs::TryLockError::WouldBlock => Error::Busy,
+                    fs::TryLockError::Error(_) => Error::Storage,
+                })?;
+                Some(lock)
+            }
+            _ => None,
+        };
+        self.update(|profiles| {
+            match change {
+                Change::AddLocal(name) => {
+                    if !offline_name::is_valid(&name) {
+                        return Err(Error::InvalidName);
+                    }
+                    if profiles.index(&Key::local(&name)).is_ok() {
+                        return Err(Error::AlreadySaved);
+                    }
+                    profiles.accounts.push(Record::Local { name });
+                }
+                Change::Use(key) => {
+                    profiles.accounts[profiles.index(&key)?].usable()?;
+                    profiles.default = key;
+                }
+                Change::Remove(key) => {
+                    if key == profiles.default || &key == active {
+                        return Err(Error::ActiveAccount);
+                    }
+                    let index = profiles.index(&key)?;
+                    profiles.accounts.remove(index);
+                }
+            }
+            Ok(())
+        })
+    }
+
+    fn read_current(&self) -> Result<Profiles, Error> {
+        Ok(Profiles::read(&self.dir)?.unwrap_or_else(|| {
+            let name = offline_name::load_or_create(&self.dir);
+            Profiles::local(name.clone(), vec![name])
+        }))
+    }
+
+    fn lock_account(&self, uuid: u128) -> Result<File, Error> {
+        lock(&self.account_lock_path(uuid))
+    }
+
+    fn account_lock_path(&self, uuid: u128) -> PathBuf {
+        self.dir.join(format!("horizon-account-{uuid:032x}.lock"))
+    }
+
+    fn update(
+        &mut self,
+        change: impl FnOnce(&mut Profiles) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        let _lock = lock(&self.dir.join("horizon-accounts.lock"))?;
+        let mut current = self.read_current()?;
+        change(&mut current)?;
+        write_profiles(&self.dir, &current).map_err(|_| Error::Storage)?;
+        self.profiles = current;
         self.read_error = None;
         Ok(())
     }
+}
+
+fn lock(path: &Path) -> Result<File, Error> {
+    let lock = open_lock(path)?;
+    lock.lock().map_err(|_| Error::Storage)?;
+    Ok(lock)
+}
+
+fn open_lock(path: &Path) -> Result<File, Error> {
+    File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)
+        .map_err(|_| Error::Storage)
 }
 
 fn write_profiles(dir: &Path, profiles: &Profiles) -> io::Result<()> {
@@ -182,6 +369,7 @@ fn write_profiles(dir: &Path, profiles: &Profiles) -> io::Result<()> {
         file.sync_all()
     })();
     drop(file);
+    // std's Windows rename replaces existing files without a delete-before-rename.
     let result = result.and_then(|()| fs::rename(&pending, dir.join(FILE)));
     if result.is_err() {
         let _ = fs::remove_file(&pending);

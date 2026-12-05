@@ -618,8 +618,8 @@ impl Game<'_> {
         if self.screen == Screen::Options {
             return self.options_key(KeyCode::Escape, None);
         }
-        if let Some(title) = self.title.as_mut() {
-            title.escape();
+        if self.title.is_some() {
+            self.escape_title_menu();
             self.save_title_options();
             return Ok(());
         }

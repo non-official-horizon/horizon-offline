@@ -14,18 +14,28 @@ pub const DEFAULT_DISCOVERY: &str = "https://discovery.minecraftservices.com/min
 /// A session file older than this is refused: it can't be replayed later.
 const MAX_SESSION_FILE_AGE: Duration = Duration::from_secs(120);
 
-/// A signed-in account (vanilla's User with type msa).
+/// A connection identity. Only the Microsoft variant carries a launcher token;
+/// the Ely variant resolves its token and expiry in the account store on demand.
 pub struct AuthSession {
     pub name: String,
     pub uuid: u128,
     pub xuid: Option<String>,
-    access_token: String,
+    provider: Provider,
+}
+
+enum Provider {
+    Microsoft { access_token: String },
+    Ely(horizon_account_manager::Manager),
 }
 impl std::fmt::Debug for AuthSession {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("AuthSession")
             .field("name", &self.name)
             .field("uuid", &horizon_protocol::crypto::uuid_string(self.uuid))
+            .field(
+                "provider",
+                &if self.is_ely() { "Ely.by" } else { "Microsoft" },
+            )
             .field("access_token", &"<hidden>")
             .finish()
     }
@@ -46,12 +56,47 @@ impl AuthSession {
             name: name.to_owned(),
             uuid,
             xuid: None,
-            access_token: access_token.to_owned(),
+            provider: Provider::Microsoft {
+                access_token: access_token.to_owned(),
+            },
         }
     }
 
+    pub fn ely(name: String, uuid: u128, manager: horizon_account_manager::Manager) -> Self {
+        Self {
+            name,
+            uuid,
+            xuid: None,
+            provider: Provider::Ely(manager),
+        }
+    }
+
+    pub fn is_ely(&self) -> bool {
+        matches!(self.provider, Provider::Ely(_))
+    }
+
+    pub fn join_ely(
+        &self,
+        server_hash: &str,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<(), horizon_account_manager::ely::Error> {
+        let Provider::Ely(manager) = &self.provider else {
+            return Err(horizon_account_manager::ely::Error::Join);
+        };
+        manager
+            .clone()
+            .join_ely(self.uuid, &self.name, server_hash, cancelled)
+    }
+
     pub fn access_token(&self) -> &str {
-        &self.access_token
+        self.microsoft_token().unwrap_or_default()
+    }
+
+    fn microsoft_token(&self) -> Option<&str> {
+        match &self.provider {
+            Provider::Microsoft { access_token } => Some(access_token),
+            Provider::Ely(_) => None,
+        }
     }
     /// The session file's JSON: {"name", "uuid", "access_token", "user_type": "msa", "xuid"}.
     pub fn parse(text: &str) -> Result<Self, String> {
@@ -75,7 +120,9 @@ impl AuthSession {
             name: name.to_owned(),
             uuid,
             xuid: field("xuid").map(str::to_owned),
-            access_token: access_token.to_owned(),
+            provider: Provider::Microsoft {
+                access_token: access_token.to_owned(),
+            },
         })
     }
     /// Read the session file the launcher wrote and delete it at once. It
@@ -110,7 +157,7 @@ impl AuthSession {
     /// says.
     pub fn expired(&self) -> bool {
         let exp = self
-            .access_token
+            .access_token()
             .split('.')
             .nth(1)
             .and_then(|p| crate::skins::base64_decode(&p.replace('-', "+").replace('_', "/")))
@@ -127,7 +174,9 @@ static CURRENT: OnceLock<Arc<AuthSession>> = OnceLock::new();
 
 /// The account this game was started with (set once at start).
 pub fn set_current(session: AuthSession) {
-    let _ = CURRENT.set(Arc::new(session));
+    if !session.is_ely() {
+        let _ = CURRENT.set(Arc::new(session));
+    }
 }
 pub fn current() -> Option<Arc<AuthSession>> {
     CURRENT.get().cloned()
@@ -231,6 +280,9 @@ pub fn endpoint(doc: &serde_json::Value, service: &str, name: &str) -> Option<St
 /// to no actions, as vanilla does. Blocks: call it off the main thread.
 pub fn fetch_account_status(session: &AuthSession) -> crate::ban_notice::AccountStatus {
     use crate::ban_notice::{AccountStatus, parse_profile_actions, parse_properties};
+    let Some(token) = session.microsoft_token() else {
+        return AccountStatus::default();
+    };
     let Ok(doc) = discovery() else {
         return AccountStatus::default();
     };
@@ -238,7 +290,7 @@ pub fn fetch_account_status(session: &AuthSession) -> crate::ban_notice::Account
         .and_then(|url| {
             agent()
                 .get(&url)
-                .set("Authorization", &format!("Bearer {}", session.access_token))
+                .set("Authorization", &format!("Bearer {token}"))
                 .call()
                 .ok()?
                 .into_string()
@@ -267,7 +319,7 @@ pub fn fetch_account_status(session: &AuthSession) -> crate::ban_notice::Account
 /// The JoinMinecraftServerRequest body; `selectedProfile` is the undashed UUID.
 pub fn join_request(session: &AuthSession, server_hash: &str) -> String {
     serde_json::json!({
-        "accessToken": session.access_token,
+        "accessToken": session.access_token(),
         "selectedProfile": format!("{:032x}", session.uuid),
         "serverId": server_hash,
     })
@@ -294,6 +346,9 @@ fn with_one_retry(
 /// account is joining the server whose hash is `server_hash`. Horizon tries
 /// twice when the service doesn't answer; vanilla asks the player to.
 pub fn join_server(session: &AuthSession, server_hash: &str) -> Result<(), JoinError> {
+    if session.is_ely() {
+        return Err(JoinError::InvalidSession);
+    }
     with_one_retry(
         || join_server_once(session, server_hash),
         Duration::from_millis(500),
@@ -423,11 +478,12 @@ pub fn parse_certificates(body: &str) -> Option<ChatKeyPair> {
 /// UserApiService.getKeyPair: the certificates endpoint, POSTed with the
 /// access token.
 pub fn fetch_chat_keys(session: &AuthSession) -> Result<ChatKeyPair, JoinError> {
+    let token = session.microsoft_token().ok_or(JoinError::InvalidSession)?;
     let doc = discovery()?;
     let url = endpoint(&doc, "player", "getCertificates").ok_or(JoinError::Unavailable)?;
     let body = match agent()
         .post(&url)
-        .set("Authorization", &format!("Bearer {}", session.access_token))
+        .set("Authorization", &format!("Bearer {token}"))
         .set("Content-Type", "application/json; charset=utf-8")
         .send_string("")
     {
@@ -527,9 +583,10 @@ const MINECRAFT_PROFILE: &str = "https://api.minecraftservices.com/minecraft/pro
 /// Single-player and integrated servers often send no `textures` property, or
 /// one without the equipped cape; the client asks the profile endpoint once.
 pub fn own_textures(session: &AuthSession) -> Option<crate::skins::Textures> {
+    let token = session.microsoft_token()?;
     let response = agent()
         .get(MINECRAFT_PROFILE)
-        .set("Authorization", &format!("Bearer {}", session.access_token))
+        .set("Authorization", &format!("Bearer {token}"))
         .call()
         .ok()?;
     if response.status() != 200 {

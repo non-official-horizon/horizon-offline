@@ -369,6 +369,8 @@ pub enum Mode {
 pub enum Action {
     ManageAccounts,
     Account(horizon_account_manager::Change),
+    AccountSignIn(Option<u128>),
+    AccountCancel,
     None,
     Quit,
     Options,
@@ -755,10 +757,14 @@ impl Mode {
 impl Title {
     /// Names the player for the `<NAME> IS YOU` splash; `name` is only asked for when that splash was rolled.
     pub fn with_user(mut self, name: impl FnOnce() -> String) -> Self {
+        self.update_user(name);
+        self
+    }
+
+    pub fn update_user(&mut self, name: impl FnOnce() -> String) {
         if self.splash_you {
             self.splash = Some(format!("{} IS YOU", name().to_uppercase()));
         }
-        self
     }
     pub fn new(saves: PathBuf, resources: &Path) -> Self {
         use chrono::Datelike;
@@ -3578,6 +3584,11 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
     fn click_action(&mut self, x: f32, y: f32, (w, h): (f32, f32), hit: Option<u8>) -> Action {
         match (&mut self.mode, hit) {
             (Mode::Main, Some(accounts::OPEN)) => Action::ManageAccounts,
+            (Mode::Accounts(screen), Some(accounts::BACK))
+                if screen.page == accounts::Page::Waiting =>
+            {
+                Action::AccountCancel
+            }
             (Mode::Accounts(_), Some(accounts::BACK)) => {
                 self.escape();
                 Action::None
@@ -4183,8 +4194,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         }
         match &self.mode {
             Mode::Accounts(screen) if screen.field_focused => {
-                let action =
-                    Action::Account(horizon_account_manager::Change::Add(screen.draft.clone()));
+                let action = Action::Account(horizon_account_manager::Change::AddLocal(
+                    screen.draft.clone(),
+                ));
                 (action, true)
             }
             Mode::Create { .. } => {
@@ -4809,6 +4821,11 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             Mode::Onboarding(_) => self.onboarding_close(),
             // ConfirmScreen.keyPressed: Escape answers no, which runs `next`.
             Mode::BanNotice(_) => self.next_ban_notice(),
+            Mode::Accounts(screen)
+                if matches!(
+                    screen.page,
+                    accounts::Page::Waiting | accounts::Page::Saving
+                ) => {}
             Mode::Accounts(screen) if screen.page != accounts::Page::List => {
                 let was_confirming = screen.page == accounts::Page::Confirm;
                 screen.close_page();

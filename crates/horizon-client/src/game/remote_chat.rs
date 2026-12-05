@@ -154,7 +154,7 @@ impl Game<'_> {
         }
         // Only when the server says it is in online mode (handleLogin).
         if self.remote.as_ref().is_some_and(|r| r.online_mode) {
-            if let Some(account) = self.auth() {
+            if let Some(account) = self.microsoft_auth() {
                 auth::prepare_chat_keys_for(account, true);
             }
             self.update_chat_session();
@@ -172,7 +172,7 @@ impl Game<'_> {
             .is_some_and(|r| r.logged_in && r.online_mode)
         {
             if self.remote.as_ref().is_some_and(|r| r.secure_chat.signed())
-                && let Some(account) = self.auth()
+                && let Some(account) = self.microsoft_auth()
             {
                 auth::prepare_chat_keys_for(account, false);
             }
@@ -184,7 +184,7 @@ impl Game<'_> {
     /// (isLocalPlayer), and only when the key pair changed: a new session
     /// (random id, chain from link 0) the server hears of at once.
     fn update_chat_session(&mut self) {
-        let Some(account) = self.auth() else {
+        let Some(account) = self.microsoft_auth() else {
             return;
         };
         let Some(r) = self.remote.as_mut() else {

@@ -1085,10 +1085,17 @@ dependencies = [
 name = "horizon-account-manager"
 version = "0.1.0"
 dependencies = [
+ "base64",
+ "getrandom 0.3.4",
  "horizon-protocol",
  "log",
  "serde",
  "serde_json",
+ "sha2",
+ "ureq",
+ "url",
+ "windows-sys 0.61.2",
+ "zeroize",
 ]
 
 [[package]]
@@ -1263,6 +1270,7 @@ dependencies = [
  "flate2",
  "glam",
  "half",
+ "horizon-account-manager",
  "horizon-assets",
  "horizon-bench",
  "horizon-client-core",
@@ -1297,6 +1305,7 @@ dependencies = [
  "symphonia",
  "unicode-bidi",
  "ureq",
+ "url",
  "wgpu",
  "winit",
  "zip",

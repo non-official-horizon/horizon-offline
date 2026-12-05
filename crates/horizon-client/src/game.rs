@@ -147,6 +147,7 @@ mod frames;
 #[cfg(feature = "friends")]
 mod friends;
 // Without Play with Friends: nothing shared, no Friends button (game/friends_off.rs).
+mod accounts;
 #[cfg(test)]
 mod entity_inside_tests;
 #[cfg(not(feature = "friends"))]
@@ -606,6 +607,7 @@ struct Options {
     /// The name supplied at launch or selected in the account manager.
     player_name: Option<String>,
     offline_accounts: Option<horizon_account_manager::Manager>,
+    active_ely: Option<u128>,
     /// `--dedicated`: run as a dedicated server; vanilla's server arguments
     /// (`--nogui`, `--port`, `--world`, `--universe`, `--initSettings`) follow.
     dedicated: Option<Vec<String>>,
@@ -646,6 +648,13 @@ impl Options {
         self.offline_accounts.is_some() && !self.split_guest
     }
 
+    fn active_account(&self) -> horizon_account_manager::Key {
+        use horizon_account_manager::Key;
+        self.active_ely
+            .filter(|_| !self.split_guest)
+            .map_or_else(|| Key::local(self.player_name()), |uuid| Key::Ely { uuid })
+    }
+
     fn open_accounts(
         &mut self,
         title: &mut Title,
@@ -658,21 +667,23 @@ impl Options {
         if let Some(manager) = &mut self.offline_accounts {
             manager.refresh();
         }
-        let active = self.player_name();
+        let active = self.active_account();
         if let Some(manager) = &self.offline_accounts {
             title.open_accounts(manager, active, in_world, world_exit);
         }
     }
 
-    fn switch_account_after_close(&mut self, title: &mut Title, name: String) {
-        let change = horizon_account_manager::Change::Use(name);
+    fn switch_account_after_close(&mut self, title: &mut Title, key: horizon_account_manager::Key) {
+        let change = horizon_account_manager::Change::Use(key);
         // The new title screen is the destination. Only open the account
         // manager if it needs to show why the switch failed.
         if let Some(Err(error)) = self.apply_account_change(&change) {
             self.open_accounts(title, false, None);
             if let Some(manager) = &self.offline_accounts {
-                title.accounts_changed(manager, self.player_name(), &change, Err(error));
+                title.accounts_changed(manager, self.active_account(), &change, Err(error));
             }
+        } else {
+            title.update_user(|| self.player_name());
         }
     }
 
@@ -687,7 +698,10 @@ impl Options {
         };
         let selected = result.is_ok() && matches!(change, horizon_account_manager::Change::Use(_));
         if let Some(manager) = &self.offline_accounts {
-            title.accounts_changed(manager, self.player_name(), &change, result);
+            title.accounts_changed(manager, self.active_account(), &change, result);
+        }
+        if selected {
+            title.update_user(|| self.player_name());
         }
         selected
     }
@@ -699,11 +713,17 @@ impl Options {
         if !self.accounts_available() {
             return None;
         }
-        let active = self.player_name();
+        let active = self.active_account();
         let manager = self.offline_accounts.as_mut()?;
         let result = manager.apply(change.clone(), &active);
         if result.is_ok() && matches!(change, horizon_account_manager::Change::Use(_)) {
             self.player_name = Some(manager.default_name().to_owned());
+            self.active_ely = match manager.default_key() {
+                horizon_account_manager::Key::Ely { uuid } => Some(*uuid),
+                horizon_account_manager::Key::Local { .. } => None,
+            };
+        } else if result.is_err() {
+            manager.refresh();
         }
         Some(result)
     }
@@ -824,6 +844,7 @@ impl Options {
                 .ok()
                 .filter(|n| !n.is_empty()),
             offline_accounts: None,
+            active_ely: None,
             dedicated: None,
             transfers: None,
             benchmark: None,
@@ -3400,7 +3421,8 @@ struct Game<'a> {
     pause_menu: bool,
     pause_focus: Option<u8>,
     world_accounts: Option<Title>,
-    pending_account_switch: Option<String>,
+    pending_account_switch: Option<horizon_account_manager::Key>,
+    ely_sign_in: Option<accounts::SignIn>,
     death_focus: Option<u8>,
     /// The screen ([`Game::key_screen`]) the menu focus belongs to. Another
     /// screen in front drops it, as `Gui.setScreen` drops the focus of the
@@ -12382,11 +12404,28 @@ impl Game<'_> {
                     self.options.open_accounts(title, false, None);
                 }
             }
-            Action::Account(horizon_account_manager::Change::Use(name))
+            Action::AccountSignIn(expected) => self.start_ely_sign_in(expected),
+            Action::AccountCancel => self.cancel_ely_sign_in(),
+            Action::Account(horizon_account_manager::Change::Use(key))
                 if self.screen == Screen::Accounts =>
             {
                 if self.pending_save.is_none() && self.player.is_some() {
-                    self.pending_account_switch = Some(name);
+                    if let Some(manager) = &mut self.options.offline_accounts
+                        && let Err(error) = manager.check_use(&key)
+                    {
+                        manager.refresh();
+                        if let Some(title) = &mut self.world_accounts {
+                            let active = self.options.active_account();
+                            title.accounts_changed(
+                                self.options.offline_accounts.as_ref().unwrap(),
+                                active,
+                                &horizon_account_manager::Change::Use(key),
+                                Err(error),
+                            );
+                        }
+                        return Ok(());
+                    }
+                    self.pending_account_switch = Some(key);
                     if let Err(error) = self.close_world() {
                         self.pending_account_switch = None;
                         return Err(error);
@@ -17570,6 +17609,7 @@ impl Game<'_> {
                         return;
                     }
                     self.pending_save.as_mut().unwrap().quit = true;
+                    self.pending_account_switch = None;
                 }
                 WindowEvent::Focused(focused) => {
                     self.focused = focused;
@@ -18847,6 +18887,8 @@ impl Game<'_> {
     }
     /// The loop ended: close the pads' output and save the world.
     pub(super) fn shut_down(&mut self) {
+        accounts::SignIn::finish_on_exit(&mut self.ely_sign_in);
+        self.pending_account_switch = None;
         self.end_screenshot_sequence(Err("cancelled: the game is closing".into()));
         self.pad_close_output();
         if let Err(e) = self.save_for_exit() {
@@ -18856,6 +18898,7 @@ impl Game<'_> {
     /// winit's `about_to_wait`: what happens between frames (stop requests, the closing
     /// save, world entry, the control socket, pads), then the next frame.
     pub(super) fn idle(&mut self, event_loop: &dyn EventLoopCtl) {
+        self.poll_ely_sign_in();
         // A splitscreen player's game has nothing to save: P1's shuts the process down.
         if horizon_threads::stop_requests() > 0
             && !self.options.split_guest
@@ -18881,6 +18924,7 @@ impl Game<'_> {
                     ));
                 }
                 Err(error) => {
+                    self.pending_account_switch = None;
                     self.error = Some(error);
                     self.exit_on_error(event_loop);
                 }
@@ -18947,11 +18991,13 @@ impl Game<'_> {
         }
         // Consume the last frame's result: a hidden compositor may stop sending
         // redraws altogether, leaving a successful result stale indefinitely.
-        event_loop.set_control_flow(event_loop::redraw_flow(
-            &mut self.frame_drawn,
-            self.options.offscreen,
-            Instant::now(),
-        ));
+        let now = Instant::now();
+        let flow = event_loop::redraw_flow(&mut self.frame_drawn, self.options.offscreen, now);
+        event_loop.set_control_flow(if self.ely_sign_in.is_some() && flow == ControlFlow::Wait {
+            ControlFlow::WaitUntil(now + Duration::from_millis(50))
+        } else {
+            flow
+        });
     }
 }
 /// clouds.png as filled cells (`CloudRenderer.prepare`: alpha 10 or more).
@@ -19468,6 +19514,7 @@ impl<'a> Game<'a> {
             pause_focus: None,
             world_accounts: None,
             pending_account_switch: None,
+            ely_sign_in: None,
             death_focus: None,
             focus_screen: 0,
             previous_mode: None,
@@ -21024,8 +21071,9 @@ impl ApplicationHandler for App {
         }
     }
     fn exiting(&mut self, event_loop: &ActiveEventLoop) {
-        if let App::Ready(game) = self {
-            game.exiting(event_loop);
+        match self {
+            App::Ready(game) => game.exiting(event_loop),
+            App::Loading(loading) => loading.menu.finish_accounts_on_exit(),
         }
     }
 }
@@ -21218,11 +21266,7 @@ pub fn run_with() -> Result<()> {
         && !options.headless
         && horizon_client::auth::current().is_none()
     {
-        let manager = horizon_account_manager::Manager::open(horizon_client::logging::player_dir());
-        options
-            .player_name
-            .get_or_insert_with(|| manager.default_name().to_owned());
-        options.offline_accounts = Some(manager);
+        options.load_accounts(horizon_client::logging::player_dir());
     }
     // Someone is playing: the anonymous ping behind the launcher's "N playing now", and the
     // official server in their list (servers.dat in the game folder, the working directory). Not
@@ -21675,7 +21719,7 @@ mod tests {
 
     #[test]
     fn switching_accounts_after_leaving_keeps_the_title_menu_open() {
-        use horizon_account_manager::{Change, Manager};
+        use horizon_account_manager::{Change, Key, Manager};
         let dir = std::env::temp_dir().join(format!(
             "horizon-account-switch-{}-{}",
             std::process::id(),
@@ -21688,16 +21732,39 @@ mod tests {
         let mut manager = Manager::open(dir.clone());
         let old = manager.default_name().to_owned();
         let next = "NextPlayer";
-        manager.apply(Change::Add(next.into()), &old).unwrap();
+        manager
+            .apply(Change::AddLocal(next.into()), &Key::local(&old))
+            .unwrap();
 
         let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
         options.player_name = Some(old);
         options.offline_accounts = Some(manager);
         let mut title = Title::new(dir.join("saves"), &dir).with_accounts(true);
-        options.switch_account_after_close(&mut title, next.to_owned());
+        options.switch_account_after_close(&mut title, Key::local(next));
 
         assert_eq!(options.player_name(), next);
         assert!(matches!(title.mode, horizon_client::title::Mode::Main));
+
+        // The destination was present before the world closed, but another
+        // process removed it during the save. Revalidating must keep P1's
+        // current identity and put the error on the title's account screen.
+        let active = Key::local(next);
+        let target = Key::local("Departing");
+        let manager = options.offline_accounts.as_mut().unwrap();
+        manager
+            .apply(Change::AddLocal("Departing".into()), &active)
+            .unwrap();
+        manager.check_use(&target).unwrap();
+        Manager::open(dir.clone())
+            .apply(Change::Remove(target.clone()), &active)
+            .unwrap();
+        options.switch_account_after_close(&mut title, target);
+        assert_eq!(options.active_account(), active);
+        assert_eq!(Manager::open(dir.clone()).default_key(), &active);
+        assert!(matches!(
+            title.mode,
+            horizon_client::title::Mode::Accounts(_)
+        ));
         std::fs::remove_dir_all(dir).unwrap();
     }
 

@@ -500,11 +500,77 @@ pub(super) enum ServicesKeys {
     /// `canValidateProfileKeys()` is false: none could be had.
     Missing,
 }
-/// The signed-in account's `/minecraft/profile` fetch after joining.
+/// The signed-in account's public appearance for this connection.
 enum OwnProfile {
     Idle,
     Fetching(std::sync::mpsc::Receiver<Option<horizon_client::skins::Textures>>),
     Done(Option<horizon_client::skins::Textures>),
+    Ely(ElyOwnProfile),
+}
+
+struct ElyOwnProfile {
+    uuid: u128,
+    textures: Option<horizon_client::skins::Textures>,
+    request: Option<std::sync::mpsc::Receiver<Option<horizon_client::skins::Textures>>>,
+    next_poll: std::time::Instant,
+}
+
+impl ElyOwnProfile {
+    fn new(uuid: u128) -> Self {
+        Self {
+            uuid,
+            textures: None,
+            request: None,
+            next_poll: std::time::Instant::now(),
+        }
+    }
+
+    fn poll(&mut self) {
+        use std::{
+            sync::mpsc,
+            time::{Duration, Instant},
+        };
+
+        const INTERVAL: Duration = Duration::from_secs(15);
+        const RETRY: Duration = Duration::from_secs(60);
+        let now = Instant::now();
+        if let Some(request) = &self.request {
+            let result = match request.try_recv() {
+                Ok(result) => result,
+                Err(mpsc::TryRecvError::Empty) => return,
+                Err(mpsc::TryRecvError::Disconnected) => None,
+            };
+            self.request = None;
+            self.next_poll = now + RETRY;
+            if let Some(textures) = result {
+                self.textures = Some(textures);
+                self.next_poll = now + INTERVAL;
+            }
+        } else if now >= self.next_poll {
+            let uuid = self.uuid;
+            let (send, recv) = mpsc::channel();
+            if std::thread::Builder::new()
+                .name("Ely.by skin".into())
+                .spawn(move || {
+                    let _ = send.send(horizon_client::skins::ely_own_textures(uuid));
+                })
+                .is_ok()
+            {
+                self.request = Some(recv);
+            } else {
+                self.next_poll = now + RETRY;
+            }
+        }
+    }
+
+    fn apply(&self, player: u128, entries: &mut Vec<(u128, horizon_client::skins::Textures)>) {
+        // A server may still send the skin it cached at login. An empty
+        // profile from Ely.by also overrides that stale property.
+        if let Some(textures) = &self.textures {
+            entries.retain(|(uuid, _)| *uuid != player);
+            entries.push((player, textures.clone()));
+        }
+    }
 }
 
 pub(super) struct Remote {
@@ -978,7 +1044,22 @@ impl Game<'_> {
         }
         // A signed-in account always plays under its own name; a splitscreen player signs in
         // with its own account when it picked one.
-        let auth = self.auth();
+        let ely = self
+            .options
+            .active_ely
+            .filter(|_| !self.options.split_guest);
+        if local.is_none() && ely.is_some() {
+            self.options.sync_ely_name();
+        }
+        let auth = self.microsoft_auth().or_else(|| {
+            let uuid = ely.filter(|_| local.is_none())?;
+            let manager = self.options.offline_accounts.clone()?;
+            Some(Arc::new(horizon_client::auth::AuthSession::ely(
+                self.options.player_name(),
+                uuid,
+                manager,
+            )))
+        });
         let name = auth.as_ref().map_or(name, |a| a.name.as_str());
         let user = auth.as_ref().map_or_else(
             || {
@@ -1090,22 +1171,28 @@ impl Game<'_> {
         let chat_tree = self.chat_tree_for(None);
         // Minecraft.services() has the keys wherever the game is played, single player's own
         // server included: its guests' chat keys are checked against them.
-        let services_keys = Arc::new(std::sync::Mutex::new(ServicesKeys::Pending));
-        let slot = services_keys.clone();
-        let _ = std::thread::Builder::new()
-            .name("Services keys".into())
-            .spawn(move || {
-                use horizon_client::server::profiles;
-                let keys = profiles::fetch_profile_key_keys(&profiles::discovery_url());
-                *slot.lock().unwrap_or_else(|e| e.into_inner()) = match keys {
-                    Ok(keys) if !keys.is_empty() => ServicesKeys::Ready(keys),
-                    Ok(_) => ServicesKeys::Missing,
-                    Err(why) => {
-                        log::error!("Horizon: {why}");
-                        ServicesKeys::Missing
-                    }
-                };
-            });
+        let services_keys = Arc::new(std::sync::Mutex::new(if ely.is_some() {
+            ServicesKeys::Missing
+        } else {
+            ServicesKeys::Pending
+        }));
+        if ely.is_none() {
+            let slot = services_keys.clone();
+            let _ = std::thread::Builder::new()
+                .name("Services keys".into())
+                .spawn(move || {
+                    use horizon_client::server::profiles;
+                    let keys = profiles::fetch_profile_key_keys(&profiles::discovery_url());
+                    *slot.lock().unwrap_or_else(|e| e.into_inner()) = match keys {
+                        Ok(keys) if !keys.is_empty() => ServicesKeys::Ready(keys),
+                        Ok(_) => ServicesKeys::Missing,
+                        Err(why) => {
+                            log::error!("Horizon: {why}");
+                            ServicesKeys::Missing
+                        }
+                    };
+                });
+        }
         self.remote = Some(Remote {
             session,
             save_folder: None,
@@ -1194,7 +1281,9 @@ impl Game<'_> {
             players: HashMap::new(),
             tab_players: HashMap::new(),
             skin_textures: HashMap::new(),
-            own_profile: OwnProfile::Idle,
+            own_profile: ely.map_or(OwnProfile::Idle, |id| {
+                OwnProfile::Ely(ElyOwnProfile::new(id))
+            }),
             skins: HashMap::new(),
             skins_revision: 0,
             published_skins: None,
@@ -1259,7 +1348,7 @@ impl Game<'_> {
         let info = self
             .settings
             .client_information(client_view_distance(self.settings.render_distance));
-        let auth = self.auth();
+        let auth = self.microsoft_auth();
         let name = auth.as_ref().map_or("ReplayPlayer", |a| a.name.as_str());
         let user = auth.as_ref().map_or_else(
             || {
@@ -1474,8 +1563,9 @@ impl Game<'_> {
             return self.begin_closing_save(false);
         }
         horizon_client::spans::startup::cancel_world_opening();
+        self.ely_sign_in = None;
         self.world_accounts = None;
-        let account = self
+        let mut account = self
             .pending_account_switch
             .take()
             .filter(|_| reason.is_none());
@@ -1510,10 +1600,14 @@ impl Game<'_> {
             self.native_client_disconnecting();
         }
         if let Some(mut r) = self.remote.take() {
-            r.session.disconnect();
+            let initiated = r.session.disconnect_with_status();
+            if !initiated && self.integrated.is_none() {
+                account = None;
+            }
         }
         super::lan::forget_sync_data();
         self.gui.atlas.clear_object_skins();
+        *self.skin_profiles.borrow_mut() = horizon_client::skins::Resolver::new();
         self.server_packs_disconnect();
         self.code_of_conduct = None;
         self.reset_tutorial();
@@ -1564,6 +1658,7 @@ impl Game<'_> {
             r.clear_sections(self.world.layout());
         }
         let saves = std::env::current_dir()?.join("saves");
+        self.options.sync_ely_name();
         let mut title = horizon_client::title::Title::new(saves.clone(), &self.options.resources)
             .with_user(|| self.options.player_name())
             .with_accounts(self.options.accounts_available());
@@ -2095,8 +2190,9 @@ impl Game<'_> {
         )
     }
 
-    /// This player's account: a splitscreen player's own, else the game's (P1's).
-    pub(super) fn auth(&self) -> Option<std::sync::Arc<horizon_client::auth::AuthSession>> {
+    /// Launcher-provided Microsoft session for services and chat certificates.
+    /// Ely accounts are resolved separately by the connection worker.
+    pub(super) fn microsoft_auth(&self) -> Option<Arc<horizon_client::auth::AuthSession>> {
         match self.options.split_guest {
             true => self.split_auth.clone(),
             false => horizon_client::auth::current(),
@@ -5347,8 +5443,11 @@ impl Game<'_> {
                                     } else {
                                         Signature::Unsigned
                                     };
-                                    let textures =
-                                        skins::unpack(&t.value, signature, &skins::TEXTURE_URIS);
+                                    let textures = if matches!(r.own_profile, OwnProfile::Ely(_)) {
+                                        skins::unpack_ely(&t.value)
+                                    } else {
+                                        skins::unpack(&t.value, signature, &skins::TEXTURE_URIS)
+                                    };
                                     r.skin_textures.entry(e.uuid).or_insert(textures);
                                 }
                             }
@@ -5758,7 +5857,7 @@ impl Game<'_> {
         }
     }
     fn poll_own_profile(&mut self) {
-        let auth = self.auth();
+        let auth = self.microsoft_auth();
         let Some(r) = self.remote.as_mut() else {
             return;
         };
@@ -5772,7 +5871,7 @@ impl Game<'_> {
                 std::thread::Builder::new()
                     .name("Own profile".into())
                     .spawn(move || {
-                        let _ = send.send(horizon_client::auth::own_textures(auth.as_ref()));
+                        let _ = send.send(horizon_client::auth::own_textures(&auth));
                     })
                     .ok();
                 r.own_profile = OwnProfile::Fetching(recv);
@@ -5783,6 +5882,7 @@ impl Game<'_> {
                 }
             }
             OwnProfile::Done(_) => {}
+            OwnProfile::Ely(profile) => profile.poll(),
         }
     }
     /// `PlayerInfo.getSkin` for every player entity, including NPCs that are
@@ -5830,19 +5930,16 @@ impl Game<'_> {
             return;
         };
         let local = local.unwrap_or(r.profile);
+        let ely_connection = matches!(r.own_profile, OwnProfile::Ely(_));
         let mut entries = skin_entries(
             &r.level_players,
             &r.skin_textures,
             &mut r.level_player_textures,
         );
-        let own = match &r.own_profile {
-            OwnProfile::Done(Some(t)) => Some(t.clone()),
-            _ => None,
-        };
-        // Minecraft.profileFuture: the signed-in account's active skin and cape
-        // from `/minecraft/profile` when the server sent none (single player) or
-        // only a skin without the equipped cape.
-        if let Some(own) = own {
+        if let OwnProfile::Ely(profile) = &r.own_profile {
+            profile.apply(local, &mut entries);
+        } else if let OwnProfile::Done(Some(own)) = &r.own_profile {
+            // Microsoft only fills in textures that the server did not send.
             if let Some((_, t)) = entries.iter_mut().find(|(u, _)| *u == local) {
                 if t.skin.is_none() {
                     t.skin = own.skin.clone();
@@ -5855,7 +5952,7 @@ impl Game<'_> {
                 }
             } else if own.skin.is_some() || own.cape.is_some() {
                 entries.retain(|(u, _)| *u != local);
-                entries.push((local, own));
+                entries.push((local, own.clone()));
             }
         }
         let mut resolved: Vec<(u128, String)> = Vec::new();
@@ -5864,13 +5961,15 @@ impl Game<'_> {
         // PlayerSkin.cape of each resolved skin.
         let mut capes: HashMap<u128, String> = HashMap::new();
         for (uuid, textures) in entries {
-            // PlayerInfo.createSkinLookup: only the local player's own skin
-            // may be unsigned.
+            // On Ely connections the provider's allowlist applies to unsigned
+            // player properties. The Microsoft lookup keeps its signature rule.
             let skin = {
                 let mut downloads = self.skin_downloads.borrow_mut();
-                horizon_client::skins::lookup(&textures, uuid != local, |kind, url| {
-                    downloads.state(kind, url)
-                })
+                horizon_client::skins::lookup(
+                    &textures,
+                    !ely_connection && uuid != local,
+                    |kind, url| downloads.state(kind, url),
+                )
             };
             if let Some(skin) = skin {
                 if textures.slim {
@@ -5880,11 +5979,23 @@ impl Game<'_> {
                     capes.insert(uuid, cape);
                 }
                 resolved.push((uuid, skin));
+            } else if ely_connection
+                && textures.skin.is_none()
+                && let Some(url) = &textures.cape
+                && self
+                    .skin_downloads
+                    .borrow_mut()
+                    .state(horizon_client::skins::Kind::Cape, url)
+                    == horizon_client::skins::Download::Ready
+                && let Some(cape) = horizon_client::skins::cape(&textures)
+            {
+                capes.insert(uuid, cape);
             }
         }
         // An offline name's skin from the launcher, where neither the server
         // nor an account gives the local player one.
-        if !resolved.iter().any(|(u, _)| *u == local)
+        if !ely_connection
+            && !resolved.iter().any(|(u, _)| *u == local)
             && let Some((rgba, is_slim)) = horizon_client::skins::offline_skin()
         {
             const OFFLINE: &str = "horizon/offline_skin";
@@ -5897,7 +6008,8 @@ impl Game<'_> {
             resolved.push((local, OFFLINE.into()));
         }
         // An offline name's cape from the launcher, where the profile has none.
-        if !capes.contains_key(&local)
+        if !ely_connection
+            && !capes.contains_key(&local)
             && let Some(rgba) = horizon_client::skins::offline_cape()
         {
             const OFFLINE: &str = "capes/offline";
@@ -11610,6 +11722,38 @@ fn client_has_level(logged_in: bool, reconfiguring: Option<u64>) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn ely_skin_updates_override_the_server_cache_and_survive_failed_polls() {
+        use super::ElyOwnProfile;
+        use horizon_client::skins::Textures;
+        use std::sync::mpsc;
+
+        // The local server's player ID can differ from the Ely.by profile ID.
+        let mut profile = ElyOwnProfile::new(2);
+        let old = Textures {
+            skin: Some("old-skin".into()),
+            ..Textures::default()
+        };
+        let updated = Textures {
+            skin: Some("new-skin".into()),
+            ..Textures::default()
+        };
+        for (answer, shown) in [
+            (Some(updated.clone()), updated.clone()),
+            (None, updated),
+            (Some(Textures::default()), Textures::default()),
+        ] {
+            let (send, recv) = mpsc::channel();
+            profile.request = Some(recv);
+            send.send(answer).unwrap();
+            profile.poll();
+
+            let mut entries = vec![(1, old.clone()), (3, old.clone())];
+            profile.apply(1, &mut entries);
+            assert_eq!(entries, vec![(3, old.clone()), (1, shown)]);
+        }
+    }
+
     use super::{
         boat_interact_passes, client_has_level, hold_server_fire, item_frame_interact_passes,
         keep_client_state, open_hash_order, remote_object_swings, remote_use_swings, shape_meets,

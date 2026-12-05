@@ -13,6 +13,7 @@ use winit::{event::KeyEvent, keyboard::ModifiersState};
 #[derive(Default)]
 pub(super) struct StartupMenu {
     title: Option<Title>,
+    ely_sign_in: Option<accounts::SignIn>,
     options: OptionsUi,
     options_open: bool,
     /// The credits from Credits & Attribution, and their last frame.
@@ -54,6 +55,10 @@ pub(super) struct StartupMenu {
 }
 
 impl StartupMenu {
+    pub(super) fn finish_accounts_on_exit(&mut self) {
+        accounts::SignIn::finish_on_exit(&mut self.ely_sign_in);
+    }
+
     pub(super) fn accounts_visible(&self) -> bool {
         self.pending.is_none()
             && self.win.is_none()
@@ -124,6 +129,7 @@ impl StartupMenu {
     }
 
     pub(super) fn handoff(&mut self, game: &mut Game<'_>) {
+        game.ely_sign_in = self.ely_sign_in.take();
         game.title = self
             .title
             .take()
@@ -288,6 +294,9 @@ impl StartupMenu {
             return Action::None;
         }
         match event.physical_key {
+            PhysicalKey::Code(KeyCode::Escape) if title.accounts_waiting() => {
+                return Action::AccountCancel;
+            }
             PhysicalKey::Code(KeyCode::Escape) => title.escape(),
             PhysicalKey::Code(KeyCode::F5) => title.refresh_servers(),
             PhysicalKey::Code(KeyCode::Tab) => {
@@ -715,6 +724,14 @@ impl Loading {
 
     /// The Realms screen's join, once its address came back: queued like a click on a server.
     pub(super) fn poll_menu_realms(&mut self, event_loop: &dyn EventLoopCtl) {
+        if let Some(options) = &mut self.options {
+            accounts::SignIn::poll(
+                &mut self.menu.ely_sign_in,
+                options,
+                self.menu.title.as_mut(),
+                self.window.as_deref(),
+            );
+        }
         if let Some(action) = self
             .menu
             .title
@@ -735,6 +752,22 @@ impl Loading {
             Action::Account(change) => {
                 if let (Some(options), Some(title)) = (&mut self.options, &mut self.menu.title) {
                     options.change_account(title, change);
+                }
+            }
+            Action::AccountSignIn(expected) => {
+                if let (Some(options), Some(title)) = (&mut self.options, &mut self.menu.title) {
+                    accounts::SignIn::start(
+                        &mut self.menu.ely_sign_in,
+                        options,
+                        title,
+                        self.window.clone(),
+                        expected,
+                    );
+                }
+            }
+            Action::AccountCancel => {
+                if let (Some(options), Some(title)) = (&mut self.options, &mut self.menu.title) {
+                    accounts::SignIn::cancel(&mut self.menu.ely_sign_in, options, title);
                 }
             }
             Action::Quit => event_loop.exit(),
@@ -1012,6 +1045,7 @@ impl Loading {
                     return Ok(());
                 }
                 self.save_menu_settings();
+                self.menu.finish_accounts_on_exit();
                 event_loop.exit();
             }
             WindowEvent::Resized(size) => {

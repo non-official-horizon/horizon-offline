@@ -65,6 +65,9 @@ pub fn allowed(reason: &str, key: Option<&str>, from_server: bool) -> bool {
 /// decides. Prefix match, so a key's arguments' variants
 /// (`multiplayer.disconnect.banned.expiration`) share the base's verdict.
 fn classified_key(key: &str) -> Option<bool> {
+    if key.starts_with("horizon.accounts.ely.") {
+        return Some(key == "horizon.accounts.ely.network");
+    }
     // The keyword lists above, as the keys those texts carry: bans, kicks,
     // whitelists, version refusals, the account's session refusals and
     // Horizon's own refusals: never. Shutdowns, timeouts, a full server, a
