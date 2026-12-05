@@ -418,6 +418,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn coords_advertises_all_forms_to_non_operator_guests() {
+        use crate::command::{Registries, network, vanilla};
+
+        let tree = CommandTree { root: Value::Null };
+        let builtin = Builtin::default();
+        let extras = [crate::command_extras::command_tree()];
+        let packet = tree.packet_with_roots(0, false, &builtin, &extras, &[], &[]);
+        let guest = network::from_packet(&packet, vanilla::dispatcher());
+        let registries = Registries::default();
+        for input in ["coords", "coords share", "coords share Alex"] {
+            assert!(guest.parse(input, &registries).executable().is_ok());
+        }
+        let input = "coords sh";
+        let parsed = guest.parse(input, &registries);
+        let (_, suggestions, ask) =
+            guest.client_suggestions_asking(&parsed, input.len(), &registries);
+        assert!(!ask);
+        assert_eq!(suggestions.len(), 1);
+        assert_eq!(suggestions[0].text, "share");
+
+        let input = "coords share Al";
+        let parsed = guest.parse(input, &registries);
+        assert!(
+            guest
+                .client_suggestions_asking(&parsed, input.len(), &registries)
+                .2
+        );
+    }
+
+    #[test]
     fn gm_completes_modes_and_players_from_the_server_packet() {
         use crate::command::{Registries, network, vanilla};
 

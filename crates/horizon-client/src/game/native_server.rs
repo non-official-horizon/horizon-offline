@@ -1322,7 +1322,8 @@ impl Game<'_> {
         let extras = super::tempban::moderation_commands(self.server_lists.is_some());
         commands.extend(extras.iter().cloned());
         let (tree, mut levels, problems) = command_tree(&commands, |name| {
-            name == command_extras::GM || host.hub.vanilla_command(name)
+            matches!(name, command_extras::GM | command_extras::COORDS)
+                || host.hub.vanilla_command(name)
         });
         for p in problems {
             log::warn!("Horizon: a native mod's command was left out: {p}");

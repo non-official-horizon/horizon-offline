@@ -1,6 +1,6 @@
 //! The fork's commands, added to the runtime tree and advertised to clients.
 use horizon_command::{
-    Arg, ArgType, Context, Dispatcher,
+    Arg, ArgType, Context, Dispatcher, Suggests,
     args::GameMode,
     vanilla::{self, GAMEMASTERS, PLAYERS},
 };
@@ -8,7 +8,9 @@ use serde_json::{Map, Value, json};
 use std::sync::{Mutex, OnceLock};
 
 pub const GM: &str = "gm";
+pub const COORDS: &str = "coords";
 pub const PLAYER: &str = "player";
+const SHARE: &str = "share";
 const MODE: &str = "mode";
 const NUMERIC_MODES: [(&str, GameMode); 4] = [
     ("0", GameMode::Survival),
@@ -52,6 +54,29 @@ fn register(tree: &mut Dispatcher) {
         let player = tree.argument(mode, PLAYER, PLAYERS);
         tree.executes(player, GM);
     }
+
+    let coords = tree.literal(0, COORDS);
+    tree.executes(coords, COORDS);
+    let share = tree.literal(coords, SHARE);
+    tree.executes(share, COORDS);
+    let player = tree.argument(share, PLAYER, ArgType::Str);
+    tree.suggests(player, Suggests::OnlinePlayers);
+    tree.executes(player, COORDS);
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Coords<'a> {
+    Show,
+    Broadcast,
+    Private(&'a str),
+}
+
+pub fn coords(context: &Context) -> Coords<'_> {
+    match context.get(PLAYER) {
+        Some(Arg::Str(name)) => Coords::Private(name),
+        _ if context.has(SHARE) => Coords::Broadcast,
+        _ => Coords::Show,
+    }
 }
 
 pub fn game_mode(context: &Context) -> Option<GameMode> {
@@ -87,11 +112,26 @@ pub fn command_tree() -> &'static Value {
                 "executable": true, "children": { (PLAYER): player }
             }),
         );
-        json!({"type": "root", "children": { (GM): {
-            "type": "literal",
-            "permissions": {"type": "require", "permission": {"level": "gamemasters"}},
-            "children": modes,
-        }}})
+        json!({"type": "root", "children": {
+            (GM): {
+                "type": "literal",
+                "permissions": {"type": "require", "permission": {"level": "gamemasters"}},
+                "children": modes,
+            },
+            (COORDS): {
+                "type": "literal", "executable": true, "children": {
+                    (SHARE): {
+                        "type": "literal", "executable": true, "children": {
+                            (PLAYER): {
+                                "type": "argument", "parser": "brigadier:string",
+                                "properties": {"type": "phrase"},
+                                "suggestions": "minecraft:ask_server", "executable": true,
+                            }
+                        }
+                    }
+                }
+            }
+        }})
     })
 }
 
@@ -99,6 +139,38 @@ pub fn command_tree() -> &'static Value {
 mod tests {
     use super::*;
     use horizon_command::Registries;
+
+    #[test]
+    fn coords_modes_and_recipient_suggestions_need_no_permissions() {
+        let tree = game_dispatcher();
+        let registries = Registries {
+            players: vec!["Alex".into(), "Steve".into(), "Sam!".into()],
+            ..Default::default()
+        };
+        for (input, expected) in [
+            ("coords", Coords::Show),
+            ("coords share", Coords::Broadcast),
+            ("coords share Alex", Coords::Private("Alex")),
+            (r#"coords share "Sam!""#, Coords::Private("Sam!")),
+        ] {
+            let parsed = tree.parse(input, &registries);
+            let (context, command) = parsed.executable().unwrap();
+            assert_eq!(command, COORDS);
+            assert_eq!(coords(context), expected);
+        }
+        for input in ["coords Alex", "coords share @a", "coords share Alex Steve"] {
+            assert!(tree.parse(input, &registries).executable().is_err());
+        }
+        for (input, expected) in [
+            ("coords share Al", "Alex"),
+            ("coords share Sa", r#""Sam!""#),
+        ] {
+            let parse = tree.parse(input, &registries);
+            let (_, suggestions) = tree.suggestions(&parse, input.len(), &registries);
+            assert_eq!(suggestions.len(), 1);
+            assert_eq!(suggestions[0].text, expected);
+        }
+    }
 
     #[test]
     fn gm_resolves_names_and_numbers_with_vanilla_permissions() {

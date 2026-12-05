@@ -1,4 +1,9 @@
 {
+  "horizon.coords.axes": "X: %s, Y: %s, Z: %s",
+  "horizon.coords.location": "%s · %s",
+  "horizon.coords.overworld": "Overworld",
+  "horizon.coords.nether": "Nether",
+  "horizon.coords.end": "The End",
   "horizon.accounts.manage": "Manage Accounts...",
   "horizon.accounts.title": "Manage Minecraft Accounts",
   "horizon.accounts.active": "Active account: %s",

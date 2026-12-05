@@ -2,6 +2,7 @@
 //! entity selectors resolved against the game, vanilla feedback and errors.
 mod admin;
 pub(super) mod compute;
+mod coords;
 mod data;
 pub(super) use data::place_summoned;
 mod effects;
@@ -1074,6 +1075,7 @@ impl Game<'_> {
                 };
                 self.change_game_mode(ctx, mode, command_extras::PLAYER)
             }
+            command_extras::COORDS => self.cmd_coords(command_extras::coords(ctx)),
             "defaultgamemode" => {
                 let Some(Arg::GameMode(m)) = ctx.get("gamemode") else {
                     return Ok(0);

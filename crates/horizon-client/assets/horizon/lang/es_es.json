@@ -1,4 +1,9 @@
 {
+  "horizon.coords.axes": "X: %s, Y: %s, Z: %s",
+  "horizon.coords.location": "%s · %s",
+  "horizon.coords.overworld": "Superficie",
+  "horizon.coords.nether": "Inframundo",
+  "horizon.coords.end": "El End",
   "horizon.extras.header.world": "Mundo",
   "horizon.extras.pregen": "Pregeneración de chunks",
   "horizon.extras.pregen.tooltip": "Activa /pregen en tus mundos de un jugador y de LAN. Con los trucos activados, usa /pregen start para generar una zona antes de explorarla. No activa el comando en los servidores a los que te unes.",

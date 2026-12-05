@@ -3616,7 +3616,10 @@ impl Game<'_> {
         // follows its Allow Commands, and a dedicated server leaves it to
         // the ops list (the guest's permission level).
         let allowed = self.options.dedicated.is_some() || self.allow_commands();
-        if !integrated && (!host.settings.guest_commands || !allowed) {
+        if words[0] != command_extras::COORDS
+            && !integrated
+            && (!host.settings.guest_commands || !allowed)
+        {
             host.hub.send_to(
                 conn,
                 &C::SystemChat(play::SystemChat {
@@ -3775,12 +3778,17 @@ impl Game<'_> {
         // The completions come from the server's players and lists, not from the host's own registries: a
         // dedicated server has no local player (they would list "Player"), and a LAN world's guests are not in
         // the host's list.
-        let mut players = if self.options.dedicated.is_some() {
-            Vec::new()
-        } else {
-            self.ui.registries.players.clone()
-        };
-        players.extend(host.hub.guests.iter().map(|g| g.name.clone()));
+        let mut players = Vec::new();
+        if self.player.is_some() && self.lan_acting.is_none() {
+            players.push(self.acting_player_name().to_owned());
+        }
+        players.extend(
+            host.hub
+                .guests
+                .iter()
+                .filter(|g| g.placed)
+                .map(|g| g.name.clone()),
+        );
         let (ops, banned_players, banned_ips, whitelisted) = match &self.server_lists {
             Some(lists) => {
                 let l = lists.lock().unwrap();

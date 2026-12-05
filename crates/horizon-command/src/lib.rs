@@ -315,6 +315,8 @@ pub enum Suggests {
     /// SuggestionProviders.ASK_SERVER: the server completes the node
     /// (ClientSuggestionProvider.customSuggestion); nothing locally.
     AskServer,
+    /// The names of online players, without selector suggestions.
+    OnlinePlayers,
     /// OpCommand: the online players who are not operators.
     NonOperators,
     /// DeOpCommands: the operators' names (PlayerList.getOpNames).
@@ -722,6 +724,23 @@ impl Suggests {
             }
             Suggests::Triggers => {
                 builder.suggest_matching(reg.trigger_objectives.iter().map(String::as_str))
+            }
+            Suggests::OnlinePlayers => {
+                let prefix = builder.remaining_lower();
+                for name in &reg.players {
+                    // Offline login also allows names with punctuation that
+                    // Brigadier requires to be quoted.
+                    let candidate = if name.chars().all(Reader::is_allowed_in_unquoted) {
+                        name.clone()
+                    } else {
+                        format!("\"{}\"", name.replace('\\', "\\\\").replace('"', "\\\""))
+                    };
+                    if args::matches_sub_str(&prefix, &name.to_lowercase())
+                        || args::matches_sub_str(&prefix, &candidate.to_lowercase())
+                    {
+                        builder.suggest(candidate);
+                    }
+                }
             }
             Suggests::NonOperators => {
                 let listed = |name: &&String| !reg.ops.iter().any(|o| o.eq_ignore_ascii_case(name));
