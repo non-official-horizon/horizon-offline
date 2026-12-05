@@ -1073,7 +1073,7 @@ impl Game<'_> {
                 let Some(mode) = command_extras::game_mode(ctx) else {
                     return Ok(0);
                 };
-                self.change_game_mode(ctx, mode, command_extras::PLAYER)
+                self.change_game_mode_for_targets(ctx, mode, command_extras::PLAYER)
             }
             command_extras::COORDS => self.cmd_coords(command_extras::coords(ctx)),
             "defaultgamemode" => {
@@ -1268,10 +1268,15 @@ impl Game<'_> {
         let Some(Arg::GameMode(mode)) = ctx.get("gamemode").cloned() else {
             return Ok(0);
         };
-        self.change_game_mode(ctx, mode, "target")
+        self.change_game_mode_for_targets(ctx, mode, "target")
     }
 
-    fn change_game_mode(&mut self, ctx: &Context, mode: GameMode, player: &str) -> R<i32> {
+    fn change_game_mode_for_targets(
+        &mut self,
+        ctx: &Context,
+        mode: GameMode,
+        player: &str,
+    ) -> R<i32> {
         let targets = if ctx.get(player).is_some() {
             self.entities(ctx, player, true)?
         } else {
