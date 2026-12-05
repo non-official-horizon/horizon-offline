@@ -844,6 +844,27 @@ pub fn ely_own_textures(id: u128) -> Option<Textures> {
     )
 }
 
+/// Public account preview: the 8×8 face and hat layer, side by side in RGBA.
+/// Like the in-world skin lookup, this uses the Ely texture allowlist.
+pub fn fetch_ely_face(id: u128) -> Option<Vec<u8>> {
+    let skin = ely_own_textures(id)?.skin?;
+    let bytes = http_get_bounded(&skin, 0, 1 << 20)?;
+    let (width, height, rgba) = crate::hud::decode_bytes(&bytes).ok()?;
+    let skin = process_legacy_skin(width, height, &rgba)?;
+    Some(face_layers(&skin))
+}
+
+fn face_layers(skin: &[u8]) -> Vec<u8> {
+    let mut face = Vec::with_capacity(16 * 8 * 4);
+    for y in 8..16 {
+        for x in [8, 40] {
+            let start = (y * 64 + x) * 4;
+            face.extend_from_slice(&skin[start..start + 8 * 4]);
+        }
+    }
+    face
+}
+
 /// Where a texture download stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Download {
@@ -1319,6 +1340,24 @@ pub fn sha1(data: &[u8]) -> [u8; 20] {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn account_face_uses_the_skin_face_and_hat_uvs() {
+        let mut skin = vec![0; 64 * 64 * 4];
+        for y in 0..64 {
+            for x in 0..64 {
+                let i = (y * 64 + x) * 4;
+                skin[i..i + 4].copy_from_slice(&[x as u8, y as u8, 0, 128]);
+            }
+        }
+        let face = super::face_layers(&skin);
+        assert_eq!(face.len(), 16 * 8 * 4);
+        for (row, y) in face.chunks_exact(16 * 4).zip(8..16) {
+            for (pixel, x) in row.chunks_exact(4).zip((8..16).chain(40..48)) {
+                assert_eq!(pixel, [x, y, 0, 128]);
+            }
+        }
+    }
+
     #[test]
     fn ely_textures_use_https_and_do_not_change_mojang_texture_trust() {
         use base64::Engine;

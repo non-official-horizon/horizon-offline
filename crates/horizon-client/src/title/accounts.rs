@@ -1,12 +1,17 @@
 use super::{Action, Button, HudAtlas, HudBatch, Mode, Title, centered, lang};
 use crate::{
+    hud::ACCOUNT_FACE_SLOTS,
     hud_layout, screen_draw, tab_list,
     text::{GREEN, Text},
     ui, widgets,
 };
 use horizon_account_manager::{Change, Error, Key, Manager};
 use horizon_protocol::crypto::{offline_uuid, uuid_string};
-use std::cell::Cell;
+use std::{
+    cell::Cell,
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 
 pub(super) const OPEN: u8 = 90;
 pub(super) const BACK: u8 = 91;
@@ -74,12 +79,19 @@ fn entries(manager: &Manager) -> Vec<Account> {
         .collect()
 }
 
+#[derive(Debug, Default)]
+struct Avatars {
+    faces: HashMap<u128, Option<Arc<[u8]>>>,
+    loading: usize,
+}
+
 #[derive(Clone, Debug)]
 pub struct Screen {
     accounts: Vec<Account>,
     active: Key,
     default: Key,
     selected: Option<usize>,
+    avatars: Arc<Mutex<Avatars>>,
     scroll: Cell<ui::Scroll>,
     reveal_selection: Cell<bool>,
     pub(super) page: Page,
@@ -140,6 +152,7 @@ impl Title {
         self.mode = Mode::Accounts(Screen {
             selected: accounts.iter().position(|row| row.key == active),
             accounts,
+            avatars: Arc::default(),
             default: manager.default_key().clone(),
             active,
             scroll: Cell::default(),
@@ -223,6 +236,30 @@ impl Title {
 }
 
 impl Screen {
+    fn ely_face(&self, uuid: u128) -> Option<Arc<[u8]>> {
+        let mut avatars = self.avatars.lock().unwrap();
+        if let Some(face) = avatars.faces.get(&uuid) {
+            return face.clone();
+        }
+        if avatars.loading < 4 {
+            avatars.faces.insert(uuid, None);
+            let cache = self.avatars.clone();
+            if std::thread::Builder::new()
+                .name("Ely.by avatar".into())
+                .spawn(move || {
+                    let face = crate::skins::fetch_ely_face(uuid).map(Arc::from);
+                    let mut avatars = cache.lock().unwrap();
+                    avatars.faces.insert(uuid, face);
+                    avatars.loading -= 1;
+                })
+                .is_ok()
+            {
+                avatars.loading += 1;
+            }
+        }
+        None
+    }
+
     fn reload(&mut self, manager: &Manager, selected: Option<Key>) {
         self.accounts = entries(manager);
         self.default = manager.default_key().clone();
@@ -473,6 +510,7 @@ impl Screen {
         });
         let first = ((offset - 2.0).max(0.0) / ROW_HEIGHT) as usize;
         let mut faces = Vec::with_capacity(2);
+        let mut slots = 0..ACCOUNT_FACE_SLOTS;
         for (i, account) in self.accounts.iter().enumerate().skip(first) {
             let y = layout.row_y(i) - offset;
             if y >= layout.bottom {
@@ -501,18 +539,29 @@ impl Screen {
                     0xFF000000,
                 );
             }
-            tab_list::face(
-                &mut faces,
-                account.skin,
-                x as i32 + 3,
-                y as i32 + 2,
-                32,
-                true,
-                false,
-                u32::MAX,
-            );
-            hud_layout::paint(batch, atlas, &faces);
-            faces.clear();
+            let face_xy = [x as i32 + 3, y as i32 + 2];
+            let drawn = if let Key::Ely { uuid } = account.key
+                && let Some(face) = self.ely_face(uuid)
+                && let Some(slot) = slots.next()
+            {
+                draw_ely_face(batch, atlas, slot, face_xy, &face)
+            } else {
+                false
+            };
+            if !drawn {
+                tab_list::face(
+                    &mut faces,
+                    account.skin,
+                    face_xy[0],
+                    face_xy[1],
+                    32,
+                    true,
+                    false,
+                    u32::MAX,
+                );
+                hud_layout::paint(batch, atlas, &faces);
+                faces.clear();
+            }
             let name = Text::literal(account.label());
             let name = if account.key == self.active {
                 name.with_color(GREEN)
@@ -758,6 +807,37 @@ impl Screen {
         *focus = targets[index];
         self.field_focused = self.page == Page::Add && focus.is_none();
     }
+}
+
+fn draw_ely_face(
+    batch: &mut HudBatch,
+    atlas: &HudAtlas,
+    slot: usize,
+    [x, y]: [i32; 2],
+    face: &[u8],
+) -> bool {
+    let Some(rect) = atlas
+        .sprites
+        .get(&format!("horizon/account-face{slot}"))
+        .copied()
+    else {
+        return false;
+    };
+    batch.patches.push(crate::font::Patch {
+        x: (rect.u0 * atlas.width as f32).round() as u32,
+        y: (rect.v0 * atlas.height as f32).round() as u32,
+        width: 16,
+        height: 8,
+        rgba: face.to_vec(),
+    });
+    let mid = (rect.u0 + rect.u1) * 0.5;
+    for layer in [
+        crate::hud::Rect { u1: mid, ..rect },
+        crate::hud::Rect { u0: mid, ..rect },
+    ] {
+        batch.rect_uv(x as f32, y as f32, 32.0, 32.0, layer, u32::MAX);
+    }
+    true
 }
 
 fn error_key(error: &Error) -> &'static str {
