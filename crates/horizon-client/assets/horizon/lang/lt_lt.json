@@ -483,5 +483,9 @@
   "Pack settings": "Paketo nustatymai",
   "Built-in settings": "Integruoti nustatymai",
   "%s settings": "%s nustatymai",
-  "Settings made by the pack's author: they change only this pack.": "Paketo autoriaus sukurti nustatymai: jie keičia tik šį paketą."
+  "Settings made by the pack's author: they change only this pack.": "Paketo autoriaus sukurti nustatymai: jie keičia tik šį paketą.",
+  "horizon.graphics.entities": "Subjektai",
+  "horizon.graphics.clumps": "Sujunkite elementus ir XP",
+  "horizon.graphics.clumps.tooltip": "Sujungia netoliese esančius to paties tipo daiktų krūvas ir sujungia netoliese esančius XP orbus. Pašalina laukimo laiką tarp XP paėmimų jūsų priglobtuose pasauliuose.",
+  "horizon.graphics.clumps.host_only": "Tik priegloba gali pakeisti šį nustatymą."
 }

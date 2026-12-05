@@ -480,5 +480,9 @@
   "Pack settings": "Axustes do paquete",
   "Built-in settings": "Axustes integrados",
   "%s settings": "Axustes de %s",
-  "Settings made by the pack's author: they change only this pack.": "Axustes feitos polo autor do paquete: só cambian este paquete."
+  "Settings made by the pack's author: they change only this pack.": "Axustes feitos polo autor do paquete: só cambian este paquete.",
+  "horizon.graphics.entities": "Entidades",
+  "horizon.graphics.clumps": "Combina elementos e XP",
+  "horizon.graphics.clumps.tooltip": "Combina pilas de elementos próximos do mesmo tipo e combina orbes de XP próximos. Elimina o tempo de espera entre as recollidas de XP nos mundos que hospedas.",
+  "horizon.graphics.clumps.host_only": "Só o host pode cambiar esta configuración."
 }

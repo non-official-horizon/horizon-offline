@@ -416,5 +416,9 @@
   "Pack settings": "Pakketynstellingen",
   "Built-in settings": "Ynboude ynstellingen",
   "%s settings": "Ynstellingen fan %s",
-  "Settings made by the pack's author: they change only this pack.": "Ynstellingen makke troch de skriuwer fan it pakket: se feroarje allinnich dit pakket."
+  "Settings made by the pack's author: they change only this pack.": "Ynstellingen makke troch de skriuwer fan it pakket: se feroarje allinnich dit pakket.",
+  "horizon.graphics.entities": "Entiteiten",
+  "horizon.graphics.clumps": "Gearfoegje items en XP",
+  "horizon.graphics.clumps.tooltip": "Kombinearret tichtby items stacks fan itselde type en kombinearret tichtby XP orbs. Ferwideret de wachttiid tusken XP-pickups yn wrâlden dy't jo host.",
+  "horizon.graphics.clumps.host_only": "Allinnich de host kin dizze ynstelling feroarje."
 }

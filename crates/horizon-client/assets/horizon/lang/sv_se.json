@@ -468,5 +468,9 @@
   "Pack settings": "Paketinställningar",
   "Built-in settings": "Inbyggda inställningar",
   "%s settings": "Inställningar för %s",
-  "Settings made by the pack's author: they change only this pack.": "Inställningar gjorda av paketets upphovsperson: de ändrar bara det här paketet."
+  "Settings made by the pack's author: they change only this pack.": "Inställningar gjorda av paketets upphovsperson: de ändrar bara det här paketet.",
+  "horizon.graphics.entities": "Entiteter",
+  "horizon.graphics.clumps": "Slå samman objekt och XP",
+  "horizon.graphics.clumps.tooltip": "Kombinerar närliggande objektstaplar av samma typ och kombinerar närliggande XP-kulor. Tar bort väntetiden mellan XP-hämtningar i världar du är värd för.",
+  "horizon.graphics.clumps.host_only": "Endast värden kan ändra denna inställning."
 }

@@ -497,5 +497,9 @@
   "Pack settings": "Sztelōnki paczki",
   "Built-in settings": "Wbudowane sztelōnki",
   "%s settings": "Sztelōnki %s",
-  "Settings made by the pack's author: they change only this pack.": "Sztelōnki zrobiōne przez autora paczki: zmieniajōm ino tã paczka."
+  "Settings made by the pack's author: they change only this pack.": "Sztelōnki zrobiōne przez autora paczki: zmieniajōm ino tã paczka.",
+  "horizon.graphics.entities": "Podmioty",
+  "horizon.graphics.clumps": "Słōncz elymynta i XP",
+  "horizon.graphics.clumps.tooltip": "Łōnczy pobliskich stosōw przedmiotōw tyj samyj zorty i łōnczy pobliskich sfer XP. Usuwa czas ôczekowanio miyndzy pickupami XP we świacie, kere ôbsługujesz.",
+  "horizon.graphics.clumps.host_only": "Ino gospodorz może zmiynić to ustawiynie."
 }

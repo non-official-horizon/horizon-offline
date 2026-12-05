@@ -492,5 +492,9 @@
   "Pack settings": "Налады пакета",
   "Built-in settings": "Убудаваныя налады",
   "%s settings": "Налады %s",
-  "Settings made by the pack's author: they change only this pack.": "Налады, зробленыя аўтарам пакета: яны змяняюць толькі гэты пакет."
+  "Settings made by the pack's author: they change only this pack.": "Налады, зробленыя аўтарам пакета: яны змяняюць толькі гэты пакет.",
+  "horizon.graphics.entities": "Суб'екты",
+  "horizon.graphics.clumps": "Аб'яднаць элементы і XP",
+  "horizon.graphics.clumps.tooltip": "Аб'ядноўвае бліжэйшыя стэкі прадметаў аднаго тыпу і аб'ядноўвае бліжэйшыя шары XP. Выдаляе час чакання паміж атрыманнем XP у светах, якія вы размяшчаеце.",
+  "horizon.graphics.clumps.host_only": "Толькі гаспадар можа змяніць гэты параметр."
 }

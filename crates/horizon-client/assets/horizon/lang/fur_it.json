@@ -484,5 +484,9 @@
   "Pack settings": "Impostazions dal pachet",
   "Built-in settings": "Impostazions integradis",
   "%s settings": "Impostazions di %s",
-  "Settings made by the pack's author: they change only this pack.": "Impostazions fatis dal autôr dal pachet: a cambin dome chest pachet."
+  "Settings made by the pack's author: they change only this pack.": "Impostazions fatis dal autôr dal pachet: a cambin dome chest pachet.",
+  "horizon.graphics.entities": "Entitâts",
+  "horizon.graphics.clumps": "Unis elements e XP",
+  "horizon.graphics.clumps.tooltip": "Al cumbine pilas di ogjets dongje dal stes tip e al cumbine sferis XP dongje. Elimina il timp di spiete tra lis pickup di XP intai monts che tu ospitis.",
+  "horizon.graphics.clumps.host_only": "Dome l’ospit al pues cambiâ cheste impostazion."
 }

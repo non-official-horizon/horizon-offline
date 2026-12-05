@@ -453,5 +453,9 @@
   "Pack settings": "पैक की सेटिंग",
   "Built-in settings": "अंतर्निहित सेटिंग",
   "%s settings": "%s की सेटिंग",
-  "Settings made by the pack's author: they change only this pack.": "पैक के लेखक की बनाई सेटिंग: ये केवल इसी पैक को बदलती हैं।"
+  "Settings made by the pack's author: they change only this pack.": "पैक के लेखक की बनाई सेटिंग: ये केवल इसी पैक को बदलती हैं।",
+  "horizon.graphics.entities": "संस्थाएँ",
+  "horizon.graphics.clumps": "आइटम और XP मर्ज करें",
+  "horizon.graphics.clumps.tooltip": "एक ही प्रकार के आस-पास के आइटम स्टैक को जोड़ता है और आस-पास के XP ऑर्ब्स को जोड़ता है। आपके द्वारा होस्ट की जाने वाली दुनिया में XP पिकअप के बीच प्रतीक्षा समय को हटा देता है।",
+  "horizon.graphics.clumps.host_only": "केवल होस्ट ही इस सेटिंग को बदल सकता है."
 }

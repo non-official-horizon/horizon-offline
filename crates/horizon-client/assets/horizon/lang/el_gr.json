@@ -480,5 +480,9 @@
   "Pack settings": "Ρυθμίσεις πακέτου",
   "Built-in settings": "Ενσωματωμένες ρυθμίσεις",
   "%s settings": "Ρυθμίσεις %s",
-  "Settings made by the pack's author: they change only this pack.": "Ρυθμίσεις από τον δημιουργό του πακέτου: αλλάζουν μόνο αυτό το πακέτο."
+  "Settings made by the pack's author: they change only this pack.": "Ρυθμίσεις από τον δημιουργό του πακέτου: αλλάζουν μόνο αυτό το πακέτο.",
+  "horizon.graphics.entities": "οντότητες",
+  "horizon.graphics.clumps": "Συγχώνευση στοιχείων και XP",
+  "horizon.graphics.clumps.tooltip": "Συνδυάζει κοντινές στοίβες αντικειμένων του ίδιου τύπου και συνδυάζει κοντινές σφαίρες XP. Καταργεί το χρόνο αναμονής μεταξύ των παραλαβών XP σε κόσμους που φιλοξενείτε.",
+  "horizon.graphics.clumps.host_only": "Μόνο ο κεντρικός υπολογιστής μπορεί να αλλάξει αυτήν τη ρύθμιση."
 }

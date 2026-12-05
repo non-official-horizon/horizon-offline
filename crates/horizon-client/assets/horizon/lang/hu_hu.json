@@ -474,5 +474,9 @@
   "Pack settings": "Csomagbeállítások",
   "Built-in settings": "Beépített beállítások",
   "%s settings": "%s beállításai",
-  "Settings made by the pack's author: they change only this pack.": "A csomag szerzője által készített beállítások: csak ezt a csomagot módosítják."
+  "Settings made by the pack's author: they change only this pack.": "A csomag szerzője által készített beállítások: csak ezt a csomagot módosítják.",
+  "horizon.graphics.entities": "Entitások",
+  "horizon.graphics.clumps": "Egyesítse az elemeket és az XP-t",
+  "horizon.graphics.clumps.tooltip": "Kombinálja a közeli, azonos típusú tárgyhalmazokat, és egyesíti a közeli XP gömböket. Eltávolítja a várakozási időt az XP felvételei között az Ön által üzemeltetett világokban.",
+  "horizon.graphics.clumps.host_only": "Csak a gazdagép módosíthatja ezt a beállítást."
 }

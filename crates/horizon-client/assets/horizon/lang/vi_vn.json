@@ -496,5 +496,9 @@
   "Pack settings": "Cài đặt của gói",
   "Built-in settings": "Cài đặt tích hợp",
   "%s settings": "Cài đặt của %s",
-  "Settings made by the pack's author: they change only this pack.": "Cài đặt do tác giả gói tạo: chỉ thay đổi gói này."
+  "Settings made by the pack's author: they change only this pack.": "Cài đặt do tác giả gói tạo: chỉ thay đổi gói này.",
+  "horizon.graphics.entities": "Thực thể",
+  "horizon.graphics.clumps": "Hợp nhất các vật phẩm và XP",
+  "horizon.graphics.clumps.tooltip": "Kết hợp các ngăn xếp vật phẩm cùng loại gần đó và kết hợp các quả cầu XP gần đó. Loại bỏ thời gian chờ giữa các lần nhận XP ở thế giới bạn lưu trữ.",
+  "horizon.graphics.clumps.host_only": "Chỉ chủ nhà mới có thể thay đổi cài đặt này."
 }

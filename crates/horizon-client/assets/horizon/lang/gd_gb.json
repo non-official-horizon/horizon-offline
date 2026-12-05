@@ -481,5 +481,9 @@
   "Pack settings": "Roghainnean na pacaid",
   "Built-in settings": "Roghainnean togte a-steach",
   "%s settings": "Roghainnean %s",
-  "Settings made by the pack's author: they change only this pack.": "Roghainnean a rinn ùghdar na pacaid: chan atharraich iad ach a’ phacaid seo."
+  "Settings made by the pack's author: they change only this pack.": "Roghainnean a rinn ùghdar na pacaid: chan atharraich iad ach a’ phacaid seo.",
+  "horizon.graphics.entities": "Aonadan",
+  "horizon.graphics.clumps": "Cuir còmhla nithean agus XP",
+  "horizon.graphics.clumps.tooltip": "A’ cothlamadh stacan nithean faisg air làimh den aon sheòrsa agus a’ cothlamadh orbs XP faisg air làimh. A’ toirt air falbh an ùine feitheimh eadar togail XP ann an saoghal a bhios tu a’ toirt aoigheachd.",
+  "horizon.graphics.clumps.host_only": "Is e dìreach an neach-aoigheachd as urrainn an suidheachadh seo atharrachadh."
 }

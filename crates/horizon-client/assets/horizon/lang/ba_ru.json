@@ -506,5 +506,9 @@
   "Pack settings": "Пакет көйләүҙәре",
   "Built-in settings": "Эске көйләүҙәр",
   "%s settings": "%s көйләүҙәре",
-  "Settings made by the pack's author: they change only this pack.": "Пакет авторы төҙөгән көйләүҙәр: улар тик был пакетты үҙгәртә."
+  "Settings made by the pack's author: they change only this pack.": "Пакет авторы төҙөгән көйләүҙәр: улар тик был пакетты үҙгәртә.",
+  "horizon.graphics.entities": "Субъекттар",
+  "horizon.graphics.clumps": "Элементтарҙы берләштереү һәм XP",
+  "horizon.graphics.clumps.tooltip": "Яҡындағы бер үк типтағы әйберҙәр стекаларын берләштерә һәм яҡындағы XP орбтарын берләштерә. Һеҙ ҡабул иткән донъяларҙа XP пикаптар араһында көтөү ваҡытын юя.",
+  "horizon.graphics.clumps.host_only": "Был параметрҙы тик хост ҡына үҙгәртә ала."
 }

@@ -505,5 +505,9 @@
   "Pack settings": "Podešavanja paketa",
   "Built-in settings": "Ugrađena podešavanja",
   "%s settings": "Podešavanja za %s",
-  "Settings made by the pack's author: they change only this pack.": "Podešavanja koja je napravio autor paketa: menjaju samo ovaj paket."
+  "Settings made by the pack's author: they change only this pack.": "Podešavanja koja je napravio autor paketa: menjaju samo ovaj paket.",
+  "horizon.graphics.entities": "Entiteti",
+  "horizon.graphics.clumps": "Spajanje predmeta i iskustva",
+  "horizon.graphics.clumps.tooltip": "Spaja obli?nje gomile istih predmeta i kugle iskustva. Uklanja ?ekanje izme?u prikupljanja iskustva u svetovima koje hostuje?.",
+  "horizon.graphics.clumps.host_only": "Samo doma?in mo?e da promeni ovo pode?avanje."
 }

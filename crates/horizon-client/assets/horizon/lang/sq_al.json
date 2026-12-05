@@ -482,5 +482,9 @@
   "Pack settings": "Cilësimet e pakos",
   "Built-in settings": "Cilësimet e integruara",
   "%s settings": "Cilësimet e %s",
-  "Settings made by the pack's author: they change only this pack.": "Cilësime të bëra nga autori i pakos: ndryshojnë vetëm këtë pako."
+  "Settings made by the pack's author: they change only this pack.": "Cilësime të bëra nga autori i pakos: ndryshojnë vetëm këtë pako.",
+  "horizon.graphics.entities": "Subjektet",
+  "horizon.graphics.clumps": "Bashkoni artikujt dhe XP",
+  "horizon.graphics.clumps.tooltip": "Kombinon grupet e artikujve të afërt të të njëjtit lloj dhe kombinon orbs XP afër. Heq kohën e pritjes midis marrjes së XP në botët që ju pret.",
+  "horizon.graphics.clumps.host_only": "Vetëm hosti mund ta ndryshojë këtë cilësim."
 }

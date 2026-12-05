@@ -486,5 +486,9 @@
   "Pack settings": "Paketearen ezarpenak",
   "Built-in settings": "Ezarpen integratuak",
   "%s settings": "%s(r)en ezarpenak",
-  "Settings made by the pack's author: they change only this pack.": "Paketearen egileak egindako ezarpenak: pakete hau soilik aldatzen dute."
+  "Settings made by the pack's author: they change only this pack.": "Paketearen egileak egindako ezarpenak: pakete hau soilik aldatzen dute.",
+  "horizon.graphics.entities": "Entitateak",
+  "horizon.graphics.clumps": "Batu elementuak eta XP",
+  "horizon.graphics.clumps.tooltip": "Inguruko elementu-pilak mota berekoak konbinatzen ditu eta inguruko XP orbeak konbinatzen ditu. XP bilketaren arteko itxaron-denbora kentzen du ostatatutako munduetan.",
+  "horizon.graphics.clumps.host_only": "Ostalariak bakarrik alda dezake ezarpen hau."
 }

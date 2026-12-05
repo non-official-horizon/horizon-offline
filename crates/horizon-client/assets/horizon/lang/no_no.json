@@ -467,5 +467,9 @@
   "Pack settings": "Pakkeinnstillinger",
   "Built-in settings": "Innebygde innstillinger",
   "%s settings": "Innstillinger for %s",
-  "Settings made by the pack's author: they change only this pack.": "Innstillinger laget av pakkens forfatter: de endrer bare denne pakken."
+  "Settings made by the pack's author: they change only this pack.": "Innstillinger laget av pakkens forfatter: de endrer bare denne pakken.",
+  "horizon.graphics.entities": "Entiteter",
+  "horizon.graphics.clumps": "Slå sammen elementer og XP",
+  "horizon.graphics.clumps.tooltip": "Kombinerer nærliggende gjenstandstabler av samme type og kombinerer nærliggende XP-kuler. Fjerner ventetiden mellom XP-hentinger i verdener du er vert for.",
+  "horizon.graphics.clumps.host_only": "Bare verten kan endre denne innstillingen."
 }

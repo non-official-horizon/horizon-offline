@@ -482,5 +482,9 @@
   "Pack settings": "ການຕັ້ງຄ່າແພັກ",
   "Built-in settings": "ການຕັ້ງຄ່າໃນຕົວ",
   "%s settings": "ການຕັ້ງຄ່າຂອງ %s",
-  "Settings made by the pack's author: they change only this pack.": "ການຕັ້ງຄ່າທີ່ຜູ້ສ້າງແພັກເຮັດໄວ້: ມັນປ່ຽນສະເພາະແພັກນີ້ເທົ່ານັ້ນ."
+  "Settings made by the pack's author: they change only this pack.": "ການຕັ້ງຄ່າທີ່ຜູ້ສ້າງແພັກເຮັດໄວ້: ມັນປ່ຽນສະເພາະແພັກນີ້ເທົ່ານັ້ນ.",
+  "horizon.graphics.entities": "ໜ່ວຍງານ",
+  "horizon.graphics.clumps": "ຮວມລາຍການ ແລະ XP",
+  "horizon.graphics.clumps.tooltip": "ສົມທົບການ stacks ລາຍການໃກ້ຄຽງຂອງປະເພດດຽວກັນແລະສົມທົບການ orbs XP ໃກ້ຄຽງ. ເອົາເວລາລໍຖ້າລະຫວ່າງການຮັບ XP ໃນໂລກທີ່ທ່ານເປັນເຈົ້າພາບ.",
+  "horizon.graphics.clumps.host_only": "ມີພຽງເຈົ້າພາບທີ່ສາມາດປ່ຽນການຕັ້ງຄ່ານີ້ໄດ້."
 }

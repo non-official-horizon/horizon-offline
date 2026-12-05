@@ -450,5 +450,9 @@
   "Pack settings": "Issettjar tal-pakkett",
   "Built-in settings": "Issettjar integrat",
   "%s settings": "Issettjar ta' %s",
-  "Settings made by the pack's author: they change only this pack.": "Issettjar magħmula mill-awtur tal-pakkett: jibdlu dan il-pakkett biss."
+  "Settings made by the pack's author: they change only this pack.": "Issettjar magħmula mill-awtur tal-pakkett: jibdlu dan il-pakkett biss.",
+  "horizon.graphics.entities": "Entitajiet",
+  "horizon.graphics.clumps": "Għaqqad oġġetti u XP",
+  "horizon.graphics.clumps.tooltip": "Tgħaqqad munzelli ta 'oġġetti fil-qrib ta' l-istess tip u tgħaqqad orbs XP fil-qrib. Tneħħi l-ħin ta 'stennija bejn pickups XP fid-dinjiet li tospita.",
+  "horizon.graphics.clumps.host_only": "L-ospitant biss jista' jibdel dan is-setting."
 }

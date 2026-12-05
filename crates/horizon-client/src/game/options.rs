@@ -124,6 +124,8 @@ impl Game<'_> {
         self.screen = Screen::Options;
         self.options_from_title = from_title;
         self.options_to_game = false;
+        self.settings.clumps_guest =
+            self.options.split_guest || (self.remote.is_some() && self.integrated.is_none());
         let minecart_improvements = self.minecart_improvements();
         let ui = &mut self.ui.options;
         ui.open_at(!from_title && self.title.is_none(), page);
@@ -521,6 +523,11 @@ impl Game<'_> {
     }
     /// Settings that Horizon applies beyond render distance, volume and GUI scale.
     pub(super) fn apply_ui_settings(&mut self) {
+        if !self.settings.clumps_guest
+            && let Some(server) = &self.integrated
+        {
+            server.set_clumps(self.settings.horizon.clumps_items_and_xp);
+        }
         if horizon_client_render::mipmap::set_dither_cutouts(
             self.settings.horizon.dither_cutout_mips,
         ) {

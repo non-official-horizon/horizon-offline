@@ -477,5 +477,9 @@
   "Pack settings": "Ntọala mpempe",
   "Built-in settings": "Ntọala e wuru n'ime ya",
   "%s settings": "Ntọala %s",
-  "Settings made by the pack's author: they change only this pack.": "Ntọala onye mere mpempe kere: ha na-agbanwe naanị mpempe a."
+  "Settings made by the pack's author: they change only this pack.": "Ntọala onye mere mpempe kere: ha na-agbanwe naanị mpempe a.",
+  "horizon.graphics.entities": "Ụlọ ọrụ",
+  "horizon.graphics.clumps": "Jikọọ ihe na XP",
+  "horizon.graphics.clumps.tooltip": "Na-ejikọta nchịkọta ihe dị nso nke otu ụdị ma jikọta orbs XP dị nso. Na-ewepụ oge echere n'etiti mbubata XP n'ime ụwa ị na-anabata.",
+  "horizon.graphics.clumps.host_only": "Naanị onye nnabata nwere ike ịgbanwe ntọala a."
 }

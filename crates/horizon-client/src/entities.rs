@@ -1038,8 +1038,7 @@ impl ObstacleGrid {
     }
 }
 
-/// Dropped items by block cell, for `ItemEntity.mergeWithNeighbours`'s
-/// search around an item. Holds indexes into the tick's item list.
+/// Dropped items or XP orbs by block cell. Holds indexes into the tick's entity list.
 #[derive(Default)]
 pub struct ItemCells {
     cells: crate::fast_hash::FxHashMap<(i32, i32, i32), Vec<u32>>,
@@ -1049,6 +1048,13 @@ impl ItemCells {
         let mut cells = Self::default();
         for (i, item) in items.iter().enumerate() {
             cells.add(i, item.position);
+        }
+        cells
+    }
+    pub fn for_orbs(orbs: &[ExperienceOrb]) -> Self {
+        let mut cells = Self::default();
+        for (i, orb) in orbs.iter().enumerate() {
+            cells.add(i, orb.position);
         }
         cells
     }
@@ -1072,13 +1078,16 @@ impl ItemCells {
     /// The items whose cells could hold a box meeting `area`, in the order
     /// they were added (vanilla lists a section's entities in the order they
     /// entered it).
-    fn near(&self, area: Aabb, out: &mut Vec<u32>) {
+    fn near(&self, area: Aabb, half_width: f64, height: f64, out: &mut Vec<u32>) {
         out.clear();
-        // An item's box reaches 0.125 sideways and 0.25 up from its position.
         let (min, max) = (area.min_position(), area.max_position());
         let (lo, hi) = (
-            Self::cell(Vec3::new(min.x - 0.125, min.y - 0.25, min.z - 0.125)),
-            Self::cell(Vec3::new(max.x + 0.125, max.y, max.z + 0.125)),
+            Self::cell(Vec3::new(
+                min.x - half_width,
+                min.y - height,
+                min.z - half_width,
+            )),
+            Self::cell(Vec3::new(max.x + half_width, max.y, max.z + half_width)),
         );
         for x in lo.0..=hi.0 {
             for y in lo.1..=hi.1 {
@@ -1090,6 +1099,9 @@ impl ItemCells {
             }
         }
         out.sort_unstable();
+    }
+    pub fn near_orbs(&self, area: Aabb, out: &mut Vec<u32>) {
+        self.near(area, ExperienceOrb::HALF_WIDTH, ExperienceOrb::HEIGHT, out);
     }
 }
 /// `ItemEntity.mergeWithNeighbours` for `items[i]`, which has just moved in
@@ -1104,6 +1116,7 @@ pub fn merge_with_neighbours(
     cells: &mut ItemCells,
     i: usize,
     max_stack: &dyn Fn(&ItemStack) -> u32,
+    clumps: bool,
 ) {
     let age = |items: &[ItemEntity], j: usize| {
         if j == i && items[j].age != i16::MIN as i32 {
@@ -1117,7 +1130,7 @@ pub fn merge_with_neighbours(
     }
     let area = items[i].bounds().inflate(Vec3::new(0.5, 0.0, 0.5));
     let mut near = Vec::new();
-    cells.near(area, &mut near);
+    cells.near(area, 0.125, 0.25, &mut near);
     for j in near {
         let j = j as usize;
         if j == i
@@ -1127,10 +1140,13 @@ pub fn merge_with_neighbours(
         {
             continue;
         }
-        // ItemEntity.areMergable: both fit one stack of the same item and components.
+        // Vanilla requires both stacks to fit together; Clumps also allows a partial transfer.
         let (this, other) = (&items[i].stack, &items[j].stack);
+        let limit = max_stack(other);
+        let transfer_limit = limit.min(64);
+        let partial = clumps && this.count <= transfer_limit && other.count <= transfer_limit;
         if items[i].target != items[j].target
-            || this.count + other.count > max_stack(other)
+            || (!partial && this.count.saturating_add(other.count) > limit)
             || !this.same_item_same_components(other)
         {
             continue;
@@ -1145,6 +1161,9 @@ pub fn merge_with_neighbours(
         // signed room then moves the excess back into the source stack.
         let room =
             i64::from(max_stack(&items[to].stack).min(64)) - i64::from(items[to].stack.count);
+        if partial && room == 0 {
+            continue;
+        }
         let moved = room.min(i64::from(items[from].stack.count));
         items[to].stack.count = (i64::from(items[to].stack.count) + moved) as u32;
         items[from].stack.count = (i64::from(items[from].stack.count) - moved) as u32;
@@ -1196,6 +1215,46 @@ pub struct ExperienceOrb {
     pub no_gravity: bool,
 }
 impl ExperienceOrb {
+    const HALF_WIDTH: f64 = 0.25;
+    const HEIGHT: f64 = 0.5;
+    const MAX_SAVED_VALUE: u32 = i16::MAX as u32;
+    const MAX_SAVED_COUNT: u32 = i32::MAX as u32;
+    const CLUMPS_PICKUP_XP: u32 = u16::MAX as u32;
+
+    /// Exact Clumps representation of this orb plus another, within the NBT field limits.
+    pub fn clumped_with(&self, value: u32, count: u32) -> Option<(u32, u32)> {
+        let valid = |value, count| {
+            (1..=Self::MAX_SAVED_VALUE).contains(&value)
+                && (1..=Self::MAX_SAVED_COUNT).contains(&count)
+        };
+        if !valid(self.value, self.count) || !valid(value, count) {
+            return None;
+        }
+        // Valid inputs bound the sum to less than 2^48.
+        let total =
+            u64::from(self.value) * u64::from(self.count) + u64::from(value) * u64::from(count);
+        if total <= u64::from(Self::MAX_SAVED_VALUE) {
+            return Some((total as u32, 1));
+        }
+        if self.value == value && self.count + count <= Self::MAX_SAVED_COUNT {
+            return Some((value, self.count + count));
+        }
+        let max_count = u64::from(Self::MAX_SAVED_COUNT);
+        let min = total.div_ceil(max_count);
+        let max = u64::from(Self::MAX_SAVED_VALUE);
+        (min..=max)
+            .rev()
+            .find(|&value| total.is_multiple_of(value))
+            .map(|value| (value as u32, (total / value) as u32))
+    }
+
+    /// (Units consumed, XP granted). Malformed live values use the existing single-unit path.
+    pub fn clumped_pickup(&self) -> (u32, u32) {
+        let units = (Self::CLUMPS_PICKUP_XP / self.value.max(1))
+            .max(1)
+            .min(self.count);
+        (units, units * self.value)
+    }
     /// `ExperienceOrb.hurtServer`: the damage comes off the health as an
     /// `int`; an orb at 0 or below is discarded. True when it is gone.
     pub fn hurt(&mut self, damage: f32) -> bool {
@@ -1204,10 +1263,10 @@ impl ExperienceOrb {
     }
     /// The box of an orb whose `position` (the bottom of the box) is `at`.
     pub fn box_at(at: Vec3) -> Aabb {
-        let h = 0.25;
+        let h = Self::HALF_WIDTH;
         Aabb::new(
             Vec3::new(at.x - h, at.y, at.z - h),
-            Vec3::new(at.x + h, at.y + 0.5, at.z + h),
+            Vec3::new(at.x + h, at.y + Self::HEIGHT, at.z + h),
         )
     }
     pub fn bounds(&self) -> Aabb {
@@ -2937,12 +2996,35 @@ mod merge_tests {
     fn merge(items: &mut [ItemEntity], i: usize) -> Vec<Option<u32>> {
         let mut removed = vec![false; items.len()];
         let mut cells = ItemCells::new(items);
-        merge_with_neighbours(items, &mut removed, &mut cells, i, &max_stack);
+        merge_with_neighbours(items, &mut removed, &mut cells, i, &max_stack, false);
         items
             .iter()
             .zip(removed)
             .map(|(item, gone)| (!gone).then_some(item.stack.count))
             .collect()
+    }
+
+    #[test]
+    fn clumps_fill_compatible_stacks_without_losing_the_remainder() {
+        let mut items = [
+            item("minecraft:sand", 40, 0.5, 41),
+            item("minecraft:sand", 40, 0.6, 7),
+        ];
+        items[0].pickup_delay = 30;
+        let mut removed = [false; 2];
+        let mut cells = ItemCells::new(&items);
+        merge_with_neighbours(&mut items, &mut removed, &mut cells, 0, &max_stack, true);
+        assert_eq!([items[0].stack.count, items[1].stack.count], [16, 64]);
+        assert_eq!(removed, [false; 2]);
+        assert_eq!(items[1].pickup_delay, 30);
+
+        let mut items = [
+            item("minecraft:ender_pearl", 10, 0.5, 41),
+            item("minecraft:ender_pearl", 10, 0.6, 7),
+        ];
+        let mut cells = ItemCells::new(&items);
+        merge_with_neighbours(&mut items, &mut removed, &mut cells, 0, &max_stack, true);
+        assert_eq!([items[0].stack.count, items[1].stack.count], [4, 16]);
     }
 
     #[test]
@@ -2981,7 +3063,7 @@ mod merge_tests {
             items[1].pickup_delay = 30;
             let mut removed = [false; 2];
             let mut cells = ItemCells::new(&items);
-            merge_with_neighbours(&mut items, &mut removed, &mut cells, 0, &|_| 99);
+            merge_with_neighbours(&mut items, &mut removed, &mut cells, 0, &|_| 99, false);
             assert_eq!([items[0].stack.count, items[1].stack.count], expected);
             assert_eq!(removed, [false, false]);
             assert_eq!(items[0].pickup_delay, 30);
@@ -3101,7 +3183,7 @@ mod merge_tests {
         let from = items[1].position;
         items[1].position.x = 0.9;
         cells.moved(1, from, items[1].position);
-        merge_with_neighbours(&mut items, &mut removed, &mut cells, 0, &max_stack);
+        merge_with_neighbours(&mut items, &mut removed, &mut cells, 0, &max_stack, false);
         assert_eq!(removed, [true, false]);
         assert_eq!(items[1].stack.count, 2);
     }
@@ -4709,6 +4791,33 @@ mod orb_lava_tests {
             ticks: 0,
             health,
         }
+    }
+
+    #[test]
+    fn clumps_keep_exact_xp_in_saveable_orbs() {
+        let mut orb = sample_orb(Vec3::ZERO, 5);
+        orb.value = 3;
+        orb.count = 2;
+        assert_eq!(orb.clumped_with(5, 1), Some((11, 1)));
+
+        orb.value = 32_767;
+        orb.count = 1;
+        assert_eq!(orb.clumped_with(4, 1), Some((1, 32_771)));
+        orb.count = 131_080;
+        assert_eq!(orb.clumped_with(9, 1), None);
+        orb.count = i32::MAX as u32;
+        assert_eq!(orb.clumped_with(1, 1), None);
+    }
+
+    #[test]
+    fn clumps_pickup_leaves_whole_units_when_a_batch_is_full() {
+        let mut orb = sample_orb(Vec3::ZERO, 5);
+        orb.value = 32_767;
+        orb.count = 3;
+        let (units, xp) = orb.clumped_pickup();
+        assert_eq!((units, xp), (2, 65_534));
+        orb.count -= units;
+        assert_eq!(orb.clumped_pickup(), (1, 32_767));
     }
 
     #[test]

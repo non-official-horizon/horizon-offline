@@ -481,5 +481,9 @@
   "Pack settings": "Configuració del paquet",
   "Built-in settings": "Configuració integrada",
   "%s settings": "Configuració de %s",
-  "Settings made by the pack's author: they change only this pack.": "Configuració feta per l'autor del paquet: només canvia aquest paquet."
+  "Settings made by the pack's author: they change only this pack.": "Configuració feta per l'autor del paquet: només canvia aquest paquet.",
+  "horizon.graphics.entities": "Entitats",
+  "horizon.graphics.clumps": "Combina elements i XP",
+  "horizon.graphics.clumps.tooltip": "Combina piles d'objectes propers del mateix tipus i combina orbes XP propers. Elimina el temps d'espera entre recollides XP als mons que allotjeu.",
+  "horizon.graphics.clumps.host_only": "Només l'amfitrió pot canviar aquesta configuració."
 }

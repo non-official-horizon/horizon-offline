@@ -492,5 +492,9 @@
   "Pack settings": "Багцын тохиргоо",
   "Built-in settings": "Суурилуулсан тохиргоо",
   "%s settings": "%s тохиргоо",
-  "Settings made by the pack's author: they change only this pack.": "Багцын зохиогчийн хийсэн тохиргоо: зөвхөн энэ багцыг өөрчилнө."
+  "Settings made by the pack's author: they change only this pack.": "Багцын зохиогчийн хийсэн тохиргоо: зөвхөн энэ багцыг өөрчилнө.",
+  "horizon.graphics.entities": "Аж ахуйн нэгж",
+  "horizon.graphics.clumps": "Зүйлс болон XP-г нэгтгэх",
+  "horizon.graphics.clumps.tooltip": "Ойролцоох ижил төрлийн зүйлийн стекүүдийг нэгтгэж, ойролцоох XP бөмбөрцөгүүдийг нэгтгэдэг. Таны байршуулсан ертөнц дэх XP хүлээн авах хооронд хүлээх хугацааг арилгана.",
+  "horizon.graphics.clumps.host_only": "Зөвхөн хост энэ тохиргоог өөрчлөх боломжтой."
 }

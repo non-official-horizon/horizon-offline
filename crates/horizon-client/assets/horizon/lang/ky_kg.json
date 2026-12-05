@@ -465,5 +465,9 @@
   "Pack settings": "Топтом жөндөөлөрү",
   "Built-in settings": "Орнотулган жөндөөлөр",
   "%s settings": "%s жөндөөлөрү",
-  "Settings made by the pack's author: they change only this pack.": "Топтомдун автору жасаган жөндөөлөр: алар ушул топтомду гана өзгөртөт."
+  "Settings made by the pack's author: they change only this pack.": "Топтомдун автору жасаган жөндөөлөр: алар ушул топтомду гана өзгөртөт.",
+  "horizon.graphics.entities": "Объекттер",
+  "horizon.graphics.clumps": "Элементтерди жана XPди бириктириңиз",
+  "horizon.graphics.clumps.tooltip": "Ошол эле түрдөгү жакын жердеги буюмдардын стектерин бириктирет жана жакын арадагы XP орбдорун бириктирет. Сиз кабыл алган дүйнөдөгү XP пикаптарынын ортосундагы күтүү убактысын алып салат.",
+  "horizon.graphics.clumps.host_only": "Бул жөндөөнү хост гана өзгөртө алат."
 }

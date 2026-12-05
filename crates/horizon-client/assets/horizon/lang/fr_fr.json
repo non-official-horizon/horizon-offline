@@ -520,5 +520,9 @@
   "horizon.options.scroll_speed": "Vitesse de défilement des menus",
   "horizon.options.repeat_delay": "Délai de répétition de navigation",
   "horizon.options.repeat_interval": "Intervalle de répétition de navigation",
-  "horizon.options.milliseconds": "%s ms"
+  "horizon.options.milliseconds": "%s ms",
+  "horizon.graphics.entities": "Entit?s",
+  "horizon.graphics.clumps": "Regrouper les objets et l?exp?rience",
+  "horizon.graphics.clumps.tooltip": "Regroupe les piles d?objets identiques et les orbes d?exp?rience ? proximit?. Supprime le d?lai entre les ramassages d?exp?rience dans les mondes que vous h?bergez.",
+  "horizon.graphics.clumps.host_only": "Seul l?h?te peut modifier ce r?glage."
 }

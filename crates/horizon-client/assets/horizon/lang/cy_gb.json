@@ -477,5 +477,9 @@
   "Pack settings": "Gosodiadau'r pecyn",
   "Built-in settings": "Gosodiadau adeiledig",
   "%s settings": "Gosodiadau %s",
-  "Settings made by the pack's author: they change only this pack.": "Gosodiadau a wnaed gan awdur y pecyn: maent yn newid y pecyn hwn yn unig."
+  "Settings made by the pack's author: they change only this pack.": "Gosodiadau a wnaed gan awdur y pecyn: maent yn newid y pecyn hwn yn unig.",
+  "horizon.graphics.entities": "Endidau",
+  "horizon.graphics.clumps": "Cyfuno eitemau ac XP",
+  "horizon.graphics.clumps.tooltip": "Yn cyfuno pentyrrau eitemau cyfagos o'r un math ac yn cyfuno orbs XP cyfagos. Yn dileu'r amser aros rhwng codiadau XP yn y bydoedd rydych chi'n eu cynnal.",
+  "horizon.graphics.clumps.host_only": "Dim ond y gwesteiwr all newid y gosodiad hwn."
 }

@@ -5739,9 +5739,10 @@ impl Game<'_> {
         let (conn, id, at, player, name) =
             (g.conn, g.entity_id, g.position, g.uuid, g.name.clone());
         let unable = g.spectator() || g.dead || g.health <= 0.0;
+        let clumps = self.clumps_enabled();
         let play = host.play.entry(conn).or_default();
         if play.xp_delay > 0 {
-            play.xp_delay -= 1;
+            play.xp_delay = if clumps { 0 } else { play.xp_delay - 1 };
             self.native_player_exp_cooldown_change(player, &name, play.xp_delay);
         }
         if unable || play.xp_delay > 0 {
@@ -5777,40 +5778,49 @@ impl Game<'_> {
         // A merged orb gives its value once per count and goes at zero.
         let index = touching[pick];
         let mut orb = self.orbs[index].clone();
-        let mut canceled = false;
-        // Swapping the guest in costs: only when a mod hears the pickup.
-        let mut listened = false;
-        if self.serving.is_some() || self.options.dedicated.is_some() {
-            self.native_experience_orb_pickup_listened(&mut listened);
-        }
-        if listened {
-            let dimension = self.dim.id();
-            let called = self.as_guest(host, conn, |game| {
-                let player = game.native_acting_id();
-                game.native_experience_orb_pickup(
-                    player,
-                    dimension,
-                    orb.id,
-                    &mut orb.value,
-                    &mut orb.count,
-                    &mut canceled,
-                );
-            });
-            if called.is_none() || canceled {
+        if clumps {
+            let (units, amount) = orb.clumped_pickup();
+            if self
+                .as_guest(host, conn, |game| {
+                    game.consume_orb_units(index, units);
+                    game.grant_guest_orb_xp(amount);
+                })
+                .is_none()
+            {
                 return;
             }
-            orb.value = orb.value.clamp(1, i32::MAX as u32);
-            orb.count = orb.count.max(1);
-            self.orbs[index].value = orb.value;
-            self.orbs[index].count = orb.count;
-        }
-        if orb.count <= 1 {
-            self.remove_orb(index);
         } else {
-            self.orbs[index].count -= 1;
+            let mut canceled = false;
+            // Swapping the guest in costs: only when a mod hears the pickup.
+            let mut listened = false;
+            if self.serving.is_some() || self.options.dedicated.is_some() {
+                self.native_experience_orb_pickup_listened(&mut listened);
+            }
+            if listened {
+                let dimension = self.dim.id();
+                let called = self.as_guest(host, conn, |game| {
+                    let player = game.native_acting_id();
+                    game.native_experience_orb_pickup(
+                        player,
+                        dimension,
+                        orb.id,
+                        &mut orb.value,
+                        &mut orb.count,
+                        &mut canceled,
+                    );
+                });
+                if called.is_none() || canceled {
+                    return;
+                }
+                orb.value = orb.value.clamp(1, i32::MAX as u32);
+                orb.count = orb.count.max(1);
+                self.orbs[index].value = orb.value;
+                self.orbs[index].count = orb.count;
+            }
+            self.consume_orb_units(index, 1);
+            host.play.entry(conn).or_default().xp_delay = 2;
+            self.native_player_exp_cooldown_change(player, &name, 2);
         }
-        host.play.entry(conn).or_default().xp_delay = 2;
-        self.native_player_exp_cooldown_change(player, &name, 2);
         host.hub.take_item(orb.id as i32, id, 1, at);
         // ClientPacketListener.handleTakeItemEntity's sound, at the orb.
         let pitch = (self.world.random.next_float() - self.world.random.next_float()) * 0.35 + 0.9;
@@ -5821,20 +5831,28 @@ impl Game<'_> {
             0.1,
             pitch,
         );
-        let value = orb.value;
-        self.as_guest(host, conn, |game| {
-            let rest = game.mending(value);
-            if rest > 0 {
-                let (Some(player), Some(name)) =
-                    (game.lan_acting_uuid, game.lan_acting_name.clone())
-                else {
-                    return;
-                };
-                let mut amount = rest.min(i32::MAX as u32) as i32;
-                game.native_player_exp_change(player, &name, &mut amount);
-                game.give_orb_points(amount.max(0) as u32);
-            }
-        });
+        if !clumps {
+            self.as_guest(host, conn, |game| game.grant_guest_orb_xp(orb.value));
+        }
+    }
+
+    fn consume_orb_units(&mut self, index: usize, units: u32) {
+        if self.orbs[index].count <= units {
+            self.remove_orb(index);
+        } else {
+            self.orbs[index].count -= units;
+        }
+    }
+
+    fn grant_guest_orb_xp(&mut self, value: u32) {
+        let rest = self.mending(value);
+        if rest > 0
+            && let (Some(player), Some(name)) = (self.lan_acting_uuid, self.lan_acting_name.clone())
+        {
+            let mut amount = rest.min(i32::MAX as u32) as i32;
+            self.native_player_exp_change(player, &name, &mut amount);
+            self.give_orb_points(amount.max(0) as u32);
+        }
     }
 
     /// `level.playSound(player, ...)` of a guest's use it predicted (`remote::hand_operated`

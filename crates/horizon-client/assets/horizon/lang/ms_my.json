@@ -477,5 +477,9 @@
   "Pack settings": "Tetapan pek",
   "Built-in settings": "Tetapan terbina dalam",
   "%s settings": "Tetapan %s",
-  "Settings made by the pack's author: they change only this pack.": "Tetapan yang dibuat oleh pengarang pek: ia hanya mengubah pek ini."
+  "Settings made by the pack's author: they change only this pack.": "Tetapan yang dibuat oleh pengarang pek: ia hanya mengubah pek ini.",
+  "horizon.graphics.entities": "Entiti",
+  "horizon.graphics.clumps": "Gabungkan item dan XP",
+  "horizon.graphics.clumps.tooltip": "Menggabungkan tindanan item berdekatan dengan jenis yang sama dan menggabungkan bola XP berdekatan. Mengalih keluar masa menunggu antara pengambilan XP di dunia yang anda hos.",
+  "horizon.graphics.clumps.host_only": "Hanya hos boleh menukar tetapan ini."
 }

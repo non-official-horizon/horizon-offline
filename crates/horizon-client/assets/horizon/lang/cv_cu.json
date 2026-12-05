@@ -502,5 +502,9 @@
   "Pack settings": "Пакет ĕнерлевĕсем",
   "Built-in settings": "Йĕркеленĕ ĕнерлевсем",
   "%s settings": "%s ĕнерлевĕсем",
-  "Settings made by the pack's author: they change only this pack.": "Пакет авторĕ тунă ĕнерлевсем: вĕсем ҫак пакета çеç улăштараççĕ."
+  "Settings made by the pack's author: they change only this pack.": "Пакет авторĕ тунă ĕнерлевсем: вĕсем ҫак пакета çеç улăштараççĕ.",
+  "horizon.graphics.entities": "Субъектсем",
+  "horizon.graphics.clumps": "Элементсемпе XP пӗрлештерӗр",
+  "horizon.graphics.clumps.tooltip": "Пӗр йышши ҫывӑхри япаласен стекисене пӗрлештерет тата ҫывӑхри XP ҫаврашкисене пӗрлештерет. Эсир йышӑнакан тӗнчесенче XP пикапӗсем хушшинчи кӗтмелли вӑхӑта пӗтерет.",
+  "horizon.graphics.clumps.host_only": "Ҫак настройкӑна хост ҫеҫ улӑштарма пултарать."
 }

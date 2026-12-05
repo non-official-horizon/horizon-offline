@@ -74,6 +74,7 @@ pub enum H {
     GpuCulling,
     EntityCulling,
     EntityCullingPrecheck,
+    ClumpsItemsAndXp,
     ParticleCulling,
     LeafCulling,
     CacheShulkerBoxes,
@@ -490,6 +491,14 @@ pub fn rows() -> Vec<(Page, Vec<(&'static str, Vec<Setting>)>)> {
                     ],
                 ),
                 (
+                    "horizon.graphics.entities",
+                    vec![h(
+                        H::ClumpsItemsAndXp,
+                        None,
+                        "horizon.graphics.clumps.tooltip",
+                    )],
+                ),
+                (
                     "Power",
                     vec![h(
                         H::BatteryMode,
@@ -833,6 +842,17 @@ impl H {
                 on_off(g.gpu_culling && crate::graphics::gpu_culling_offer().reason().is_none()),
             ),
             H::EntityCulling => labelled("Entity Culling", g.entity_culling.label()),
+            H::ClumpsItemsAndXp => {
+                let key = if g.clumps_items_and_xp {
+                    "options.on"
+                } else {
+                    "options.off"
+                };
+                Text::option_name_value(
+                    Text::tr("horizon.graphics.clumps", &[]),
+                    Text::translate_with_fallback(key, &on_off(g.clumps_items_and_xp), &[]),
+                )
+            }
             H::EntityCullingPrecheck => labelled(
                 "Entity Culling Precheck",
                 if g.entity_culling_precheck == 0 {
@@ -999,6 +1019,7 @@ impl H {
                 g.blue_map.radius = step(&BLUE_MAP_RADII, g.blue_map.radius_chunks(), back)
             }
             H::CaveCulling => g.cave_culling = !g.cave_culling,
+            H::ClumpsItemsAndXp => g.clumps_items_and_xp = !g.clumps_items_and_xp,
             H::GpuCulling => g.gpu_culling = !g.gpu_culling,
             H::EntityCulling => {
                 g.entity_culling = step(&EntityCullingMode::ALL, g.entity_culling, back)
@@ -1133,6 +1154,9 @@ impl Item {
                 Some("Only applies to asynchronous entity culling.")
             }
             Item::Horizon(H::GpuCulling) => crate::graphics::gpu_culling_offer().reason(),
+            Item::Horizon(H::ClumpsItemsAndXp) if s.clumps_guest => {
+                Some("horizon.graphics.clumps.host_only")
+            }
             // VideoSettingsScreen.tick: Max Anisotropy only works with Anisotropic filtering.
             Item::Vanilla(Opt::MaxAnisotropy) if s.file.int("textureFiltering") != 2 => {
                 Some("Only with Anisotropic texture filtering.")
@@ -1155,6 +1179,7 @@ impl Item {
         Some(match self {
             Item::Horizon(H::BlueMapAutoDetect) => g.blue_map.auto_detect,
             Item::Horizon(H::CaveCulling) => g.cave_culling,
+            Item::Horizon(H::ClumpsItemsAndXp) => g.clumps_items_and_xp,
             Item::Horizon(H::GpuCulling) => {
                 g.gpu_culling && crate::graphics::gpu_culling_offer().reason().is_none()
             }
@@ -1258,6 +1283,7 @@ impl Item {
                         | H::TranslucentBatching
                         | H::HdrSmoothGradients
                         | H::GpuCulling
+                        | H::ClumpsItemsAndXp
                 )
                 | Item::Vanilla(
                     Opt::GuiScale

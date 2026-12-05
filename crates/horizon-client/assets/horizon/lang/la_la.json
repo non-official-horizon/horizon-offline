@@ -416,5 +416,9 @@
   "Pack settings": "Optiones fasciculi",
   "Built-in settings": "Optiones insitae",
   "%s settings": "Optiones %s",
-  "Settings made by the pack's author: they change only this pack.": "Optiones ab auctore fasciculi factae: hunc tantum fasciculum mutant."
+  "Settings made by the pack's author: they change only this pack.": "Optiones ab auctore fasciculi factae: hunc tantum fasciculum mutant.",
+  "horizon.graphics.entities": "Entia",
+  "horizon.graphics.clumps": "Res et experientiam coniungere",
+  "horizon.graphics.clumps.tooltip": "Acervos rerum eiusdem generis et orbes experientiae propinquos coniungit. In mundis a te hospitatis mora inter collectiones experientiae tollitur.",
+  "horizon.graphics.clumps.host_only": "Solus hospes hanc optionem mutare potest."
 }

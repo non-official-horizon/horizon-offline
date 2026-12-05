@@ -439,5 +439,9 @@
   "Pack settings": "Mga setting ng pack",
   "Built-in settings": "Mga built-in na setting",
   "%s settings": "Mga setting ng %s",
-  "Settings made by the pack's author: they change only this pack.": "Mga setting na ginawa ng may-akda ng pack: ang pack na ito lang ang binabago nila."
+  "Settings made by the pack's author: they change only this pack.": "Mga setting na ginawa ng may-akda ng pack: ang pack na ito lang ang binabago nila.",
+  "horizon.graphics.entities": "Mga nilalang",
+  "horizon.graphics.clumps": "Pagsamahin ang mga item at XP",
+  "horizon.graphics.clumps.tooltip": "Pinagsasama ang kalapit na mga stack ng item na may parehong uri at pinagsasama ang kalapit na XP orbs. Inaalis ang oras ng paghihintay sa pagitan ng mga XP pickup sa mga mundong hino-host mo.",
+  "horizon.graphics.clumps.host_only": "Ang host lang ang makakapagpabago ng setting na ito."
 }

@@ -480,5 +480,9 @@
   "Pack settings": "Paket sozlamalari",
   "Built-in settings": "O‘rnatilgan sozlamalar",
   "%s settings": "%s sozlamalari",
-  "Settings made by the pack's author: they change only this pack.": "Paket muallifi yaratgan sozlamalar: ular faqat shu paketni o‘zgartiradi."
+  "Settings made by the pack's author: they change only this pack.": "Paket muallifi yaratgan sozlamalar: ular faqat shu paketni o‘zgartiradi.",
+  "horizon.graphics.entities": "Ob'ektlar",
+  "horizon.graphics.clumps": "Elementlar va XP ni birlashtiring",
+  "horizon.graphics.clumps.tooltip": "Yaqin-atrofdagi bir xil turdagi elementlar to'plamini birlashtiradi va yaqin atrofdagi XP orblarini birlashtiradi. Siz mezbonlik qilgan dunyolarda XP pikaplari orasidagi kutish vaqtini olib tashlaydi.",
+  "horizon.graphics.clumps.host_only": "Bu sozlamani faqat xost oʻzgartirishi mumkin."
 }

@@ -4759,6 +4759,7 @@ impl Game<'_> {
                     &mut cells,
                     i,
                     &max_stack,
+                    self.clumps_enabled(),
                 );
             }
             let item = &mut items[i];
@@ -13944,11 +13945,30 @@ impl Game<'_> {
             self.add_orb(at, value);
         }
     }
+    fn clumps_enabled(&self) -> bool {
+        self.remote.is_none()
+            && self.options.dedicated.is_none()
+            && self.settings.horizon.clumps_items_and_xp
+    }
+
     /// `tryMergeToExisting`: true when an orb took the new one.
     fn merge_new_orb(&mut self, at: [f64; 3], value: u32, merge_id: i32) -> bool {
         let centre = Vec3::new(at[0], at[1], at[2]);
         let half = Vec3::new(0.5, 0.5, 0.5);
         let area = Aabb::new(centre.subtract(half), centre.add_vector(half));
+        if self.clumps_enabled() {
+            for orb in self.orbs.iter_mut() {
+                if orb.bounds().intersects(area)
+                    && let Some((value, count)) = orb.clumped_with(value, 1)
+                {
+                    orb.value = value;
+                    orb.count = count;
+                    orb.age = 0;
+                    return true;
+                }
+            }
+            return false;
+        }
         // A server's orbs are its own; a LAN or server guest only shows them.
         let mut target = None;
         if self.remote.is_none() {
@@ -14003,6 +14023,10 @@ impl Game<'_> {
     /// it absorbs the orbs that `canMerge` within 0.5 blocks of its box,
     /// adding their counts and keeping the smaller age. Server only.
     fn merge_orbs(&mut self) {
+        if self.clumps_enabled() {
+            self.merge_clumped_orbs();
+            return;
+        }
         let mut removed = vec![false; self.orbs.len()];
         for i in 0..self.orbs.len() {
             if removed[i] || self.orbs[i].ticks % 20 != 1 {
@@ -14023,6 +14047,39 @@ impl Game<'_> {
                 self.orbs[i].count = self.orbs[i].count.saturating_add(count);
                 self.orbs[i].age = self.orbs[i].age.min(age);
                 removed[j] = true;
+            }
+        }
+        let mut removed = removed.into_iter();
+        self.orbs.retain(|_| !removed.next().unwrap_or(false));
+    }
+    fn merge_clumped_orbs(&mut self) {
+        if self.orbs.len() < 2 || !self.orbs.iter().any(|orb| orb.ticks % 20 == 1) {
+            return;
+        }
+        let cells = horizon_client::entities::ItemCells::for_orbs(&self.orbs);
+        let mut removed = vec![false; self.orbs.len()];
+        let mut near = Vec::new();
+        for i in 0..self.orbs.len() {
+            if removed[i] || self.orbs[i].ticks % 20 != 1 {
+                continue;
+            }
+            let area = self.orbs[i].bounds().inflate(Vec3::new(0.5, 0.5, 0.5));
+            cells.near_orbs(area, &mut near);
+            for &j in &near {
+                let j = j as usize;
+                let source = &self.orbs[j];
+                if j == i || removed[j] || !source.bounds().intersects(area) {
+                    continue;
+                }
+                if let Some((value, count)) = self.orbs[i].clumped_with(source.value, source.count)
+                {
+                    let age = source.age;
+                    let orb = &mut self.orbs[i];
+                    orb.value = value;
+                    orb.count = count;
+                    orb.age = orb.age.min(age);
+                    removed[j] = true;
+                }
             }
         }
         let mut removed = removed.into_iter();
@@ -14166,7 +14223,10 @@ impl Game<'_> {
     /// The orbs' tick, but for the movement: that is `tick_ordered_before`'s,
     /// in join order with the other kinds.
     fn tick_experience(&mut self) {
-        if self.xp_delay > 0 {
+        let clumps = self.clumps_enabled();
+        if clumps {
+            self.xp_delay = 0;
+        } else if self.xp_delay > 0 {
             self.xp_delay -= 1;
         }
         let spectator = self.spectator();
@@ -14206,6 +14266,16 @@ impl Game<'_> {
                     && o.position.z + 0.25 > min[2]
                     && o.position.z - 0.25 < max[2];
                 if touching && self.xp_delay == 0 {
+                    if clumps {
+                        if !taken.is_empty() {
+                            return true;
+                        }
+                        let (units, amount) = o.clumped_pickup();
+                        gained = amount.min(i32::MAX as u32);
+                        taken.push(o.clone());
+                        o.count -= units;
+                        return o.count > 0;
+                    }
                     // ExperienceOrb.playerTouch: one orb every 2 ticks; a
                     // merged orb gives its value once per count.
                     self.xp_delay = 2;

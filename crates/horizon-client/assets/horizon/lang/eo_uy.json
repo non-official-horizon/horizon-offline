@@ -485,5 +485,9 @@
   "Pack settings": "Agordoj de la pakaĵo",
   "Built-in settings": "Enkonstruitaj agordoj",
   "%s settings": "Agordoj de %s",
-  "Settings made by the pack's author: they change only this pack.": "Agordoj faritaj de la aŭtoro de la pakaĵo: ili ŝanĝas nur ĉi tiun pakaĵon."
+  "Settings made by the pack's author: they change only this pack.": "Agordoj faritaj de la aŭtoro de la pakaĵo: ili ŝanĝas nur ĉi tiun pakaĵon.",
+  "horizon.graphics.entities": "Entoj",
+  "horizon.graphics.clumps": "Kunfandi erojn kaj XP",
+  "horizon.graphics.clumps.tooltip": "Kombinas proksimajn objektostakojn de la sama tipo kaj kombinas proksimajn XP-orbojn. Forigas la atendan tempon inter XP-ŝarĝaŭtoj en mondoj, kiujn vi gastigas.",
+  "horizon.graphics.clumps.host_only": "Nur la gastiganto povas ŝanĝi ĉi tiun agordon."
 }

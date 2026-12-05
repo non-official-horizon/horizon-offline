@@ -467,5 +467,9 @@
   "Pack settings": "Paketin asetukset",
   "Built-in settings": "Sisäänrakennetut asetukset",
   "%s settings": "%s: asetukset",
-  "Settings made by the pack's author: they change only this pack.": "Paketin tekijän tekemät asetukset: ne muuttavat vain tätä pakettia."
+  "Settings made by the pack's author: they change only this pack.": "Paketin tekijän tekemät asetukset: ne muuttavat vain tätä pakettia.",
+  "horizon.graphics.entities": "Entiteetit",
+  "horizon.graphics.clumps": "Yhdistä kohteet ja XP",
+  "horizon.graphics.clumps.tooltip": "Yhdistää lähellä olevia samantyyppisiä esinepinoja ja yhdistää lähellä olevat XP-pallot. Poistaa odotusajan XP-hakujen välillä isännöimissäsi maailmoissa.",
+  "horizon.graphics.clumps.host_only": "Vain isäntä voi muuttaa tätä asetusta."
 }

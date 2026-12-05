@@ -478,5 +478,9 @@
   "Pack settings": "Páhka ásahusat",
   "Built-in settings": "Sisahuvvon ásahusat",
   "%s settings": "%s ásahusat",
-  "Settings made by the pack's author: they change only this pack.": "Páhka čálli ráhkaduvvon ásahusat: dat rievdadit dušše dán páhka."
+  "Settings made by the pack's author: they change only this pack.": "Páhka čálli ráhkaduvvon ásahusat: dat rievdadit dušše dán páhka.",
+  "horizon.graphics.entities": "Entitehtat",
+  "horizon.graphics.clumps": "Ovttastahttit ávdnasiid ja XP",
+  "horizon.graphics.clumps.tooltip": "Ovttastahttá lagaš seamma lágan ávdnasiid ja ovttastahttá lagaš XP-čuovggaid. Váldá eret vuordináiggi gaskal XP-čoaggima máilmmiin maid lágidat.",
+  "horizon.graphics.clumps.host_only": "Dušše lágideaddji sáhttá rievdadit dán heiveheami."
 }

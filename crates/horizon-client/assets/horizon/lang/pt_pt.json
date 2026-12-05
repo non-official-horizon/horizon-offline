@@ -431,5 +431,9 @@
   "Pack settings": "Definições do pacote",
   "Built-in settings": "Definições integradas",
   "%s settings": "Definições de %s",
-  "Settings made by the pack's author: they change only this pack.": "Definições criadas pelo autor do pacote: só alteram este pacote."
+  "Settings made by the pack's author: they change only this pack.": "Definições criadas pelo autor do pacote: só alteram este pacote.",
+  "horizon.graphics.entities": "Entidades",
+  "horizon.graphics.clumps": "Agrupar itens e XP",
+  "horizon.graphics.clumps.tooltip": "Agrupa pilhas de itens iguais e esferas de experi?ncia pr?ximas. Elimina o intervalo entre recolhas de XP nos mundos que alojas.",
+  "horizon.graphics.clumps.host_only": "S? o anfitri?o pode alterar esta op??o."
 }

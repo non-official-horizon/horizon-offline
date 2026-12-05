@@ -498,5 +498,9 @@
   "Pack settings": "பேக் அமைப்புகள்",
   "Built-in settings": "உள்ளமைந்த அமைப்புகள்",
   "%s settings": "%s அமைப்புகள்",
-  "Settings made by the pack's author: they change only this pack.": "பேக்கின் ஆசிரியர் உருவாக்கிய அமைப்புகள்: இவை இந்த பேக்கை மட்டுமே மாற்றும்."
+  "Settings made by the pack's author: they change only this pack.": "பேக்கின் ஆசிரியர் உருவாக்கிய அமைப்புகள்: இவை இந்த பேக்கை மட்டுமே மாற்றும்.",
+  "horizon.graphics.entities": "நிறுவனங்கள்",
+  "horizon.graphics.clumps": "பொருட்களையும் எக்ஸ்பியையும் இணைக்கவும்",
+  "horizon.graphics.clumps.tooltip": "அருகிலுள்ள ஒரே மாதிரியான உருப்படி அடுக்குகளை ஒருங்கிணைக்கிறது மற்றும் அருகிலுள்ள XP உருண்டைகளை இணைக்கிறது. நீங்கள் ஹோஸ்ட் செய்யும் உலகங்களில் XP பிக்கப்களுக்கு இடையே காத்திருக்கும் நேரத்தை நீக்குகிறது.",
+  "horizon.graphics.clumps.host_only": "ஹோஸ்ட் மட்டுமே இந்த அமைப்பை மாற்ற முடியும்."
 }

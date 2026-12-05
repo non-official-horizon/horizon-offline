@@ -235,5 +235,9 @@
   "Pack settings": "Paket ayarları",
   "Built-in settings": "Yerleşik ayarlar",
   "%s settings": "%s ayarları",
-  "Settings made by the pack's author: they change only this pack.": "Paketin yazarının hazırladığı ayarlar: yalnızca bu paketi değiştirir."
+  "Settings made by the pack's author: they change only this pack.": "Paketin yazarının hazırladığı ayarlar: yalnızca bu paketi değiştirir.",
+  "horizon.graphics.entities": "Varl?klar",
+  "horizon.graphics.clumps": "E?yalar? ve deneyimi birle?tir",
+  "horizon.graphics.clumps.tooltip": "Yak?ndaki ayn? e?ya y???nlar?n? ve deneyim k?relerini birle?tirir. Bar?nd?rd???n d?nyalarda deneyim toplama aras?ndaki beklemeyi kald?r?r.",
+  "horizon.graphics.clumps.host_only": "Bu ayar? yaln?zca d?nyay? bar?nd?ran oyuncu de?i?tirebilir."
 }

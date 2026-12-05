@@ -451,5 +451,9 @@
   "Pack settings": "Pakketinstellinge",
   "Built-in settings": "Ingebouwde instellinge",
   "%s settings": "Instellinge van %s",
-  "Settings made by the pack's author: they change only this pack.": "Instellinge gemaak door de maker van 't pakket: ze verangere allein dit pakket."
+  "Settings made by the pack's author: they change only this pack.": "Instellinge gemaak door de maker van 't pakket: ze verangere allein dit pakket.",
+  "horizon.graphics.entities": "Entiteite",
+  "horizon.graphics.clumps": "Voeg items en XP same",
+  "horizon.graphics.clumps.tooltip": "Combineert itemstapels in de buurt vaan ‘tzelfde soort en combineert XP-bolle in de buurt. Verwijdert de wachtied tusse XP-opname in werelde die ge host.",
+  "horizon.graphics.clumps.host_only": "Allein de host kin deze insjtelling verandere."
 }

@@ -488,5 +488,9 @@
   "Pack settings": "Настройки на пакета",
   "Built-in settings": "Вградени настройки",
   "%s settings": "Настройки на %s",
-  "Settings made by the pack's author: they change only this pack.": "Настройки, направени от автора на пакета: променят само този пакет."
+  "Settings made by the pack's author: they change only this pack.": "Настройки, направени от автора на пакета: променят само този пакет.",
+  "horizon.graphics.entities": "Субекти",
+  "horizon.graphics.clumps": "Обединете елементи и XP",
+  "horizon.graphics.clumps.tooltip": "Комбинира близки стекове предмети от един и същи тип и комбинира близки XP кълба. Премахва времето за изчакване между получаването на XP в световете, които хоствате.",
+  "horizon.graphics.clumps.host_only": "Само хостът може да промени тази настройка."
 }

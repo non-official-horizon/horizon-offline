@@ -483,5 +483,9 @@
   "Pack settings": "Nastavitve paketa",
   "Built-in settings": "Vgrajene nastavitve",
   "%s settings": "Nastavitve za %s",
-  "Settings made by the pack's author: they change only this pack.": "Nastavitve, ki jih je naredil avtor paketa: spreminjajo samo ta paket."
+  "Settings made by the pack's author: they change only this pack.": "Nastavitve, ki jih je naredil avtor paketa: spreminjajo samo ta paket.",
+  "horizon.graphics.entities": "Entitete",
+  "horizon.graphics.clumps": "Združi elemente in XP",
+  "horizon.graphics.clumps.tooltip": "Združuje bližnje sklade predmetov iste vrste in združuje bližnje krogle XP. Odstrani čakalni čas med prevzemi XP v svetovih, ki jih gostite.",
+  "horizon.graphics.clumps.host_only": "Samo gostitelj lahko spremeni to nastavitev."
 }

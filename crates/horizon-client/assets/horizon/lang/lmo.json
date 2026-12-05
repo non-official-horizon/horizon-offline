@@ -487,5 +487,9 @@
   "Pack settings": "Impostazion del pacchet",
   "Built-in settings": "Impostazion integraa",
   "%s settings": "Impostazion de %s",
-  "Settings made by the pack's author: they change only this pack.": "Impostazion fai de l'autor del pacchet: le cambia domà sto pacchet."
+  "Settings made by the pack's author: they change only this pack.": "Impostazion fai de l'autor del pacchet: le cambia domà sto pacchet.",
+  "horizon.graphics.entities": "Entità",
+  "horizon.graphics.clumps": "Unir element e XP",
+  "horizon.graphics.clumps.tooltip": "Cumbina pila de element visin del stess tip e cumbina sferi XP visin. Elimina el temp de attesa intra i pickup XP in di mund che ospiti.",
+  "horizon.graphics.clumps.host_only": "Sultant l’ospit pœu cambiar chesta impostaziun."
 }

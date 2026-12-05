@@ -440,5 +440,9 @@
   "Pack settings": "Pengaturan paket",
   "Built-in settings": "Pengaturan bawaan",
   "%s settings": "Pengaturan %s",
-  "Settings made by the pack's author: they change only this pack.": "Pengaturan buatan pembuat paket: hanya mengubah paket ini."
+  "Settings made by the pack's author: they change only this pack.": "Pengaturan buatan pembuat paket: hanya mengubah paket ini.",
+  "horizon.graphics.entities": "Entitas",
+  "horizon.graphics.clumps": "Gabungkan item dan XP",
+  "horizon.graphics.clumps.tooltip": "Menggabungkan tumpukan item terdekat dengan jenis yang sama dan menggabungkan bola XP terdekat. Menghapus waktu tunggu antara pengambilan XP di dunia yang Anda hosting.",
+  "horizon.graphics.clumps.host_only": "Hanya tuan rumah yang dapat mengubah pengaturan ini."
 }

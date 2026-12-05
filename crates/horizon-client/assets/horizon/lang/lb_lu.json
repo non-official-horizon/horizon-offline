@@ -452,5 +452,9 @@
   "Pack settings": "Pak-Astellungen",
   "Built-in settings": "Agebaut Astellungen",
   "%s settings": "Astellunge vu(n) %s",
-  "Settings made by the pack's author: they change only this pack.": "Astellungen, déi den Auteur vum Pak gemaach huet: si änneren nëmmen dëse Pak."
+  "Settings made by the pack's author: they change only this pack.": "Astellungen, déi den Auteur vum Pak gemaach huet: si änneren nëmmen dëse Pak.",
+  "horizon.graphics.entities": "Entitéiten",
+  "horizon.graphics.clumps": "Fusioun Elementer an XP",
+  "horizon.graphics.clumps.tooltip": "Kombinéiert Emgéigend Elementstack vum selwechten Typ a kombinéiert Emgéigend XP Orbs. Entfernt d'Waardezäit tëscht XP Pickupen a Welten déi Dir host.",
+  "horizon.graphics.clumps.host_only": "Nëmmen de Host kann dës Astellung änneren."
 }

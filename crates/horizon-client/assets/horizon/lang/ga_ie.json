@@ -480,5 +480,9 @@
   "Pack settings": "Socruithe an phacáiste",
   "Built-in settings": "Socruithe ionsuite",
   "%s settings": "Socruithe %s",
-  "Settings made by the pack's author: they change only this pack.": "Socruithe a rinne údar an phacáiste: ní athraíonn siad ach an pacáiste seo."
+  "Settings made by the pack's author: they change only this pack.": "Socruithe a rinne údar an phacáiste: ní athraíonn siad ach an pacáiste seo.",
+  "horizon.graphics.entities": "Aonáin",
+  "horizon.graphics.clumps": "Cumaisc míreanna agus XP",
+  "horizon.graphics.clumps.tooltip": "Comhcheanglaíonn sé stoic míreanna in aice láimhe den chineál céanna agus comhcheanglaíonn orbs XP in aice láimhe. Baineann sé seo an t-am feithimh idir pickups XP i saol tú óstáil.",
+  "horizon.graphics.clumps.host_only": "Ní féidir ach leis an óstach an socrú seo a athrú."
 }

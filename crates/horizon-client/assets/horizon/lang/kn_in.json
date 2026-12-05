@@ -498,5 +498,9 @@
   "Pack settings": "ಪ್ಯಾಕ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   "Built-in settings": "ಅಂತರ್ನಿರ್ಮಿತ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   "%s settings": "%s ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
-  "Settings made by the pack's author: they change only this pack.": "ಪ್ಯಾಕ್‌ನ ಲೇಖಕರು ರಚಿಸಿದ ಸೆಟ್ಟಿಂಗ್‌ಗಳು: ಅವು ಈ ಪ್ಯಾಕ್ ಅನ್ನು ಮಾತ್ರ ಬದಲಿಸುತ್ತವೆ."
+  "Settings made by the pack's author: they change only this pack.": "ಪ್ಯಾಕ್‌ನ ಲೇಖಕರು ರಚಿಸಿದ ಸೆಟ್ಟಿಂಗ್‌ಗಳು: ಅವು ಈ ಪ್ಯಾಕ್ ಅನ್ನು ಮಾತ್ರ ಬದಲಿಸುತ್ತವೆ.",
+  "horizon.graphics.entities": "ಘಟಕಗಳು",
+  "horizon.graphics.clumps": "ಐಟಂಗಳನ್ನು ಮತ್ತು XP ಅನ್ನು ವಿಲೀನಗೊಳಿಸಿ",
+  "horizon.graphics.clumps.tooltip": "ಅದೇ ಪ್ರಕಾರದ ಹತ್ತಿರದ ಐಟಂ ಸ್ಟ್ಯಾಕ್‌ಗಳನ್ನು ಸಂಯೋಜಿಸುತ್ತದೆ ಮತ್ತು ಹತ್ತಿರದ XP ಆರ್ಬ್‌ಗಳನ್ನು ಸಂಯೋಜಿಸುತ್ತದೆ. ನೀವು ಹೋಸ್ಟ್ ಮಾಡುವ ಪ್ರಪಂಚಗಳಲ್ಲಿ XP ಪಿಕಪ್‌ಗಳ ನಡುವಿನ ಕಾಯುವ ಸಮಯವನ್ನು ತೆಗೆದುಹಾಕುತ್ತದೆ.",
+  "horizon.graphics.clumps.host_only": "ಹೋಸ್ಟ್ ಮಾತ್ರ ಈ ಸೆಟ್ಟಿಂಗ್ ಅನ್ನು ಬದಲಾಯಿಸಬಹುದು."
 }

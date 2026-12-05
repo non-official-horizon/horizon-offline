@@ -374,5 +374,9 @@
   "Pack settings": "Ustawienia paczki",
   "Built-in settings": "Ustawienia wbudowane",
   "%s settings": "Ustawienia %s",
-  "Settings made by the pack's author: they change only this pack.": "Ustawienia stworzone przez autora paczki: zmieniają tylko tę paczkę."
+  "Settings made by the pack's author: they change only this pack.": "Ustawienia stworzone przez autora paczki: zmieniają tylko tę paczkę.",
+  "horizon.graphics.entities": "Byty",
+  "horizon.graphics.clumps": "??cz przedmioty i do?wiadczenie",
+  "horizon.graphics.clumps.tooltip": "??czy pobliskie stosy jednakowych przedmiot?w oraz kule do?wiadczenia. Usuwa odst?p mi?dzy zebraniami do?wiadczenia w ?wiatach, kt?re hostujesz.",
+  "horizon.graphics.clumps.host_only": "Tylko gospodarz mo?e zmieni? to ustawienie."
 }

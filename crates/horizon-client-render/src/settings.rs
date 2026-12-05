@@ -199,6 +199,8 @@ pub struct Settings {
     pub ctrl_click_emulates_right_click: bool,
     /// Horizon's own graphics settings (`horizon-graphics.txt`, not options.txt).
     pub horizon: crate::graphics::Graphics,
+    /// This window is a guest; host-only world settings cannot be edited here.
+    pub clumps_guest: bool,
     /// The graphics API the game started with: `Options.preferredGraphicsBackendFromStartup`.
     pub startup_api: crate::graphics::GraphicsApi,
     /// `Monitor.videoModes` of the window's monitor, for the Video page (set by the game).
@@ -291,6 +293,7 @@ impl Default for Settings {
             quit_shortcuts: true,
             ctrl_click_emulates_right_click: false,
             horizon: Default::default(),
+            clumps_guest: false,
             startup_api: Default::default(),
             video_modes: Vec::new(),
             controller: Default::default(),
@@ -487,6 +490,7 @@ impl Settings {
             quit_shortcuts: f.bool("quitShortcuts"),
             ctrl_click_emulates_right_click: f.bool("ctrlClickEmulatesRightClick"),
             horizon: Default::default(),
+            clumps_guest: false,
             startup_api: Default::default(),
             video_modes: Vec::new(),
             controller: Default::default(),

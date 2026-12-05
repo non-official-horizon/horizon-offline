@@ -497,5 +497,9 @@
   "Pack settings": "Impostazioni del pacchetto",
   "Built-in settings": "Impostazioni integrate",
   "%s settings": "Impostazioni di %s",
-  "Settings made by the pack's author: they change only this pack.": "Impostazioni create dall'autore del pacchetto: cambiano solo questo pacchetto."
+  "Settings made by the pack's author: they change only this pack.": "Impostazioni create dall'autore del pacchetto: cambiano solo questo pacchetto.",
+  "horizon.graphics.entities": "Entit?",
+  "horizon.graphics.clumps": "Raggruppa oggetti ed esperienza",
+  "horizon.graphics.clumps.tooltip": "Riunisce le pile di oggetti uguali e le sfere di esperienza vicine. Elimina l?attesa tra le raccolte di esperienza nei mondi che ospiti.",
+  "horizon.graphics.clumps.host_only": "Solo l?host pu? modificare questa impostazione."
 }

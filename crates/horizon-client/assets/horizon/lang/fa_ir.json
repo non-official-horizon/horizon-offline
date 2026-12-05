@@ -491,5 +491,9 @@
   "Pack settings": "تنظیمات بسته",
   "Built-in settings": "تنظیمات داخلی",
   "%s settings": "تنظیمات %s",
-  "Settings made by the pack's author: they change only this pack.": "تنظیماتی که سازنده بسته ساخته است: فقط همین بسته را تغییر می‌دهند."
+  "Settings made by the pack's author: they change only this pack.": "تنظیماتی که سازنده بسته ساخته است: فقط همین بسته را تغییر می‌دهند.",
+  "horizon.graphics.entities": "نهادها",
+  "horizon.graphics.clumps": "موارد و XP را ادغام کنید",
+  "horizon.graphics.clumps.tooltip": "پشته های آیتم های نزدیک را از همان نوع ترکیب می کند و گوی های XP نزدیک را ترکیب می کند. زمان انتظار بین پیکاپ‌های XP را در دنیایی که میزبانی می‌کنید حذف می‌کند.",
+  "horizon.graphics.clumps.host_only": "فقط میزبان می تواند این تنظیم را تغییر دهد."
 }

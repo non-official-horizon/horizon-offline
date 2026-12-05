@@ -487,5 +487,9 @@
   "Pack settings": "Ètò àpò",
   "Built-in settings": "Àwọn ètò inú rẹ̀",
   "%s settings": "Àwọn ètò %s",
-  "Settings made by the pack's author: they change only this pack.": "Àwọn ètò tí olùdá àpò ṣe: wọ́n ń yí àpò yìí nìkan padà."
+  "Settings made by the pack's author: they change only this pack.": "Àwọn ètò tí olùdá àpò ṣe: wọ́n ń yí àpò yìí nìkan padà.",
+  "horizon.graphics.entities": "Awọn ẹya",
+  "horizon.graphics.clumps": "Dapọ awọn ohun kan ati XP",
+  "horizon.graphics.clumps.tooltip": "Ṣe akopọ awọn akopọ ohun kan nitosi ti iru kanna ati pe o ṣajọpọ awọn orbs XP nitosi. Yọ akoko idaduro laarin awọn agbẹru XP ni awọn agbaye ti o gbalejo.",
+  "horizon.graphics.clumps.host_only": "Olugbalejo nikan ni o le yi eto yii pada."
 }

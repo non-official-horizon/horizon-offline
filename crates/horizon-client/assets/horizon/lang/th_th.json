@@ -505,5 +505,9 @@
   "Pack settings": "การตั้งค่าของแพ็ก",
   "Built-in settings": "การตั้งค่าในตัว",
   "%s settings": "การตั้งค่าของ %s",
-  "Settings made by the pack's author: they change only this pack.": "การตั้งค่าที่ผู้สร้างแพ็กทำไว้: เปลี่ยนเฉพาะแพ็กนี้เท่านั้น"
+  "Settings made by the pack's author: they change only this pack.": "การตั้งค่าที่ผู้สร้างแพ็กทำไว้: เปลี่ยนเฉพาะแพ็กนี้เท่านั้น",
+  "horizon.graphics.entities": "เอนทิตี",
+  "horizon.graphics.clumps": "รวมรายการและ XP",
+  "horizon.graphics.clumps.tooltip": "รวมสแต็ครายการใกล้เคียงประเภทเดียวกันและรวมออร์บ XP ใกล้เคียง ลบระยะเวลารอคอยระหว่างการรับ XP ในโลกที่คุณโฮสต์",
+  "horizon.graphics.clumps.host_only": "มีเพียงเจ้าบ้านเท่านั้นที่สามารถเปลี่ยนการตั้งค่านี้ได้"
 }

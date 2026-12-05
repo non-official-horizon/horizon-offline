@@ -491,5 +491,9 @@
   "Pack settings": "Жинақ параметрлері",
   "Built-in settings": "Кіріктірілген параметрлер",
   "%s settings": "%s параметрлері",
-  "Settings made by the pack's author: they change only this pack.": "Жинақ авторы жасаған параметрлер: олар тек осы жинақты өзгертеді."
+  "Settings made by the pack's author: they change only this pack.": "Жинақ авторы жасаған параметрлер: олар тек осы жинақты өзгертеді.",
+  "horizon.graphics.entities": "Субъектілер",
+  "horizon.graphics.clumps": "Элементтер мен XP біріктіріңіз",
+  "horizon.graphics.clumps.tooltip": "Бір типті жақын маңдағы элементтер дестелерін біріктіреді және жақын жердегі XP орбаларын біріктіреді. Сіз орналастыратын әлемдердегі XP қабылдағыштары арасындағы күту уақытын жояды.",
+  "horizon.graphics.clumps.host_only": "Бұл параметрді тек хост өзгерте алады."
 }

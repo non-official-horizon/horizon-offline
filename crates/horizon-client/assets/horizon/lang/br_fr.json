@@ -491,5 +491,9 @@
   "Pack settings": "Arventennoù ar pakad",
   "Built-in settings": "Arventennoù enframmet",
   "%s settings": "Arventennoù %s",
-  "Settings made by the pack's author: they change only this pack.": "Arventennoù graet gant oberer ar pakad: cheñch a reont nemet ar pakad-mañ."
+  "Settings made by the pack's author: they change only this pack.": "Arventennoù graet gant oberer ar pakad: cheñch a reont nemet ar pakad-mañ.",
+  "horizon.graphics.entities": "Ensavadurioù",
+  "horizon.graphics.clumps": "Kendeuziñ elfennoù hag XP",
+  "horizon.graphics.clumps.tooltip": "Kendeuziñ a ra bernadoù elfennoù tost eus ar memes doare ha kendeuziñ a ra troioù-kaer XP tost. Dilemel a ra an amzer gortoz etre ar c'hefluskerioù XP er bedoù a vez degemeret ganeoc'h.",
+  "horizon.graphics.clumps.host_only": "N'eus nemet an ostiz a c'hall cheñch an arventennoù-mañ."
 }

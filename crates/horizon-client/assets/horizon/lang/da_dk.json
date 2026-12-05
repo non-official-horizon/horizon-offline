@@ -458,5 +458,9 @@
   "Pack settings": "Pakkeindstillinger",
   "Built-in settings": "Indbyggede indstillinger",
   "%s settings": "Indstillinger for %s",
-  "Settings made by the pack's author: they change only this pack.": "Indstillinger lavet af pakkens forfatter: de ændrer kun denne pakke."
+  "Settings made by the pack's author: they change only this pack.": "Indstillinger lavet af pakkens forfatter: de ændrer kun denne pakke.",
+  "horizon.graphics.entities": "Enheder",
+  "horizon.graphics.clumps": "Flet elementer og XP",
+  "horizon.graphics.clumps.tooltip": "Kombinerer nærliggende emnestabler af samme type og kombinerer nærliggende XP-kugler. Fjerner ventetiden mellem XP-afhentninger i verdener, du er vært for.",
+  "horizon.graphics.clumps.host_only": "Kun værten kan ændre denne indstilling."
 }

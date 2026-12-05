@@ -495,5 +495,9 @@
   "Pack settings": "פּעקל־סעטינגס",
   "Built-in settings": "אײַנגעבויטע סעטינגס",
   "%s settings": "סעטינגס פֿון %s",
-  "Settings made by the pack's author: they change only this pack.": "סעטינגס געמאַכט דורך דעם מחבר פֿון דעם פּעקל: זיי טוישן נאָר דעם פּעקל."
+  "Settings made by the pack's author: they change only this pack.": "סעטינגס געמאַכט דורך דעם מחבר פֿון דעם פּעקל: זיי טוישן נאָר דעם פּעקל.",
+  "horizon.graphics.entities": "ענטיטיז",
+  "horizon.graphics.clumps": "צונויפגיסן זאכן און XP",
+  "horizon.graphics.clumps.tooltip": "קאַמביינז נירביי נומער סטאַקס פון די זעלבע טיפּ און קאַמביינז נירביי XP אָרבס. רימוווז די ווארטן צייט צווישן XP פּיקאַפּס אין וועלטן איר באַלעבאָס.",
+  "horizon.graphics.clumps.host_only": "בלויז דער באַלעבאָס קענען טוישן דעם באַשטעטיקן."
 }

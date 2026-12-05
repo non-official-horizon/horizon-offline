@@ -994,5 +994,9 @@
   "horizon.recipe_transfer.missing": "Missing Items",
   "horizon.recipe_transfer.no_room": "Inventory full",
   "horizon.recipe_transfer.unavailable": "Recipe does not fit this menu",
-  "horizon.recipe_transfer.unsupported": "Server requires a known recipe"
+  "horizon.recipe_transfer.unsupported": "Server requires a known recipe",
+  "horizon.graphics.entities": "Entities",
+  "horizon.graphics.clumps": "Clumps Items and XP together",
+  "horizon.graphics.clumps.tooltip": "Merges nearby matching item stacks and XP orbs, and removes the XP pickup delay in worlds you host.",
+  "horizon.graphics.clumps.host_only": "Only the host can change this setting."
 }

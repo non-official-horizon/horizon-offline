@@ -489,5 +489,9 @@
   "Pack settings": "Pakketopsies",
   "Built-in settings": "Ingeboude opsies",
   "%s settings": "%s-opsies",
-  "Settings made by the pack's author: they change only this pack.": "Opsies deur die pakket se skepper: hulle verander net hierdie pakket."
+  "Settings made by the pack's author: they change only this pack.": "Opsies deur die pakket se skepper: hulle verander net hierdie pakket.",
+  "horizon.graphics.entities": "Entiteite",
+  "horizon.graphics.clumps": "Voeg items en XP saam",
+  "horizon.graphics.clumps.tooltip": "Kombineer nabygeleë itemstapels van dieselfde tipe en kombineer nabygeleë XP-bolle. Verwyder die wagtyd tussen XP-bakkies in wêrelde wat jy aanbied.",
+  "horizon.graphics.clumps.host_only": "Slegs die gasheer kan hierdie instelling verander."
 }

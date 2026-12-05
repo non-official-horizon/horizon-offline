@@ -483,5 +483,9 @@
   "Pack settings": "Pakkastillingar",
   "Built-in settings": "Innbyggðar stillingar",
   "%s settings": "Stillingar %s",
-  "Settings made by the pack's author: they change only this pack.": "Stillingar sem höfundur pakkans bjó til: þær breyta aðeins þessum pakka."
+  "Settings made by the pack's author: they change only this pack.": "Stillingar sem höfundur pakkans bjó til: þær breyta aðeins þessum pakka.",
+  "horizon.graphics.entities": "Aðilar",
+  "horizon.graphics.clumps": "Sameina hluti og XP",
+  "horizon.graphics.clumps.tooltip": "Sameinar nálæga hluti af sömu gerð og sameinar nálæga XP kúlu. Fjarlægir biðtíma á milli XP pickups í heima sem þú hýsir.",
+  "horizon.graphics.clumps.host_only": "Aðeins gestgjafinn getur breytt þessari stillingu."
 }

@@ -674,6 +674,8 @@ pub struct Graphics {
     /// applies at once, and no preset sets it. Every save writes it, so a default turned on later
     /// needs a new key, as `batchTranslucent` did.
     pub gpu_culling: bool,
+    /// Consolidate drops and remove the XP pickup delay in hosted worlds.
+    pub clumps_items_and_xp: bool,
     /// Skip drawing entities hidden behind opaque terrain, synchronously or asynchronously.
     pub entity_culling: EntityCullingMode,
     /// Minimum entity population for coarse AABB culling; zero disables it.
@@ -785,6 +787,7 @@ impl Default for Graphics {
             blue_map: crate::bluemap::Settings::default(),
             cave_culling: true,
             gpu_culling: false,
+            clumps_items_and_xp: false,
             entity_culling: EntityCullingMode::Off,
             entity_culling_precheck: 64,
             particle_culling: ParticleCullingMode::Off,
@@ -883,6 +886,7 @@ impl Graphics {
                 "blueMapAutoDetect" => g.blue_map.auto_detect = flag(g.blue_map.auto_detect),
                 "caveCulling" => g.cave_culling = flag(g.cave_culling),
                 "gpuCulling" => g.gpu_culling = flag(g.gpu_culling),
+                "clumpsItemsAndXp" => g.clumps_items_and_xp = flag(g.clumps_items_and_xp),
                 "entityCulling" => g.entity_culling = EntityCullingMode::parse(value),
                 "entityCullingPrecheck" => {
                     g.entity_culling_precheck = number(g.entity_culling_precheck).min(512)
@@ -1037,6 +1041,11 @@ impl Graphics {
             bool_text(self.gpu_culling),
         );
         text += &self.blue_map.serialize();
+        text += if self.clumps_items_and_xp {
+            "clumpsItemsAndXp:true\n"
+        } else {
+            "clumpsItemsAndXp:false\n"
+        };
         text
     }
     /// Binds Horizon's graphics key `name` (`HDR_KEY`); false for another name.
@@ -1175,6 +1184,7 @@ mod tests {
             },
             cave_culling: false,
             gpu_culling: true,
+            clumps_items_and_xp: true,
             entity_culling: EntityCullingMode::Synchronous,
             entity_culling_precheck: 128,
             particle_culling: ParticleCullingMode::Asynchronous,

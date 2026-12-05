@@ -433,5 +433,9 @@
   "Pack settings": "Postavke paketa",
   "Built-in settings": "Ugrađene postavke",
   "%s settings": "Postavke za %s",
-  "Settings made by the pack's author: they change only this pack.": "Postavke koje je napravio autor paketa: mijenjaju samo ovaj paket."
+  "Settings made by the pack's author: they change only this pack.": "Postavke koje je napravio autor paketa: mijenjaju samo ovaj paket.",
+  "horizon.graphics.entities": "Entiteti",
+  "horizon.graphics.clumps": "Spoji stavke i XP",
+  "horizon.graphics.clumps.tooltip": "Kombinira obližnje hrpe predmeta istog tipa i kombinuje obližnje XP kugle. Uklanja vrijeme čekanja između preuzimanja XP-a u svjetovima koje ugošćujete.",
+  "horizon.graphics.clumps.host_only": "Samo domaćin može promijeniti ovu postavku."
 }

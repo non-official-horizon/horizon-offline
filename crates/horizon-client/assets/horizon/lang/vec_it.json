@@ -482,5 +482,9 @@
   "Pack settings": "Impostasion del pacheto",
   "Built-in settings": "Impostasion integrà",
   "%s settings": "Impostasion de %s",
-  "Settings made by the pack's author: they change only this pack.": "Impostasion fate da l'autor del pacheto: le canbia soło sto pacheto."
+  "Settings made by the pack's author: they change only this pack.": "Impostasion fate da l'autor del pacheto: le canbia soło sto pacheto.",
+  "horizon.graphics.entities": "Entità",
+  "horizon.graphics.clumps": "Unire voci e XP",
+  "horizon.graphics.clumps.tooltip": "Combina pile de ogeti vicini del stesso tipo e combina sfere XP vicine. Cava el tenpo de spetativa tra i pickup XP nei mondi che te ospiti.",
+  "horizon.graphics.clumps.host_only": "Soło el host el pol canbiar sta inpostasion."
 }

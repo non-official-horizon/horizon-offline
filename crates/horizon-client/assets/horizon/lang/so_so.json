@@ -469,5 +469,9 @@
   "Pack settings": "Dejinta xirmada",
   "Built-in settings": "Dejimaha ku dhex jira",
   "%s settings": "Dejimaha %s",
-  "Settings made by the pack's author: they change only this pack.": "Dejimaha uu sameeyay qoraaga xirmada: waxay beddelaan xirmadan oo keliya."
+  "Settings made by the pack's author: they change only this pack.": "Dejimaha uu sameeyay qoraaga xirmada: waxay beddelaan xirmadan oo keliya.",
+  "horizon.graphics.entities": "Hay'adaha",
+  "horizon.graphics.clumps": "Isku dar walxaha iyo XP",
+  "horizon.graphics.clumps.tooltip": "Wuxuu isku daraa xirmooyinka shay ee dhow ee isku nooc ah wuxuuna isku daraa orbsiyada XP ee u dhow. Waxa uu meesha ka saarayaa wakhtiga sugitaanka ee u dhexeeya ka qaadisyada XP ee aduunka aad marti galiso.",
+  "horizon.graphics.clumps.host_only": "Kaliya martigeliyaha ayaa bedeli kara goobtan."
 }

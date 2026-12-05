@@ -471,5 +471,9 @@
   "Pack settings": "Setările pachetului",
   "Built-in settings": "Setări integrate",
   "%s settings": "Setările %s",
-  "Settings made by the pack's author: they change only this pack.": "Setări create de autorul pachetului: schimbă doar acest pachet."
+  "Settings made by the pack's author: they change only this pack.": "Setări create de autorul pachetului: schimbă doar acest pachet.",
+  "horizon.graphics.entities": "Entități",
+  "horizon.graphics.clumps": "Îmbină elementele și XP",
+  "horizon.graphics.clumps.tooltip": "Combină teancurile de articole din apropiere de același tip și combină globurile XP din apropiere. Elimină timpul de așteptare dintre preluarile XP din lumile pe care le găzduiești.",
+  "horizon.graphics.clumps.host_only": "Numai gazda poate schimba această setare."
 }

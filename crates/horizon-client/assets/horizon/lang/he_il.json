@@ -483,5 +483,9 @@
   "Pack settings": "הגדרות החבילה",
   "Built-in settings": "הגדרות מובנות",
   "%s settings": "הגדרות של %s",
-  "Settings made by the pack's author: they change only this pack.": "הגדרות שיצר מחבר החבילה: הן משנות רק את החבילה הזו."
+  "Settings made by the pack's author: they change only this pack.": "הגדרות שיצר מחבר החבילה: הן משנות רק את החבילה הזו.",
+  "horizon.graphics.entities": "ישויות",
+  "horizon.graphics.clumps": "מיזוג פריטים ו-XP",
+  "horizon.graphics.clumps.tooltip": "משלב ערימות פריטים קרובים מאותו סוג ומשלב כדורי XP קרובים. מסיר את זמן ההמתנה בין איסוף XP בעולמות שאתה מארח.",
+  "horizon.graphics.clumps.host_only": "רק המארח יכול לשנות הגדרה זו."
 }

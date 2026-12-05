@@ -497,5 +497,9 @@
   "Pack settings": "Поставки на пакетот",
   "Built-in settings": "Вградени поставки",
   "%s settings": "Поставки на %s",
-  "Settings made by the pack's author: they change only this pack.": "Поставки направени од авторот на пакетот: го менуваат само овој пакет."
+  "Settings made by the pack's author: they change only this pack.": "Поставки направени од авторот на пакетот: го менуваат само овој пакет.",
+  "horizon.graphics.entities": "Ентитети",
+  "horizon.graphics.clumps": "Спојте ги ставките и XP",
+  "horizon.graphics.clumps.tooltip": "Комбинира купишта артикли во близина од ист тип и комбинира блиски XP orbs. Го отстранува времето на чекање помеѓу подигањата на XP во световите што ги хостирате.",
+  "horizon.graphics.clumps.host_only": "Само домаќинот може да ја промени оваа поставка."
 }

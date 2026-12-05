@@ -475,5 +475,9 @@
   "Pack settings": "Nā hoʻonohonoho o ka pūʻolo",
   "Built-in settings": "Nā hoʻonohonoho i kūkulu ʻia",
   "%s settings": "Nā hoʻonohonoho o %s",
-  "Settings made by the pack's author: they change only this pack.": "Nā hoʻonohonoho a ka mea nāna i hana i ka pūʻolo: hoʻololi wale lākou i kēia pūʻolo."
+  "Settings made by the pack's author: they change only this pack.": "Nā hoʻonohonoho a ka mea nāna i hana i ka pūʻolo: hoʻololi wale lākou i kēia pūʻolo.",
+  "horizon.graphics.entities": "Nā hui",
+  "horizon.graphics.clumps": "Hoʻohui i nā mea a me XP",
+  "horizon.graphics.clumps.tooltip": "Hoʻohui i nā waihona mea kokoke o ke ʻano like a hoʻohui pū i nā ʻāpana XP kokoke. Wehe i ka manawa kali ma waena o nā koho XP ma nā honua āu e hoʻokipa ai.",
+  "horizon.graphics.clumps.host_only": "Hiki i ka mea hoʻokipa ke hoʻololi i kēia hoʻonohonoho."
 }

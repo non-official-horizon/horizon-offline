@@ -508,5 +508,9 @@
   "Pack settings": "Пакет туруорууллара",
   "Built-in settings": "Иһинэн туруоруулар",
   "%s settings": "%s туруорууллара",
-  "Settings made by the pack's author: they change only this pack.": "Пакет аптарын оҥорбут туруоруулара: бу пакеты эрэ уларыталлар."
+  "Settings made by the pack's author: they change only this pack.": "Пакет аптарын оҥорбут туруоруулара: бу пакеты эрэ уларыталлар.",
+  "horizon.graphics.entities": "Субъекттар",
+  "horizon.graphics.clumps": "Элеменнары уонна XP холбоо",
+  "horizon.graphics.clumps.tooltip": "Чугас баар биир тииптээх эбийиэк стектарын холбуур уонна чугас баар XP шардары холбуур. Эн ыытар аан дойдуларгар XP ылыыларын икки ардыгар кэтэһии бириэмэтин суох оҥорор.",
+  "horizon.graphics.clumps.host_only": "Бу настройканы ыытааччы эрэ уларытыан сөп."
 }

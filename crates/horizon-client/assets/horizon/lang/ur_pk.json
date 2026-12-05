@@ -413,5 +413,9 @@
   "Pack settings": "پیک کی سیٹنگز",
   "Built-in settings": "اندرونی سیٹنگز",
   "%s settings": "%s کی سیٹنگز",
-  "Settings made by the pack's author: they change only this pack.": "پیک کے مصنف کی بنائی گئی سیٹنگز: یہ صرف اسی پیک کو بدلتی ہیں۔"
+  "Settings made by the pack's author: they change only this pack.": "پیک کے مصنف کی بنائی گئی سیٹنگز: یہ صرف اسی پیک کو بدلتی ہیں۔",
+  "horizon.graphics.entities": "اداروں",
+  "horizon.graphics.clumps": "آئٹمز اور ایکس پی کو ضم کریں۔",
+  "horizon.graphics.clumps.tooltip": "ایک ہی قسم کے قریبی آئٹم اسٹیک کو جوڑتا ہے اور قریبی XP orbs کو یکجا کرتا ہے۔ آپ کی میزبانی کی دنیا میں XP پک اپ کے درمیان انتظار کا وقت ہٹاتا ہے۔",
+  "horizon.graphics.clumps.host_only": "صرف میزبان ہی اس ترتیب کو تبدیل کر سکتا ہے۔"
 }

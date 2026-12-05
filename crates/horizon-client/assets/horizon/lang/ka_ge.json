@@ -490,5 +490,9 @@
   "Pack settings": "პაკეტის პარამეტრები",
   "Built-in settings": "ჩაშენებული პარამეტრები",
   "%s settings": "%s-ის პარამეტრები",
-  "Settings made by the pack's author: they change only this pack.": "პაკეტის ავტორის შექმნილი პარამეტრები: ისინი მხოლოდ ამ პაკეტს ცვლიან."
+  "Settings made by the pack's author: they change only this pack.": "პაკეტის ავტორის შექმნილი პარამეტრები: ისინი მხოლოდ ამ პაკეტს ცვლიან.",
+  "horizon.graphics.entities": "სუბიექტები",
+  "horizon.graphics.clumps": "შეაერთეთ ელემენტები და XP",
+  "horizon.graphics.clumps.tooltip": "აერთიანებს იმავე ტიპის მიმდებარე ნივთების დასტას და აერთიანებს ახლომდებარე XP ორბებს. შლის ლოდინის დროს XP პიკაპებს შორის სამყაროებში, რომლებსაც მასპინძლობთ.",
+  "horizon.graphics.clumps.host_only": "მხოლოდ მასპინძელს შეუძლია ამ პარამეტრის შეცვლა."
 }

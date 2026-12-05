@@ -469,5 +469,9 @@
   "Pack settings": "Nastavení balíčku",
   "Built-in settings": "Vestavěná nastavení",
   "%s settings": "Nastavení %s",
-  "Settings made by the pack's author: they change only this pack.": "Nastavení vytvořená autorem balíčku: mění jen tento balíček."
+  "Settings made by the pack's author: they change only this pack.": "Nastavení vytvořená autorem balíčku: mění jen tento balíček.",
+  "horizon.graphics.entities": "Entity",
+  "horizon.graphics.clumps": "Sloučit položky a XP",
+  "horizon.graphics.clumps.tooltip": "Kombinuje blízké hromádky předmětů stejného typu a kombinuje blízké koule XP. Odstraňuje čekací dobu mezi vyzvednutím XP ve světech, které hostíte.",
+  "horizon.graphics.clumps.host_only": "Toto nastavení může změnit pouze hostitel."
 }

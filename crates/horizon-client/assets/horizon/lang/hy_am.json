@@ -482,5 +482,9 @@
   "Pack settings": "Փաթեթի կարգավորումներ",
   "Built-in settings": "Ներկառուցված կարգավորումներ",
   "%s settings": "%s կարգավորումներ",
-  "Settings made by the pack's author: they change only this pack.": "Փաթեթի հեղինակի ստեղծած կարգավորումներ․ դրանք փոխում են միայն այս փաթեթը։"
+  "Settings made by the pack's author: they change only this pack.": "Փաթեթի հեղինակի ստեղծած կարգավորումներ․ դրանք փոխում են միայն այս փաթեթը։",
+  "horizon.graphics.entities": "Սուբյեկտներ",
+  "horizon.graphics.clumps": "Միավորել տարրերը և XP-ն",
+  "horizon.graphics.clumps.tooltip": "Համատեղում է նույն տիպի մոտակա իրերի կույտերը և համատեղում մոտակա XP գնդերը: Հեռացնում է սպասման ժամանակը XP պիկապների միջև ձեր հյուրընկալած աշխարհներում:",
+  "horizon.graphics.clumps.host_only": "Միայն հյուրընկալողը կարող է փոխել այս կարգավորումը:"
 }

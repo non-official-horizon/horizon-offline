@@ -481,5 +481,9 @@
   "Pack settings": "Paketi sätted",
   "Built-in settings": "Sisseehitatud sätted",
   "%s settings": "%s sätted",
-  "Settings made by the pack's author: they change only this pack.": "Paketi autori tehtud sätted: need muudavad ainult seda paketti."
+  "Settings made by the pack's author: they change only this pack.": "Paketi autori tehtud sätted: need muudavad ainult seda paketti.",
+  "horizon.graphics.entities": "Üksused",
+  "horizon.graphics.clumps": "Ühendage üksused ja XP",
+  "horizon.graphics.clumps.tooltip": "Kombineerib lähedalasuvaid sama tüüpi esemete virnasid ja ühendab läheduses olevad XP orbid. Eemaldab teie hostitud maailmades XP korjamise vahelise ooteaja.",
+  "horizon.graphics.clumps.host_only": "Seda seadet saab muuta ainult host."
 }

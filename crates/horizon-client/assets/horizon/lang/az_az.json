@@ -480,5 +480,9 @@
   "Pack settings": "Paket seçimləri",
   "Built-in settings": "Daxili seçimlər",
   "%s settings": "%s seçimləri",
-  "Settings made by the pack's author: they change only this pack.": "Paketin müəllifinin yaratdığı seçimlər: yalnız bu paketə təsir edir."
+  "Settings made by the pack's author: they change only this pack.": "Paketin müəllifinin yaratdığı seçimlər: yalnız bu paketə təsir edir.",
+  "horizon.graphics.entities": "Müəssisələr",
+  "horizon.graphics.clumps": "Elementləri və XP-ni birləşdirin",
+  "horizon.graphics.clumps.tooltip": "Yaxınlıqdakı eyni tipli element yığınlarını birləşdirir və yaxınlıqdakı XP orblarını birləşdirir. Ev sahibliyi etdiyiniz dünyalarda XP pikapları arasında gözləmə müddətini aradan qaldırır.",
+  "horizon.graphics.clumps.host_only": "Bu ayarı yalnız ev sahibi dəyişə bilər."
 }

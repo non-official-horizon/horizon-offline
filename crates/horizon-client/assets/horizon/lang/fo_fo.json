@@ -488,5 +488,9 @@
   "Pack settings": "Pakkaskipanir",
   "Built-in settings": "Innbygdar skipanir",
   "%s settings": "Skipanir hjá %s",
-  "Settings made by the pack's author: they change only this pack.": "Skipanir gjørdar av høvundanum hjá pakkanum: teir broyta bert hendan pakkan."
+  "Settings made by the pack's author: they change only this pack.": "Skipanir gjørdar av høvundanum hjá pakkanum: teir broyta bert hendan pakkan.",
+  "horizon.graphics.entities": "Eindir",
+  "horizon.graphics.clumps": "Legg lutir saman og XP",
+  "horizon.graphics.clumps.tooltip": "Sameinir nærliggjandi lutastakkar av sama slag og sameinir nærliggjandi XP orbs. Fjernar bíðitíðina millum XP pickups í heimum tú hýsir.",
+  "horizon.graphics.clumps.host_only": "Bert verturin kann broyta hesa innstilling."
 }

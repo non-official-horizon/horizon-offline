@@ -484,5 +484,9 @@
   "Pack settings": "Pakketinstellingen",
   "Built-in settings": "Ingebouwde instellingen",
   "%s settings": "Instellingen van %s",
-  "Settings made by the pack's author: they change only this pack.": "Instellingen gemaakt door de maker van het pakket: ze wijzigen alleen dit pakket."
+  "Settings made by the pack's author: they change only this pack.": "Instellingen gemaakt door de maker van het pakket: ze wijzigen alleen dit pakket.",
+  "horizon.graphics.entities": "Entiteiten",
+  "horizon.graphics.clumps": "Voeg items en XP samen",
+  "horizon.graphics.clumps.tooltip": "Combineert nabijgelegen itemstapels van hetzelfde type en combineert nabijgelegen XP-bollen. Verwijdert de wachttijd tussen het ophalen van XP in de werelden die jij host.",
+  "horizon.graphics.clumps.host_only": "Alleen de host kan deze instelling wijzigen."
 }

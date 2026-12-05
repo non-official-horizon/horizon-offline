@@ -472,5 +472,9 @@
   "Pack settings": "Pakotnes iestatījumi",
   "Built-in settings": "Iebūvētie iestatījumi",
   "%s settings": "%s iestatījumi",
-  "Settings made by the pack's author: they change only this pack.": "Pakotnes autora izveidoti iestatījumi: tie maina tikai šo pakotni."
+  "Settings made by the pack's author: they change only this pack.": "Pakotnes autora izveidoti iestatījumi: tie maina tikai šo pakotni.",
+  "horizon.graphics.entities": "Entītijas",
+  "horizon.graphics.clumps": "Apvienojiet vienumus un XP",
+  "horizon.graphics.clumps.tooltip": "Apvieno tuvumā esošās viena veida vienumu kaudzes un apvieno tuvumā esošās XP lodes. Noņem gaidīšanas laiku starp XP saņemšanu jūsu mitinātajās pasaulēs.",
+  "horizon.graphics.clumps.host_only": "Šo iestatījumu var mainīt tikai saimniekdators."
 }

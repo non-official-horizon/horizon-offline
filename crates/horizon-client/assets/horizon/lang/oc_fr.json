@@ -482,5 +482,9 @@
   "Pack settings": "Reglatges del paquet",
   "Built-in settings": "Reglatges integrats",
   "%s settings": "Reglatges de %s",
-  "Settings made by the pack's author: they change only this pack.": "Reglatges creats per l'autor del paquet : càmbian pas que aqueste paquet."
+  "Settings made by the pack's author: they change only this pack.": "Reglatges creats per l'autor del paquet : càmbian pas que aqueste paquet.",
+  "horizon.graphics.entities": "Entitats",
+  "horizon.graphics.clumps": "Fusionar d'elements e XP",
+  "horizon.graphics.clumps.tooltip": "Combina de pilas d'elements pròchas del meteis tipe e combina d'òrbas XP pròchas. Suprimís lo temps d'espèra entre las presas XP dins los monds qu'albergatz.",
+  "horizon.graphics.clumps.host_only": "Sonque l'òste pòt cambiar aqueste paramètre."
 }
