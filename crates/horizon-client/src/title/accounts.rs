@@ -11,6 +11,7 @@ use std::{
     cell::Cell,
     collections::HashMap,
     sync::{Arc, Mutex},
+    time::{Duration, Instant},
 };
 
 pub(super) const OPEN: u8 = 90;
@@ -81,8 +82,27 @@ fn entries(manager: &Manager) -> Vec<Account> {
 
 #[derive(Debug, Default)]
 struct Avatars {
-    faces: HashMap<u128, Option<Arc<[u8]>>>,
+    faces: HashMap<u128, Avatar>,
     loading: usize,
+}
+
+#[derive(Debug)]
+struct Avatar {
+    face: Option<Arc<[u8]>>,
+    /// `None` while a lookup is running.
+    refresh_at: Option<Instant>,
+}
+
+impl Avatar {
+    fn finish(&mut self, now: Instant, result: Option<Option<Vec<u8>>>) {
+        let delay = if let Some(face) = result {
+            self.face = face.map(Arc::from);
+            Duration::from_secs(15)
+        } else {
+            Duration::from_secs(60)
+        };
+        self.refresh_at = Some(now + delay);
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -237,27 +257,37 @@ impl Title {
 
 impl Screen {
     fn ely_face(&self, uuid: u128) -> Option<Arc<[u8]>> {
+        let now = Instant::now();
         let mut avatars = self.avatars.lock().unwrap();
-        if let Some(face) = avatars.faces.get(&uuid) {
-            return face.clone();
+        let has_capacity = avatars.loading < 4;
+        let avatar = avatars.faces.entry(uuid).or_insert(Avatar {
+            face: None,
+            refresh_at: Some(now),
+        });
+        let visible_face = avatar.face.clone();
+        if !has_capacity || avatar.refresh_at.is_none_or(|at| now < at) {
+            return visible_face;
         }
-        if avatars.loading < 4 {
-            avatars.faces.insert(uuid, None);
-            let cache = self.avatars.clone();
-            if std::thread::Builder::new()
-                .name("Ely.by avatar".into())
-                .spawn(move || {
-                    let face = crate::skins::fetch_ely_face(uuid).map(Arc::from);
-                    let mut avatars = cache.lock().unwrap();
-                    avatars.faces.insert(uuid, face);
-                    avatars.loading -= 1;
-                })
-                .is_ok()
-            {
-                avatars.loading += 1;
-            }
+        avatar.refresh_at = None;
+        let cache = self.avatars.clone();
+        let worker = std::thread::Builder::new()
+            .name("Ely.by avatar".into())
+            .spawn(move || {
+                let face = crate::skins::fetch_ely_face(uuid);
+                let mut avatars = cache.lock().unwrap();
+                avatars
+                    .faces
+                    .get_mut(&uuid)
+                    .unwrap()
+                    .finish(Instant::now(), face);
+                avatars.loading -= 1;
+            });
+        if worker.is_ok() {
+            avatars.loading += 1;
+        } else {
+            avatar.finish(now, None);
         }
-        None
+        visible_face
     }
 
     fn reload(&mut self, manager: &Manager, selected: Option<Key>) {
@@ -455,25 +485,32 @@ impl Screen {
         }
         if let Some(key) = self.error.as_ref().map(error_key).or(self.message) {
             let text = Text::translate(key, &[]);
-            let y = if self.page == Page::Add {
-                Self::field(w, h)[1] + 26.0
-            } else {
-                layout.bottom + 2.0
+            let top = match self.page {
+                Page::List => layout.bottom,
+                Page::Add => Self::field(w, h)[1] + 26.0,
+                _ => layout.bottom + 2.0,
             };
             let limit = if self.page == Page::List {
                 layout.buttons_y - 24.0
             } else {
                 layout.buttons_y
             };
-            let lines = ((limit - y) / 9.0).clamp(0.0, 2.0) as usize;
-            for (i, line) in atlas
-                .font
-                .split(&text, layout.width)
-                .iter()
-                .take(lines)
-                .enumerate()
-            {
-                centered(atlas, batch, &line.plain(), y + i as f32 * 9.0, u32::MAX);
+            let line_height = 9.0;
+            let mut lines = atlas.font.split(&text, layout.width);
+            lines.truncate(((limit - top) / line_height).clamp(0.0, 2.0) as usize);
+            let y = if self.page == Page::List {
+                (top + (limit - top - lines.len() as f32 * line_height) / 2.0).floor()
+            } else {
+                top
+            };
+            for (i, line) in lines.iter().enumerate() {
+                centered(
+                    atlas,
+                    batch,
+                    &line.plain(),
+                    y + i as f32 * line_height,
+                    u32::MAX,
+                );
             }
         }
     }
@@ -540,15 +577,13 @@ impl Screen {
                 );
             }
             let face_xy = [x as i32 + 3, y as i32 + 2];
-            let drawn = if let Key::Ely { uuid } = account.key
-                && let Some(face) = self.ely_face(uuid)
-                && let Some(slot) = slots.next()
-            {
-                draw_ely_face(batch, atlas, slot, face_xy, &face)
+            if let Key::Ely { uuid } = account.key {
+                if let Some(face) = self.ely_face(uuid)
+                    && let Some(slot) = slots.next()
+                {
+                    draw_ely_face(batch, atlas, slot, face_xy, &face);
+                }
             } else {
-                false
-            };
-            if !drawn {
                 tab_list::face(
                     &mut faces,
                     account.skin,
@@ -815,13 +850,13 @@ fn draw_ely_face(
     slot: usize,
     [x, y]: [i32; 2],
     face: &[u8],
-) -> bool {
+) {
     let Some(rect) = atlas
         .sprites
         .get(&format!("horizon/account-face{slot}"))
         .copied()
     else {
-        return false;
+        return;
     };
     batch.patches.push(crate::font::Patch {
         x: (rect.u0 * atlas.width as f32).round() as u32,
@@ -837,7 +872,6 @@ fn draw_ely_face(
     ] {
         batch.rect_uv(x as f32, y as f32, 32.0, 32.0, layer, u32::MAX);
     }
-    true
 }
 
 fn error_key(error: &Error) -> &'static str {
@@ -850,5 +884,29 @@ fn error_key(error: &Error) -> &'static str {
         Error::Storage => "horizon.accounts.storage_error",
         Error::Busy => "horizon.accounts.busy",
         Error::Ely(error) => error.key(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ely_avatar_refresh_keeps_the_old_face_until_a_successful_update() {
+        let now = Instant::now();
+        let mut avatar = Avatar {
+            face: Some(Arc::from([1_u8])),
+            refresh_at: None,
+        };
+        avatar.finish(now, None);
+        assert_eq!(avatar.face.as_deref(), Some(&[1][..]));
+        assert_eq!(avatar.refresh_at, Some(now + Duration::from_secs(60)));
+
+        avatar.finish(now, Some(Some(vec![2])));
+        assert_eq!(avatar.face.as_deref(), Some(&[2][..]));
+        assert_eq!(avatar.refresh_at, Some(now + Duration::from_secs(15)));
+
+        avatar.finish(now, Some(None));
+        assert!(avatar.face.is_none());
     }
 }

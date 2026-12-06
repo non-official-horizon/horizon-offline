@@ -846,12 +846,15 @@ pub fn ely_own_textures(id: u128) -> Option<Textures> {
 
 /// Public account preview: the 8×8 face and hat layer, side by side in RGBA.
 /// Like the in-world skin lookup, this uses the Ely texture allowlist.
-pub fn fetch_ely_face(id: u128) -> Option<Vec<u8>> {
-    let skin = ely_own_textures(id)?.skin?;
+/// `Some(None)` means the profile has no skin; `None` means the lookup failed.
+pub fn fetch_ely_face(id: u128) -> Option<Option<Vec<u8>>> {
+    let Some(skin) = ely_own_textures(id)?.skin else {
+        return Some(None);
+    };
     let bytes = http_get_bounded(&skin, 0, 1 << 20)?;
     let (width, height, rgba) = crate::hud::decode_bytes(&bytes).ok()?;
     let skin = process_legacy_skin(width, height, &rgba)?;
-    Some(face_layers(&skin))
+    Some(Some(face_layers(&skin)))
 }
 
 fn face_layers(skin: &[u8]) -> Vec<u8> {
