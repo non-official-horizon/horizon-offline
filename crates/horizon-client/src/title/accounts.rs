@@ -1,18 +1,13 @@
-use super::{Action, Button, HudAtlas, HudBatch, Mode, Title, centered, lang};
+use super::{AccountAvatars, Action, Button, HudAtlas, HudBatch, Mode, Title, centered, lang};
 use crate::{
-    hud::ACCOUNT_FACE_SLOTS,
+    hud::{ACCOUNT_FACE_FALLBACK, ACCOUNT_FACE_SLOTS},
     hud_layout, screen_draw, tab_list,
     text::{GREEN, Text},
     ui, widgets,
 };
 use horizon_account_manager::{Change, Error, Key, Manager};
 use horizon_protocol::crypto::{offline_uuid, uuid_string};
-use std::{
-    cell::Cell,
-    collections::HashMap,
-    sync::{Arc, Mutex},
-    time::{Duration, Instant},
-};
+use std::cell::Cell;
 
 pub(super) const OPEN: u8 = 90;
 pub(super) const BACK: u8 = 91;
@@ -80,38 +75,13 @@ fn entries(manager: &Manager) -> Vec<Account> {
         .collect()
 }
 
-#[derive(Debug, Default)]
-struct Avatars {
-    faces: HashMap<u128, Avatar>,
-    loading: usize,
-}
-
-#[derive(Debug)]
-struct Avatar {
-    face: Option<Arc<[u8]>>,
-    /// `None` while a lookup is running.
-    refresh_at: Option<Instant>,
-}
-
-impl Avatar {
-    fn finish(&mut self, now: Instant, result: Option<Option<Vec<u8>>>) {
-        let delay = if let Some(face) = result {
-            self.face = face.map(Arc::from);
-            Duration::from_secs(15)
-        } else {
-            Duration::from_secs(60)
-        };
-        self.refresh_at = Some(now + delay);
-    }
-}
-
 #[derive(Clone, Debug)]
 pub struct Screen {
     accounts: Vec<Account>,
     active: Key,
     default: Key,
     selected: Option<usize>,
-    avatars: Arc<Mutex<Avatars>>,
+    avatars: Option<AccountAvatars>,
     scroll: Cell<ui::Scroll>,
     reveal_selection: Cell<bool>,
     pub(super) page: Page,
@@ -167,12 +137,13 @@ impl Title {
         active: Key,
         in_world: bool,
         world_exit: Option<&'static str>,
+        avatars: Option<AccountAvatars>,
     ) {
         let accounts = entries(manager);
         self.mode = Mode::Accounts(Screen {
             selected: accounts.iter().position(|row| row.key == active),
             accounts,
-            avatars: Arc::default(),
+            avatars,
             default: manager.default_key().clone(),
             active,
             scroll: Cell::default(),
@@ -256,40 +227,6 @@ impl Title {
 }
 
 impl Screen {
-    fn ely_face(&self, uuid: u128) -> Option<Arc<[u8]>> {
-        let now = Instant::now();
-        let mut avatars = self.avatars.lock().unwrap();
-        let has_capacity = avatars.loading < 4;
-        let avatar = avatars.faces.entry(uuid).or_insert(Avatar {
-            face: None,
-            refresh_at: Some(now),
-        });
-        let visible_face = avatar.face.clone();
-        if !has_capacity || avatar.refresh_at.is_none_or(|at| now < at) {
-            return visible_face;
-        }
-        avatar.refresh_at = None;
-        let cache = self.avatars.clone();
-        let worker = std::thread::Builder::new()
-            .name("Ely.by avatar".into())
-            .spawn(move || {
-                let face = crate::skins::fetch_ely_face(uuid);
-                let mut avatars = cache.lock().unwrap();
-                avatars
-                    .faces
-                    .get_mut(&uuid)
-                    .unwrap()
-                    .finish(Instant::now(), face);
-                avatars.loading -= 1;
-            });
-        if worker.is_ok() {
-            avatars.loading += 1;
-        } else {
-            avatar.finish(now, None);
-        }
-        visible_face
-    }
-
     fn reload(&mut self, manager: &Manager, selected: Option<Key>) {
         self.accounts = entries(manager);
         self.default = manager.default_key().clone();
@@ -578,10 +515,25 @@ impl Screen {
             }
             let face_xy = [x as i32 + 3, y as i32 + 2];
             if let Key::Ely { uuid } = account.key {
-                if let Some(face) = self.ely_face(uuid)
-                    && let Some(slot) = slots.next()
-                {
-                    draw_ely_face(batch, atlas, slot, face_xy, &face);
+                let drawn = self
+                    .avatars
+                    .as_ref()
+                    .and_then(|avatars| avatars.face(uuid))
+                    .is_some_and(|face| {
+                        slots
+                            .next()
+                            .is_some_and(|slot| draw_ely_face(batch, atlas, slot, face_xy, &face))
+                    });
+                if !drawn {
+                    batch.sprite_scaled(
+                        atlas,
+                        ACCOUNT_FACE_FALLBACK,
+                        face_xy[0] as f32,
+                        face_xy[1] as f32,
+                        32.0,
+                        32.0,
+                        u32::MAX,
+                    );
                 }
             } else {
                 tab_list::face(
@@ -850,13 +802,13 @@ fn draw_ely_face(
     slot: usize,
     [x, y]: [i32; 2],
     face: &[u8],
-) {
+) -> bool {
     let Some(rect) = atlas
         .sprites
         .get(&format!("horizon/account-face{slot}"))
         .copied()
     else {
-        return;
+        return false;
     };
     batch.patches.push(crate::font::Patch {
         x: (rect.u0 * atlas.width as f32).round() as u32,
@@ -872,6 +824,7 @@ fn draw_ely_face(
     ] {
         batch.rect_uv(x as f32, y as f32, 32.0, 32.0, layer, u32::MAX);
     }
+    true
 }
 
 fn error_key(error: &Error) -> &'static str {
@@ -884,29 +837,5 @@ fn error_key(error: &Error) -> &'static str {
         Error::Storage => "horizon.accounts.storage_error",
         Error::Busy => "horizon.accounts.busy",
         Error::Ely(error) => error.key(),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn ely_avatar_refresh_keeps_the_old_face_until_a_successful_update() {
-        let now = Instant::now();
-        let mut avatar = Avatar {
-            face: Some(Arc::from([1_u8])),
-            refresh_at: None,
-        };
-        avatar.finish(now, None);
-        assert_eq!(avatar.face.as_deref(), Some(&[1][..]));
-        assert_eq!(avatar.refresh_at, Some(now + Duration::from_secs(60)));
-
-        avatar.finish(now, Some(Some(vec![2])));
-        assert_eq!(avatar.face.as_deref(), Some(&[2][..]));
-        assert_eq!(avatar.refresh_at, Some(now + Duration::from_secs(15)));
-
-        avatar.finish(now, Some(None));
-        assert!(avatar.face.is_none());
     }
 }

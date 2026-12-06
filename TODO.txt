@@ -1,0 +1,2 @@
+Al entrar a manage accounts, en las cuentas de ely.by, aparece la cara en negro en la cara del nombre de usuario, pero solo por el primer segundo, luego carga con normalidad, arreglar eso.
+Una solucion, podria ser guardar el archivo de la cara en una especie de cache, para despues poder utilizarlo sin tener que consultar siempre a ely.by, y recargar el cache miss cuando cambie en ely.by.

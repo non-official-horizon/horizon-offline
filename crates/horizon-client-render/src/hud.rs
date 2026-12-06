@@ -137,6 +137,7 @@ pub const MOD_IMAGE_SIZE: u32 = 1024;
 pub const SKIN_SLOTS: usize = 128;
 /// Face and hat previews for visible rows in Manage Accounts.
 pub const ACCOUNT_FACE_SLOTS: usize = 64;
+pub const ACCOUNT_FACE_FALLBACK: &str = "horizon/account-face-fallback";
 /// Reused by the visible rows of the classic world selector.
 pub const WORLD_ICON_SLOTS: usize = 32;
 /// Atlas slots for the pack icons on the pack screen, one per icon drawn
@@ -877,6 +878,20 @@ impl HudAtlas {
         for i in 0..SKIN_SLOTS {
             images.push((format!("horizon/skin{i}"), 64, 64, vec![0; 64 * 64 * 4]));
         }
+        let question_mark = [
+            "########", "#..@@..#", "#.@..@.#", "#...@..#", "#..@...#", "#......#", "#..@...#",
+            "########",
+        ];
+        let pixels = question_mark
+            .iter()
+            .flat_map(|row| row.bytes())
+            .flat_map(|pixel| match pixel {
+                b'@' => [235, 235, 235, 255],
+                b'#' => [99, 99, 99, 255],
+                _ => [52, 52, 52, 255],
+            })
+            .collect();
+        images.push((ACCOUNT_FACE_FALLBACK.into(), 8, 8, pixels));
         for i in 0..ACCOUNT_FACE_SLOTS {
             images.push((
                 format!("horizon/account-face{i}"),

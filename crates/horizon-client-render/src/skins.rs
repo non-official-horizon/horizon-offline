@@ -110,7 +110,7 @@ pub fn unpack_ely(value: &str) -> Textures {
     unpack_with(value, Signature::Unsigned, ely_texture_url)
 }
 
-fn ely_texture_url(raw: &str) -> Option<String> {
+pub fn ely_texture_url(raw: &str) -> Option<String> {
     let (scheme, path) = raw.split_once("://ely.by")?;
     if !matches!(scheme, "http" | "https") || !path.starts_with("/storage/") {
         return None;
@@ -848,17 +848,60 @@ pub fn ely_own_textures(id: u128) -> Option<Textures> {
 /// Like the in-world skin lookup, this uses the Ely texture allowlist.
 /// `Some(None)` means the profile has no skin; `None` means the lookup failed.
 pub fn fetch_ely_face(id: u128) -> Option<Option<Vec<u8>>> {
-    let Some(skin) = ely_own_textures(id)?.skin else {
+    let Some(skin) = fetch_ely_face_url(id)? else {
         return Some(None);
     };
-    let bytes = http_get_bounded(&skin, 0, 1 << 20)?;
+    Some(Some(download_ely_face(&skin)?))
+}
+
+/// A malformed or disallowed texture is a failed check, so it cannot remove a
+/// previously cached face. This is stricter than the in-world texture fallback.
+pub fn fetch_ely_face_url(id: u128) -> Option<Option<String>> {
+    ely_face_url(&fetch_ely_profile(id)?)
+}
+
+fn ely_face_url(profile: &serde_json::Value) -> Option<Option<String>> {
+    let mut payload = None;
+    for property in profile.get("properties")?.as_array()? {
+        if property.get("name")?.as_str()? == "textures"
+            && payload.replace(property.get("value")?.as_str()?).is_some()
+        {
+            return None;
+        }
+    }
+    let Some(payload) = payload else {
+        return Some(None);
+    };
+    let decoded = base64_decode(payload)?;
+    let document: serde_json::Value = serde_json::from_slice(&decoded).ok()?;
+    let textures = document.get("textures")?.as_object()?;
+    if let Some(skin) = textures.get("SKIN") {
+        return Some(Some(ely_texture_url(skin.get("url")?.as_str()?)?));
+    }
+    textures
+        .values()
+        .all(|texture| {
+            texture
+                .get("url")
+                .and_then(|url| url.as_str())
+                .and_then(ely_texture_url)
+                .is_some()
+        })
+        .then_some(None)
+}
+
+pub const ELY_FACE_BYTES: usize = 16 * 8 * 4;
+
+pub fn download_ely_face(url: &str) -> Option<Vec<u8>> {
+    let url = ely_texture_url(url)?;
+    let bytes = http_get_bounded(&url, 0, 1 << 20)?;
     let (width, height, rgba) = crate::hud::decode_bytes(&bytes).ok()?;
     let skin = process_legacy_skin(width, height, &rgba)?;
-    Some(Some(face_layers(&skin)))
+    Some(face_layers(&skin))
 }
 
 fn face_layers(skin: &[u8]) -> Vec<u8> {
-    let mut face = Vec::with_capacity(16 * 8 * 4);
+    let mut face = Vec::with_capacity(ELY_FACE_BYTES);
     for y in 8..16 {
         for x in [8, 40] {
             let start = (y * 64 + x) * 4;
@@ -1358,6 +1401,42 @@ mod tests {
             for (pixel, x) in row.chunks_exact(4).zip((8..16).chain(40..48)) {
                 assert_eq!(pixel, [x, y, 0, 128]);
             }
+        }
+    }
+
+    #[test]
+    fn ely_avatar_distinguishes_an_unequipped_skin_from_a_broken_profile() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        use serde_json::json;
+
+        let profile = |textures| {
+            let value = STANDARD.encode(json!({"textures": textures}).to_string());
+            json!({"properties": [{"name": "textures", "value": value}]})
+        };
+        let skin_path = "/storage/skins/69c6740d2993e5d6f6a7fc92420efc29.png";
+        assert_eq!(
+            super::ely_face_url(&profile(
+                json!({"SKIN": {"url": format!("http://ely.by{skin_path}")}})
+            )),
+            Some(Some(format!("https://ely.by{skin_path}")))
+        );
+        for valid in [
+            json!({"properties": []}),
+            profile(json!({})),
+            profile(json!({"CAPE": {"url": format!("https://ely.by{skin_path}")}})),
+        ] {
+            assert_eq!(super::ely_face_url(&valid), Some(None));
+        }
+        for invalid in [
+            json!({}),
+            json!({"properties": [{"name": "textures"}]}),
+            json!({"properties": [{"name": "textures", "value": "invalid!"}]}),
+            profile(json!([])),
+            profile(json!({"CAPE": null})),
+            profile(json!({"SKIN": null})),
+            profile(json!({"SKIN": {"url": format!("https://example.org{skin_path}")}})),
+        ] {
+            assert_eq!(super::ely_face_url(&invalid), None, "{invalid}");
         }
     }
 

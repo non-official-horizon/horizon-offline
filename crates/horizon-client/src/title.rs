@@ -15,6 +15,7 @@ use std::{
     sync::mpsc,
 };
 
+mod account_avatars;
 mod accounts;
 mod buffet;
 mod confirm_experiments;
@@ -25,6 +26,7 @@ mod onboarding;
 #[cfg(test)]
 mod tests;
 pub mod world_management;
+pub use account_avatars::AccountAvatars;
 pub use buffet::State as BuffetEditor;
 pub use create_world::{DIFFICULTIES, WorldOptions};
 pub use flat::{FlatLayer, FlatSettings, State as FlatEditor};

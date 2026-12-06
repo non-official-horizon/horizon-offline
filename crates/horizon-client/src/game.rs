@@ -607,6 +607,7 @@ struct Options {
     /// The name supplied at launch or selected in the account manager.
     player_name: Option<String>,
     offline_accounts: Option<horizon_account_manager::Manager>,
+    account_avatars: Option<horizon_client::title::AccountAvatars>,
     active_ely: Option<u128>,
     /// `--dedicated`: run as a dedicated server; vanilla's server arguments
     /// (`--nogui`, `--port`, `--world`, `--universe`, `--initSettings`) follow.
@@ -667,9 +668,16 @@ impl Options {
         if let Some(manager) = &mut self.offline_accounts {
             manager.refresh();
         }
+        self.sync_account_avatars(None);
         let active = self.active_account();
         if let Some(manager) = &self.offline_accounts {
-            title.open_accounts(manager, active, in_world, world_exit);
+            title.open_accounts(
+                manager,
+                active,
+                in_world,
+                world_exit,
+                self.account_avatars.clone(),
+            );
         }
     }
 
@@ -725,6 +733,7 @@ impl Options {
         } else if result.is_err() {
             manager.refresh();
         }
+        self.sync_account_avatars(None);
         Some(result)
     }
     /// The command line, then what it asks of the process: the game folder, the account.
@@ -844,6 +853,7 @@ impl Options {
                 .ok()
                 .filter(|n| !n.is_empty()),
             offline_accounts: None,
+            account_avatars: None,
             active_ely: None,
             dedicated: None,
             transfers: None,
@@ -12414,6 +12424,7 @@ impl Game<'_> {
                         && let Err(error) = manager.check_use(&key)
                     {
                         manager.refresh();
+                        self.options.sync_account_avatars(None);
                         if let Some(title) = &mut self.world_accounts {
                             let active = self.options.active_account();
                             title.accounts_changed(
@@ -17253,6 +17264,9 @@ impl ApplicationHandler for Game<'_> {
                 return;
             }
         }
+        if let Some(avatars) = &self.options.account_avatars {
+            avatars.set_window(&window);
+        }
         self.window = Some(window);
         self.ime_allowed = false;
         self.ime_area = None;
@@ -20787,6 +20801,13 @@ impl Loading {
             stop.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         horizon_client::hud::GUI_SCALE.store(self.settings.gui_scale, Ordering::Relaxed);
+        if let Some(avatars) = self
+            .options
+            .as_ref()
+            .and_then(|options| options.account_avatars.as_ref())
+        {
+            avatars.set_window(&window);
+        }
         self.window = Some(window);
     }
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, mut event: WindowEvent) {
@@ -21266,7 +21287,12 @@ pub fn run_with() -> Result<()> {
         && !options.headless
         && horizon_client::auth::current().is_none()
     {
-        options.load_accounts(horizon_client::logging::player_dir());
+        let player_dir = horizon_client::logging::player_dir();
+        options.load_accounts(player_dir.clone());
+        if !options.offscreen && !synchronous_startup(&options) && options.accounts_available() {
+            options.account_avatars = horizon_client::title::AccountAvatars::new(&player_dir);
+            options.sync_account_avatars(None);
+        }
     }
     // Someone is playing: the anonymous ping behind the launcher's "N playing now", and the
     // official server in their list (servers.dat in the game folder, the working directory). Not

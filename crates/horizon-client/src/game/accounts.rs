@@ -124,7 +124,12 @@ impl SignIn {
             return;
         };
         manager.refresh();
+        let signed_in = match &result {
+            Ok(Key::Ely { uuid }) => Some(*uuid),
+            _ => None,
+        };
         title.accounts_finished(manager, result);
+        options.sync_account_avatars(signed_in);
         if !title.accounts_in_world() {
             options.sync_ely_name();
             title.update_user(|| options.player_name());
@@ -187,6 +192,23 @@ impl super::Options {
             }
         }
         self.offline_accounts = Some(manager);
+    }
+
+    pub(super) fn sync_account_avatars(&self, signed_in: Option<u128>) {
+        if !self.accounts_available() {
+            return;
+        }
+        let (Some(avatars), Some(manager)) = (&self.account_avatars, &self.offline_accounts) else {
+            return;
+        };
+        if manager.read_error().is_some() {
+            return;
+        }
+        let mut ids: Vec<_> = manager.ely_account_ids().collect();
+        if let Some(index) = ids.iter().position(|id| Some(*id) == self.active_ely) {
+            ids.swap(0, index);
+        }
+        avatars.sync_accounts(ids, signed_in);
     }
 
     /// A provider rename never changes the identity of an open local world.

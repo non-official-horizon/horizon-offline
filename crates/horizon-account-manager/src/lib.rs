@@ -247,6 +247,14 @@ impl Manager {
         })
     }
 
+    /// Public profile IDs for previews, without opening stored credentials.
+    pub fn ely_account_ids(&self) -> impl Iterator<Item = u128> + '_ {
+        self.profiles.accounts.iter().filter_map(|row| match row {
+            Record::Ely { uuid, .. } => Some(*uuid),
+            Record::Local { .. } => None,
+        })
+    }
+
     pub fn default_key(&self) -> &Key {
         &self.profiles.default
     }
