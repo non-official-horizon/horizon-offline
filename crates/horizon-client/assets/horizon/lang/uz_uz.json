@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modul menyusi",
+  "horizon.hacks.auto_sprint": "Avtomatik sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Oldinga harakat qilganingizda va o'yin ruxsat berganingizda avtomatik ravishda ishlay boshlaydi.",
+  "horizon.hacks.close": "%s · Menyuni yopish",
+  "horizon.hacks.expanded": "Kategoriya ochiq",
+  "horizon.hacks.collapsed": "Kategoriya yopildi",
+  "horizon.hacks.animations": "Modul menyusi animatsiyalari",
+  "horizon.hacks.animations.tooltip": "Modul menyusi ochilganda yoki yopilganda jonlantiring.",
   "horizon.options.controller": "Nazoratchi",
   "horizon.options.vibration": "Tebranish",
   "horizon.options.adaptive_triggers": "Moslashuvchan triggerlar",

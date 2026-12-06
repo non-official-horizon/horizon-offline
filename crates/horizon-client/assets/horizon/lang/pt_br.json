@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menu do módulo",
+  "horizon.hacks.auto_sprint": "Corrida automática",
+  "horizon.hacks.auto_sprint.tooltip": "Começa a funcionar automaticamente quando você avança e o jogo permite.",
+  "horizon.hacks.close": "%s · Fechar menu",
+  "horizon.hacks.expanded": "Categoria aberta",
+  "horizon.hacks.collapsed": "Categoria fechada",
+  "horizon.hacks.animations": "Animações do menu do módulo",
+  "horizon.hacks.animations.tooltip": "Anime o menu do módulo quando ele abrir ou fechar.",
   "horizon.extras.header.world": "Mundo",
   "horizon.extras.pregen": "Pré-gerar chunks",
   "horizon.extras.pregen.tooltip": "Habilita /pregen nos seus mundos de um jogador e em LAN. Com comandos habilitados, use /pregen start para gerar uma área antes de explorá-la. Não habilita o comando nos servidores em que você entra.",

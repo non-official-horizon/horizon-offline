@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modul menu",
+  "horizon.hacks.auto_sprint": "Automatisk sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Starter automatisk, når du bevæger dig fremad, og spillet tillader det.",
+  "horizon.hacks.close": "%s · Luk menuen",
+  "horizon.hacks.expanded": "Kategori åben",
+  "horizon.hacks.collapsed": "Kategori lukket",
+  "horizon.hacks.animations": "Modul menu animationer",
+  "horizon.hacks.animations.tooltip": "Animer modulmenuen, når den åbner eller lukker.",
   "horizon.options.adaptive_triggers": "Adaptive triggere",
   "horizon.options.lightbar": "Lysbjælke",
   "horizon.options.look_sensitivity": "Følsomhed for kig",

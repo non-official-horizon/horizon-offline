@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modulmenü",
+  "horizon.hacks.auto_sprint": "Automatischer Sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Sprintet automatisch, wenn du dich vorwärts bewegst und das Spiel es erlaubt.",
+  "horizon.hacks.close": "%s · Menü schließen",
+  "horizon.hacks.expanded": "Kategorie ausgeklappt",
+  "horizon.hacks.collapsed": "Kategorie eingeklappt",
+  "horizon.hacks.animations": "Modulmenü-Animationen",
+  "horizon.hacks.animations.tooltip": "Animiert das Modulmenü beim Öffnen und Schließen.",
   "horizon.options.controller": "Controller",
   "horizon.options.three_d_skin_layers": "3D-Skin-Schichten",
   "horizon.options.vibration": "Vibration",

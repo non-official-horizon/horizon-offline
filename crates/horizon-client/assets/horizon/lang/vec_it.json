@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menù del moduło",
+  "horizon.hacks.auto_sprint": "Corsa automatica",
+  "horizon.hacks.auto_sprint.tooltip": "El scominsia a funsionar automaticamente co te va vanti e el zogo te ło permete.",
+  "horizon.hacks.close": "%s · Chiude el menù",
+  "horizon.hacks.expanded": "Categoria verta",
+  "horizon.hacks.collapsed": "Categoria chiusa",
+  "horizon.hacks.animations": "Animasion del menù del moduło",
+  "horizon.hacks.animations.tooltip": "Anima el menu del modulo quando se apre o se chiude.",
   "horizon.options.controller": "Controlador",
   "horizon.options.three_d_skin_layers": "strati de pèłe 3D",
   "horizon.options.vibration": "Vibrasion",

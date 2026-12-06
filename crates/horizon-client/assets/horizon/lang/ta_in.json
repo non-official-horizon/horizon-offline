@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "தொகுதி மெனு",
+  "horizon.hacks.auto_sprint": "தானியங்கி ஸ்பிரிண்டிங்",
+  "horizon.hacks.auto_sprint.tooltip": "நீங்கள் முன்னோக்கி செல்லும்போது தானாகவே இயங்கத் தொடங்குகிறது மற்றும் விளையாட்டு அதை அனுமதிக்கும்.",
+  "horizon.hacks.close": "%s · மெனுவை மூடு",
+  "horizon.hacks.expanded": "வகை திறந்திருக்கும்",
+  "horizon.hacks.collapsed": "வகை மூடப்பட்டது",
+  "horizon.hacks.animations": "தொகுதி மெனு அனிமேஷன்கள்",
+  "horizon.hacks.animations.tooltip": "தொகுதி மெனு திறக்கும்போது அல்லது மூடும்போது அதை அனிமேட் செய்யவும்.",
   "horizon.options.controller": "கட்டுப்படுத்தி",
   "horizon.options.vibration": "அதிர்வு",
   "horizon.options.adaptive_triggers": "அடாப்டிவ் ட்ரிகர்கள்",

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menu tal-modulu",
+  "horizon.hacks.auto_sprint": "Sprinting awtomatiku",
+  "horizon.hacks.auto_sprint.tooltip": "Jibda jaħdem awtomatikament meta timxi 'l quddiem u l-logħba tippermetti dan.",
+  "horizon.hacks.close": "%s · Agħlaq il-menu",
+  "horizon.hacks.expanded": "Kategorija miftuħa",
+  "horizon.hacks.collapsed": "Kategorija magħluqa",
+  "horizon.hacks.animations": "Animazzjonijiet tal-menu tal-modulu",
+  "horizon.hacks.animations.tooltip": "Anima l-menu tal-modulu meta jinfetaħ jew jagħlaq.",
   "horizon.options.controller": "Kontrollur",
   "horizon.options.three_d_skin_layers": "Saffi tas-skin 3D",
   "horizon.options.vibration": "Vibrazzjoni",

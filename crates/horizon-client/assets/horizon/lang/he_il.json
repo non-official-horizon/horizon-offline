@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "תפריט מודול",
+  "horizon.hacks.auto_sprint": "ריצה אוטומטית",
+  "horizon.hacks.auto_sprint.tooltip": "מתחיל לרוץ אוטומטית כשאתה מתקדם והמשחק מאפשר זאת.",
+  "horizon.hacks.close": "סגור תפריט · %s",
+  "horizon.hacks.expanded": "קטגוריה פתוחה",
+  "horizon.hacks.collapsed": "הקטגוריה נסגרה",
+  "horizon.hacks.animations": "אנימציות בתפריט מודול",
+  "horizon.hacks.animations.tooltip": "הנפש את תפריט המודול כאשר הוא נפתח או נסגר.",
   "horizon.options.controller": "בקר",
   "horizon.options.vibration": "רטט",
   "horizon.options.adaptive_triggers": "טריגרים אדפטיביים",

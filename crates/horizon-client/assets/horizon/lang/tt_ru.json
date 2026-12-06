@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Модуль менюсы",
+  "horizon.hacks.auto_sprint": "Автомат спринт",
+  "horizon.hacks.auto_sprint.tooltip": "Алга барганда автоматик рәвештә эшли башлый һәм уен рөхсәт итә.",
+  "horizon.hacks.close": "%s · Ябык меню",
+  "horizon.hacks.expanded": "Төркем ачык",
+  "horizon.hacks.collapsed": "Төркем ябык",
+  "horizon.hacks.animations": "Модуль меню анимацияләре",
+  "horizon.hacks.animations.tooltip": "Ул ачылганда яки ябылганда модуль менюсын җанландырыгыз.",
   "horizon.options.controller": "Контроллер",
   "horizon.options.three_d_skin_layers": "3D скин катламнары",
   "horizon.options.vibration": "Тибрәнү",

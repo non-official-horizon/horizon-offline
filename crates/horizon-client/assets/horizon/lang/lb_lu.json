@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modul Menü",
+  "horizon.hacks.auto_sprint": "Automatesch Sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Fänkt automatesch un wann Dir viru geet an d'Spill erlaabt et.",
+  "horizon.hacks.close": "%s · Menu zoumaachen",
+  "horizon.hacks.expanded": "Kategorie oppen",
+  "horizon.hacks.collapsed": "Kategorie zougemaach",
+  "horizon.hacks.animations": "Modul Menu Animatiounen",
+  "horizon.hacks.animations.tooltip": "Animéiert de Modulmenü wann et op oder zou ass.",
   "horizon.options.three_d_skin_layers": "3D-Skin-Schichten",
   "horizon.options.vibration": "Vibratioun",
   "horizon.options.adaptive_triggers": "Adaptive Ausléiser",

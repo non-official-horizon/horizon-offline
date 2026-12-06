@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Модуль мәзірі",
+  "horizon.hacks.auto_sprint": "Автоматты спринт",
+  "horizon.hacks.auto_sprint.tooltip": "Сіз алға жылжытқанда және ойын оған рұқсат бергенде автоматты түрде іске қосылады.",
+  "horizon.hacks.close": "%s · Мәзірді жабу",
+  "horizon.hacks.expanded": "Санат ашық",
+  "horizon.hacks.collapsed": "Санат жабылды",
+  "horizon.hacks.animations": "Модуль мәзірінің анимациялары",
+  "horizon.hacks.animations.tooltip": "Модуль мәзірін ашқанда немесе жапқанда анимациялаңыз.",
   "horizon.options.controller": "Контроллер",
   "horizon.options.vibration": "Діріл",
   "horizon.options.adaptive_triggers": "Бейімделетін триггерлер",

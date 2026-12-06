@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Crew o’ modules",
+  "horizon.hacks.auto_sprint": "Auto-dash",
+  "horizon.hacks.auto_sprint.tooltip": "Ram faster when ye hop ahead and the game lets ye.",
+  "horizon.hacks.close": "%s · Stow the menu",
+  "horizon.hacks.expanded": "Category open",
+  "horizon.hacks.collapsed": "Category stowed",
+  "horizon.hacks.animations": "Module menu motion",
+  "horizon.hacks.animations.tooltip": "Set the module menu in motion when ye open or stow it."
+}

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Liiska Module",
+  "horizon.hacks.auto_sprint": "Orodka tooska ah",
+  "horizon.hacks.auto_sprint.tooltip": "Si toos ah u socodsiiya marka aad hore u socoto oo ciyaartu kuu ogolaato.",
+  "horizon.hacks.close": "%s · Xir liiska",
+  "horizon.hacks.expanded": "Qaybta furan",
+  "horizon.hacks.collapsed": "Qaybta waa la xidhay",
+  "horizon.hacks.animations": "Module animations menu",
+  "horizon.hacks.animations.tooltip": "Dhaqdhaqaaqa menu-ka moduleka marka uu furmo ama xidho.",
   "horizon.options.controller": "Xakamaynta",
   "horizon.options.vibration": "Gariir",
   "horizon.options.adaptive_triggers": "Kiciyeyaasha la qabsiga",

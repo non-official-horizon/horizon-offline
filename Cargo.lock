@@ -1142,6 +1142,7 @@ dependencies = [
  "horizon-cosmetics",
  "horizon-dualsense",
  "horizon-friends",
+ "horizon-hacks",
  "horizon-hdr",
  "horizon-items",
  "horizon-mod-api-gen",
@@ -1372,6 +1373,10 @@ dependencies = [
  "socket2 0.6.5",
  "spake2",
 ]
+
+[[package]]
+name = "horizon-hacks"
+version = "0.1.0"
 
 [[package]]
 name = "horizon-hdr"

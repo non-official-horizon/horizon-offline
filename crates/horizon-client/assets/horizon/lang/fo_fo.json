@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modulvalmynd",
+  "horizon.hacks.auto_sprint": "Sjálvvirkandi sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Byrjar at koyra sjálvvirkandi tá tú fert fram og spælið loyvir tí.",
+  "horizon.hacks.close": "%s · Lat valmynd aftur",
+  "horizon.hacks.expanded": "Flokkur opin",
+  "horizon.hacks.collapsed": "Flokkur stongdur",
+  "horizon.hacks.animations": "Modulvalmynd animatiónir",
+  "horizon.hacks.animations.tooltip": "Lívga modulvalmyndina, tá hon letur upp ella letur aftur.",
   "horizon.options.controller": "Stýrari",
   "horizon.options.three_d_skin_layers": "3D húðløg",
   "horizon.options.vibration": "Ristingar",

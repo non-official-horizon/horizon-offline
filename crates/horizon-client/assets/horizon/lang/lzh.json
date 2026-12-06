@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "模組選單",
+  "horizon.hacks.auto_sprint": "自趨",
+  "horizon.hacks.auto_sprint.tooltip": "行而戲許，則自趨。",
+  "horizon.hacks.close": "%s · 閉選單",
+  "horizon.hacks.expanded": "類展",
+  "horizon.hacks.collapsed": "類收",
+  "horizon.hacks.animations": "模組選單動畫",
+  "horizon.hacks.animations.tooltip": "開閉模組選單時顯動畫。"
+}

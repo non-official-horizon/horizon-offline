@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menu modułu",
+  "horizon.hacks.auto_sprint": "Automatyczny sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Rozpoczyna się automatycznie, gdy pójdziesz do przodu, a gra na to pozwala.",
+  "horizon.hacks.close": "%s · Zamknij menu",
+  "horizon.hacks.expanded": "Kategoria otwarta",
+  "horizon.hacks.collapsed": "Kategoria zamknięta",
+  "horizon.hacks.animations": "Animacje menu modułu",
+  "horizon.hacks.animations.tooltip": "Animuj menu modułu podczas jego otwierania i zamykania.",
   "horizon.options.controller": "Kontroler",
   "horizon.options.vibration": "Wibracje",
   "horizon.options.adaptive_triggers": "Adaptacyjne spusty",

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Модуль менюта",
+  "horizon.hacks.auto_sprint": "Автоматическай сүүрүү",
+  "horizon.hacks.auto_sprint.tooltip": "Инники бардаххына уонна оонньуу көҥүллээтэҕинэ автоматически сүүрэр.",
+  "horizon.hacks.close": "%s · Менюну сабар",
+  "horizon.hacks.expanded": "Аһаҕас категория",
+  "horizon.hacks.collapsed": "Категория сабыллыбыт",
+  "horizon.hacks.animations": "Модуль менютун анимациялара",
+  "horizon.hacks.animations.tooltip": "Модуль менютун аһыллыбытыгар эбэтэр сабыллыбытыгар анимациялааҥ.",
   "horizon.options.controller": "Контроллер",
   "horizon.options.three_d_skin_layers": "3D скин араҥалара",
   "horizon.options.vibration": "Вибрация",

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Einingavalmynd",
+  "horizon.hacks.auto_sprint": "Sjálfvirk spretthlaup",
+  "horizon.hacks.auto_sprint.tooltip": "Byrjar að keyra sjálfkrafa þegar þú ferð áfram og leikurinn leyfir það.",
+  "horizon.hacks.close": "%s · Loka valmynd",
+  "horizon.hacks.expanded": "Flokkur opinn",
+  "horizon.hacks.collapsed": "Flokkur lokaður",
+  "horizon.hacks.animations": "Hreyfimyndir með einingavalmynd",
+  "horizon.hacks.animations.tooltip": "Hreyfi mát valmyndina þegar hún opnast eða lokar.",
   "horizon.options.controller": "Stjórnandi",
   "horizon.options.vibration": "Titringur",
   "horizon.options.adaptive_triggers": "Aðlagandi gikkir",

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menú de módulos",
+  "horizon.hacks.auto_sprint": "Sprint automático",
+  "horizon.hacks.auto_sprint.tooltip": "Corre automáticamente al avanzar cuando el juego lo permite.",
+  "horizon.hacks.close": "%s · Cerrar menú",
+  "horizon.hacks.expanded": "Categoría desplegada",
+  "horizon.hacks.collapsed": "Categoría plegada",
+  "horizon.hacks.animations": "Animaciones del menú de módulos",
+  "horizon.hacks.animations.tooltip": "Anima el menú de módulos al abrirlo o cerrarlo.",
   "horizon.accounts.manage": "Administrar cuentas...",
   "horizon.accounts.title": "Administrar cuentas de Minecraft",
   "horizon.accounts.active": "Cuenta activa: %s",

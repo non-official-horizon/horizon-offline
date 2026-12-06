@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "मॉड्यूल मेनू",
+  "horizon.hacks.auto_sprint": "स्वचालित दौड़ना",
+  "horizon.hacks.auto_sprint.tooltip": "जब आप आगे बढ़ते हैं तो स्वचालित रूप से चलने लगता है और गेम इसकी अनुमति देता है।",
+  "horizon.hacks.close": "%s · मेनू बंद करें",
+  "horizon.hacks.expanded": "श्रेणी खुली",
+  "horizon.hacks.collapsed": "श्रेणी बंद",
+  "horizon.hacks.animations": "मॉड्यूल मेनू एनिमेशन",
+  "horizon.hacks.animations.tooltip": "मॉड्यूल मेनू खुलने या बंद होने पर उसे एनिमेट करें।",
   "horizon.options.controller": "कंट्रोलर",
   "horizon.options.vibration": "वाइब्रेशन",
   "horizon.options.adaptive_triggers": "अडाप्टिव ट्रिगर्स",

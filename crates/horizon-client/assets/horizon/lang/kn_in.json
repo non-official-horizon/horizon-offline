@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "ಮಾಡ್ಯೂಲ್ ಮೆನು",
+  "horizon.hacks.auto_sprint": "ಸ್ವಯಂಚಾಲಿತ ಸ್ಪ್ರಿಂಟಿಂಗ್",
+  "horizon.hacks.auto_sprint.tooltip": "ನೀವು ಮುಂದೆ ಹೋದಾಗ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಚಾಲನೆಯಾಗಲು ಪ್ರಾರಂಭವಾಗುತ್ತದೆ ಮತ್ತು ಆಟವು ಅದನ್ನು ಅನುಮತಿಸುತ್ತದೆ.",
+  "horizon.hacks.close": "%s · ಮೆನುವನ್ನು ಮುಚ್ಚಿ",
+  "horizon.hacks.expanded": "ವರ್ಗ ತೆರೆದಿದೆ",
+  "horizon.hacks.collapsed": "ವರ್ಗವನ್ನು ಮುಚ್ಚಲಾಗಿದೆ",
+  "horizon.hacks.animations": "ಮಾಡ್ಯೂಲ್ ಮೆನು ಅನಿಮೇಷನ್‌ಗಳು",
+  "horizon.hacks.animations.tooltip": "ಮಾಡ್ಯೂಲ್ ಮೆನು ತೆರೆದಾಗ ಅಥವಾ ಮುಚ್ಚಿದಾಗ ಅದನ್ನು ಅನಿಮೇಟ್ ಮಾಡಿ.",
   "horizon.options.controller": "ನಿಯಂತ್ರಕ",
   "horizon.options.three_d_skin_layers": "3D ಸ್ಕಿನ್ ಪದರಗಳು",
   "horizon.options.vibration": "ಕಂಪನ",

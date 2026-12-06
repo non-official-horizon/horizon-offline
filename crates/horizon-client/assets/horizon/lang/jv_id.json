@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "menu modul",
+  "horizon.hacks.auto_sprint": "Sprinting otomatis",
+  "horizon.hacks.auto_sprint.tooltip": "Miwiti kanthi otomatis nalika sampeyan maju lan game ngidini.",
+  "horizon.hacks.close": "%s · Nutup menu",
+  "horizon.hacks.expanded": "Kategori mbukak",
+  "horizon.hacks.collapsed": "Kategori ditutup",
+  "horizon.hacks.animations": "Animasi menu modul",
+  "horizon.hacks.animations.tooltip": "Animasi menu modul nalika mbukak utawa nutup."
+}

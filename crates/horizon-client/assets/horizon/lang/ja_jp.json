@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "モジュールメニュー",
+  "horizon.hacks.auto_sprint": "自動ダッシュ",
+  "horizon.hacks.auto_sprint.tooltip": "前に進むと、ダッシュできる場合に自動でダッシュします。",
+  "horizon.hacks.close": "%s · メニューを閉じる",
+  "horizon.hacks.expanded": "カテゴリを展開中",
+  "horizon.hacks.collapsed": "カテゴリを折りたたみ中",
+  "horizon.hacks.animations": "モジュールメニューのアニメーション",
+  "horizon.hacks.animations.tooltip": "モジュールメニューを開閉するときにアニメーションを表示します。",
   "horizon.options.controller": "コントローラー",
   "horizon.options.vibration": "振動",
   "horizon.options.adaptive_triggers": "アダプティブトリガー",

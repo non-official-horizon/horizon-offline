@@ -74,12 +74,14 @@ pub const MAPPINGS: &[(&str, &str, &str)] = &[
     ("key.debug.lightmapTexture", "key.keyboard.4", "debug"),
     ("key.debug.improvedTransparency", "key.keyboard.x", "debug"),
 ];
-/// Horizon's own key mappings: bound in Controls like the vanilla ones, but kept in
-/// `horizon-extras.txt` (`emoteKey`), never in `options.txt`, which stays exactly vanilla's
-/// (`MAPPINGS` is what the options parity harness compares with the pinned client).
+pub const HACKS_MENU: &str = "horizon.hacks.key";
+
+/// Horizon's own mappings are bound in Controls but saved in `horizon-extras.txt`.
+/// `MAPPINGS` alone is compared with vanilla by the options parity harness.
 pub const HORIZON_MAPPINGS: &[(&str, &str, &str)] = &[
     // The emote wheel (docs/cosmetics.md), on a key vanilla leaves free.
     ("key.emote", "key.keyboard.b", "multiplayer"),
+    (HACKS_MENU, "key.keyboard.tab", "misc"),
 ];
 /// Every mapping the game binds: vanilla's in `Options.keyMappings` order, then Horizon's.
 pub fn all_mappings() -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str)> {
@@ -386,7 +388,12 @@ impl KeyBinds {
         }
         all_mappings()
             .filter(|(n, _, _)| {
-                *n != name && self.get(n) == key && (!self.is_default(n) || !self.is_default(name))
+                *n != name
+                    && self.get(n) == key
+                    && (*n == HACKS_MENU
+                        || name == HACKS_MENU
+                        || !self.is_default(n)
+                        || !self.is_default(name))
             })
             .map(|(n, _, _)| *n)
             .collect()
@@ -411,12 +418,13 @@ impl KeyBinds {
         all_mappings()
             .filter(|m| m.2 != "debug")
             .map(|m| m.0)
-            .filter(move |n| self.get(n) == key)
+            .filter(move |n| *n != HACKS_MENU && self.get(n) == key)
     }
     /// Whether a mapping (other than a debug key) whose default is `key` was
     /// bound elsewhere.
     fn default_moved(&self, key: &str) -> bool {
-        all_mappings().any(|(n, d, c)| *d == key && *c != "debug" && !self.is_default(n))
+        all_mappings()
+            .any(|(n, d, c)| *n != HACKS_MENU && *d == key && *c != "debug" && !self.is_default(n))
     }
     /// Translate a physical key into the default key of the mapping it is
     /// bound to, so game code written against vanilla defaults follows the
@@ -622,6 +630,20 @@ mod tests {
         k.set("key.jump", "key.keyboard.up");
         assert_eq!(k.conflicts("key.forward"), ["key.jump"]);
     }
+    #[test]
+    fn the_module_shortcut_does_not_translate_into_the_player_list() {
+        let mut keys = KeyBinds::default();
+        assert_eq!(keys.conflicts(HACKS_MENU), ["key.playerlist"]);
+        keys.set(HACKS_MENU, "key.keyboard.r");
+        assert!(keys.conflicts("key.playerlist").is_empty());
+        assert_eq!(keys.translate(KeyCode::KeyR), Some(Ok(KeyCode::KeyR)));
+        assert_eq!(keys.translate(KeyCode::Tab), Some(Ok(KeyCode::Tab)));
+        keys.set("key.playerlist", "key.keyboard.j");
+        keys.set(HACKS_MENU, "key.keyboard.tab");
+        assert_eq!(keys.translate(KeyCode::KeyJ), Some(Ok(KeyCode::Tab)));
+        assert_eq!(keys.translate(KeyCode::Tab), None);
+    }
+
     #[test]
     fn a_moved_key_keeps_no_default_action() {
         // #3158: the debug keys (F3+A, F3+1...) share these keys' defaults,

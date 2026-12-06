@@ -32,6 +32,7 @@ impl Screen {
             Self::Playing
             | Self::GameModeSwitcher
             | Self::EmoteWheel
+            | Self::Hacks
             | Self::Chat
             | Self::Creative
             | Self::Inventory

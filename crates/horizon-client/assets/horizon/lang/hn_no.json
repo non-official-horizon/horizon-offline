@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Modulskrå",
+  "horizon.hacks.auto_sprint": "Automatisk springing",
+  "horizon.hacks.auto_sprint.tooltip": "Du tek til å springa når du gjeng framleides og spelet gjev løyve.",
+  "horizon.hacks.close": "%s · Lat att skråi",
+  "horizon.hacks.expanded": "Flokken er open",
+  "horizon.hacks.collapsed": "Flokken er attlaten",
+  "horizon.hacks.animations": "Rørsler for modulskråi",
+  "horizon.hacks.animations.tooltip": "Lat modulskråi røra seg når ho vert opna eller attlaten."
+}

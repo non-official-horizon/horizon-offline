@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Меню модуля",
+  "horizon.hacks.auto_sprint": "Автоматла чупни",
+  "horizon.hacks.auto_sprint.tooltip": "Эсир малалла кайсан тата вӑйӑ ӑна ирӗк парсан автоматла майпа ӗҫлеме пуҫлать.",
+  "horizon.hacks.close": "%s · Менюна хуп",
+  "horizon.hacks.expanded": "Категори уҫӑ",
+  "horizon.hacks.collapsed": "Категори хупӑ",
+  "horizon.hacks.animations": "Модуль меню анимацийӗсем",
+  "horizon.hacks.animations.tooltip": "Модуль менюне уҫӑлнӑ чухне е хупнӑ чухне чӗртсе тӑрӑр.",
   "horizon.options.controller": "Контроллер",
   "horizon.options.three_d_skin_layers": "3D скин сийӗсем",
   "horizon.options.vibration": "Вибраци",

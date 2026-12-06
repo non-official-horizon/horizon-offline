@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modül menüsü",
+  "horizon.hacks.auto_sprint": "Otomatik sprint",
+  "horizon.hacks.auto_sprint.tooltip": "İleriye doğru hareket ettiğinizde otomatik olarak koşmaya başlar ve oyun da buna izin verir.",
+  "horizon.hacks.close": "%s · Menüyü kapat",
+  "horizon.hacks.expanded": "Kategori açık",
+  "horizon.hacks.collapsed": "Kategori kapatıldı",
+  "horizon.hacks.animations": "Modül menü animasyonları",
+  "horizon.hacks.animations.tooltip": "Modül menüsünü açıldığında veya kapatıldığında canlandırın.",
   "horizon.options.controller": "Kontrolcü",
   "horizon.options.vibration": "Titreşim",
   "horizon.options.adaptive_triggers": "Uyarlanabilir Tetikleyiciler",

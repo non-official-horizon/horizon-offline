@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Dewislen y modiwl",
+  "horizon.hacks.auto_sprint": "Sbrintio awtomatig",
+  "horizon.hacks.auto_sprint.tooltip": "Yn dechrau rhedeg yn awtomatig pan fyddwch chi'n symud ymlaen ac mae'r gêm yn caniatáu hynny.",
+  "horizon.hacks.close": "%s · Cau'r ddewislen",
+  "horizon.hacks.expanded": "Categori ar agor",
+  "horizon.hacks.collapsed": "Categori ar gau",
+  "horizon.hacks.animations": "Animeiddiadau dewislen modiwl",
+  "horizon.hacks.animations.tooltip": "Animeiddiwch ddewislen y modiwl pan fydd yn agor neu'n cau.",
   "horizon.options.controller": "Rheolydd",
   "horizon.options.vibration": "Dirgryniad",
   "horizon.options.adaptive_triggers": "Sbardunau Addasol",

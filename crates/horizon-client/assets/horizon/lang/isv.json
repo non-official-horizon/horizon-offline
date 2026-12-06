@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Menju modulov",
+  "horizon.hacks.auto_sprint": "Avtomatičny skory běg",
+  "horizon.hacks.auto_sprint.tooltip": "Avtomatično počina běgti, kogda ideš vprěd i igra to razrěšaje.",
+  "horizon.hacks.close": "%s · Zakryti menju",
+  "horizon.hacks.expanded": "Kategorija otvorjena",
+  "horizon.hacks.collapsed": "Kategorija zakryta",
+  "horizon.hacks.animations": "Animacije menju modulov",
+  "horizon.hacks.animations.tooltip": "Animovati menju modulov pri otvorjenju ili zakrytju."
+}

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modulemenu",
+  "horizon.hacks.auto_sprint": "Automatisch sprinte",
+  "horizon.hacks.auto_sprint.tooltip": "Begint automatisch te draaie es ge veurwaarts geit en ‘t spel dit toestèlt.",
+  "horizon.hacks.close": "%s · Sluit menu",
+  "horizon.hacks.expanded": "Categorie ope",
+  "horizon.hacks.collapsed": "Categorie geslote",
+  "horizon.hacks.animations": "Modulemenu-animaties",
+  "horizon.hacks.animations.tooltip": "Animeer ‘t modulemenu es ‘t open of sluit.",
   "horizon.options.three_d_skin_layers": "3D huidlaoge",
   "horizon.options.vibration": "Trillinge",
   "horizon.options.adaptive_triggers": "Aonpassende triggers",

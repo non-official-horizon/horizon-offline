@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modul menyusu",
+  "horizon.hacks.auto_sprint": "Avtomatik sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Siz irəli getdiyiniz zaman avtomatik olaraq işə başlayır və oyun buna icazə verir.",
+  "horizon.hacks.close": "%s · Menyunu bağlayın",
+  "horizon.hacks.expanded": "Kateqoriya açıqdır",
+  "horizon.hacks.collapsed": "Kateqoriya bağlandı",
+  "horizon.hacks.animations": "Modul menyusu animasiyaları",
+  "horizon.hacks.animations.tooltip": "Modul menyusunu açanda və ya bağlayanda canlandırın.",
   "horizon.options.controller": "Nəzarətçi",
   "horizon.options.vibration": "Vibrasiya",
   "horizon.options.adaptive_triggers": "Adaptiv tətiklər",

@@ -161,6 +161,7 @@ mod ghasts;
 mod glowing;
 mod golems;
 mod growth;
+mod hacks;
 mod hand;
 mod headless;
 mod hud_editor;
@@ -1010,6 +1011,7 @@ enum Screen {
     GameModeSwitcher,
     /// Horizon's emote wheel (`game/emote_wheel.rs`): over the world, not pausing.
     EmoteWheel,
+    Hacks,
     Paused,
     Accounts,
     Options,
@@ -1057,6 +1059,7 @@ impl Screen {
             Screen::Playing => "playing",
             Screen::GameModeSwitcher => "game_mode_switcher",
             Screen::EmoteWheel => "emote_wheel",
+            Screen::Hacks => "hacks",
             Screen::Paused => "paused",
             Screen::Accounts => "offline_accounts",
             Screen::Options => "options",
@@ -3219,6 +3222,7 @@ struct Game<'a> {
     /// Emotes: those the wheel offers and the one playing (`game/emotes.rs`).
     emotes: emotes::Emotes,
     emote_wheel: emote_wheel::Wheel,
+    hacks_menu: hacks::Menu,
     /// 3D skin layers: each player's outer layer as one slab per painted
     /// texel, built once per (skin, slim) (`mobs::skin_layers`).
     skin_3d: RefCell<skin_models::SkinModels>,
@@ -8892,6 +8896,7 @@ impl Game<'_> {
             }
             Screen::GameModeSwitcher => self.draw_gamemode_switcher(&mut batch),
             Screen::EmoteWheel => self.draw_emote_wheel(&mut batch),
+            Screen::Hacks => self.draw_hacks_menu(&mut batch),
             Screen::Dead => self.draw_death_screen(&mut batch),
             Screen::Stats => self.draw_stats(&mut batch),
             Screen::Advancements => self.draw_advancements(&mut batch),
@@ -16555,6 +16560,7 @@ impl Game<'_> {
                 }
                 Screen::GameModeSwitcher => self.close_gamemode_switcher(false),
                 Screen::EmoteWheel => self.close_emote_wheel(None),
+                Screen::Hacks => self.close_hacks_menu(),
                 Screen::Dead => {
                     if self.ui.death_confirm.is_some() {
                         self.death_confirm_answer(false)?;
@@ -17422,6 +17428,17 @@ impl Game<'_> {
             self.physical_keys.clear();
             self.physical_buttons.clear();
             self.drag_button = None;
+            self.hacks_lost_focus();
+        }
+        if let WindowEvent::KeyboardInput { event, .. } = &event {
+            if let PhysicalKey::Code(key) = event.physical_key
+                && self.hacks_keyboard(key, event.state == ElementState::Pressed, event.repeat)
+            {
+                self.last_input = Instant::now();
+                return;
+            }
+        } else if self.screen == Screen::Hacks {
+            self.update_hacks_menu(Instant::now());
         }
         if let WindowEvent::ModifiersChanged(m) = &event {
             self.modifiers = m.state();
@@ -17743,6 +17760,9 @@ impl Game<'_> {
             }
             // The emote key let go over the wheel, a click on it.
             if self.screen == Screen::EmoteWheel && self.emote_wheel_event(&event) {
+                return Ok(());
+            }
+            if self.screen == Screen::Hacks && self.hacks_pointer(&event) {
                 return Ok(());
             }
             if let WindowEvent::KeyboardInput { event, .. } = &event
@@ -18710,6 +18730,7 @@ impl Game<'_> {
                     self.pad_look(elapsed.as_secs_f32());
                     self.advance_flight();
                     self.tick_world_icon();
+                    self.update_hacks_menu(Instant::now());
                     let ticked = Instant::now();
                     let rendered = match self.render() {
                         // The callback can fire during this frame; rebuild on
@@ -19413,6 +19434,7 @@ impl<'a> Game<'a> {
             cosmetics: Default::default(),
             emotes: Default::default(),
             emote_wheel: Default::default(),
+            hacks_menu: Default::default(),
             skin_3d: Default::default(),
             trim_slots: Vec::new(),
             cart_models: prepared.cart_models,
@@ -21902,6 +21924,7 @@ mod tests {
             Screen::Playing,
             Screen::GameModeSwitcher,
             Screen::EmoteWheel,
+            Screen::Hacks,
             Screen::Paused,
             Screen::Options,
             Screen::Chat,

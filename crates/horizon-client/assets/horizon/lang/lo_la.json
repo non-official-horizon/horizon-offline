@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "ເມນູໂມດູນ",
+  "horizon.hacks.auto_sprint": "ແລ່ນອັດຕະໂນມັດ",
+  "horizon.hacks.auto_sprint.tooltip": "ເລີ່ມແລ່ນໂດຍອັດຕະໂນມັດເມື່ອທ່ານກ້າວໄປຂ້າງໜ້າ ແລະເກມອະນຸຍາດໃຫ້ມັນ.",
+  "horizon.hacks.close": "%s · ປິດເມນູ",
+  "horizon.hacks.expanded": "ໝວດໝູ່ເປີດ",
+  "horizon.hacks.collapsed": "ໝວດໝູ່ປິດ",
+  "horizon.hacks.animations": "ອະນິເມຊັນເມນູໂມດູນ",
+  "horizon.hacks.animations.tooltip": "ເຄື່ອນໄຫວເມນູໂມດູນເມື່ອມັນເປີດ ຫຼືປິດ.",
   "horizon.options.controller": "ຜູ້ຄວບຄຸມ",
   "horizon.options.vibration": "ການສັ່ນສະເທືອນ",
   "horizon.options.adaptive_triggers": "ທຣິກເກີແບບປັບຕົວ",

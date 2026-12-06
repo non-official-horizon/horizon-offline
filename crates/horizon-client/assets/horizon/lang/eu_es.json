@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Moduluaren menua",
+  "horizon.hacks.auto_sprint": "Sprint automatikoa",
+  "horizon.hacks.auto_sprint.tooltip": "Aurrera egiten duzunean automatikoki exekutatzen hasten da eta jokoak ahalbidetzen du.",
+  "horizon.hacks.close": "%s · Itxi menua",
+  "horizon.hacks.expanded": "Kategoria irekia",
+  "horizon.hacks.collapsed": "Kategoria itxita",
+  "horizon.hacks.animations": "Moduluaren menuaren animazioak",
+  "horizon.hacks.animations.tooltip": "Animatu moduluaren menua irekitzen edo ixten denean.",
   "horizon.options.controller": "Kontrolatzailea",
   "horizon.options.vibration": "Dardara",
   "horizon.options.adaptive_triggers": "Abiarazle moldagarriak",

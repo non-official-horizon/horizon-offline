@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "liste lo sidju",
+  "horizon.hacks.auto_sprint": "zmiku bajra",
+  "horizon.hacks.auto_sprint.tooltip": "ko bajra zmiku ca lo nu do klama lo crane kei gi'e se curmi le nunkei",
+  "horizon.hacks.close": "%s · ganlo le liste",
+  "horizon.hacks.expanded": "klesi kalri",
+  "horizon.hacks.collapsed": "klesi ganlo",
+  "horizon.hacks.animations": "muvdu le liste",
+  "horizon.hacks.animations.tooltip": "ko muvdu le liste ca lo nu kalri ja ganlo"
+}

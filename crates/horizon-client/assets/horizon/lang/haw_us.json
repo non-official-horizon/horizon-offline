@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Papa kuhikuhi modula",
+  "horizon.hacks.auto_sprint": "ʻOkoʻa holo kukini",
+  "horizon.hacks.auto_sprint.tooltip": "Hoʻomaka ka holo ʻokoʻa ke neʻe ʻoe i mua a ʻae ka pāʻani.",
+  "horizon.hacks.close": "%s · E pani i ka papa kuhikuhi",
+  "horizon.hacks.expanded": "Wehe ka waeʻano",
+  "horizon.hacks.collapsed": "Ua pani ʻia ka waeʻano",
+  "horizon.hacks.animations": "Nā hāmeʻa papa kuhikuhi module",
+  "horizon.hacks.animations.tooltip": "E hoʻolalelale i ka papa kuhikuhi module ke wehe a pani ʻia.",
   "horizon.options.controller": "Mea hooponopono",
   "horizon.options.three_d_skin_layers": "Nā papa skin 3D",
   "horizon.options.vibration": "Haʻalulu",

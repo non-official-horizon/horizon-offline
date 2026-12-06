@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Nabídka modulu",
+  "horizon.hacks.auto_sprint": "Automatický sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Při pohybu vpřed se spustí automaticky a hra to umožňuje.",
+  "horizon.hacks.close": "%s · Zavřít nabídku",
+  "horizon.hacks.expanded": "Kategorie otevřena",
+  "horizon.hacks.collapsed": "Kategorie uzavřena",
+  "horizon.hacks.animations": "Animace menu modulu",
+  "horizon.hacks.animations.tooltip": "Animujte nabídku modulu při jejím otevření nebo zavření.",
   "horizon.options.controller": "Ovladač",
   "horizon.options.vibration": "Vibrace",
   "horizon.options.adaptive_triggers": "Adaptivní spouštěče",

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Модуль цэс",
+  "horizon.hacks.auto_sprint": "Автомат спринт",
+  "horizon.hacks.auto_sprint.tooltip": "Таныг урагшлах үед автоматаар ажиллаж эхлэх бөгөөд тоглоом үүнийг зөвшөөрдөг.",
+  "horizon.hacks.close": "%s · Цэсийг хаах",
+  "horizon.hacks.expanded": "Ангилал нээлттэй",
+  "horizon.hacks.collapsed": "Ангилал хаагдсан",
+  "horizon.hacks.animations": "Модулийн цэсийн хөдөлгөөнт дүрсүүд",
+  "horizon.hacks.animations.tooltip": "Модулийн цэс нээгдэх эсвэл хаагдах үед хөдөлгөөнт оруулаарай.",
   "horizon.options.controller": "Хянагч",
   "horizon.options.vibration": "Чичиргээ",
   "horizon.options.adaptive_triggers": "Дасан зохицох триггерүүд",

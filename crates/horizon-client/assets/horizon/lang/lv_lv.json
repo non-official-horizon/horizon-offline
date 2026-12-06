@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Moduļa izvēlne",
+  "horizon.hacks.auto_sprint": "Automātiska sprints",
+  "horizon.hacks.auto_sprint.tooltip": "Sāk darboties automātiski, kad virzāties uz priekšu, un spēle to atļauj.",
+  "horizon.hacks.close": "%s · Aizvērt izvēlni",
+  "horizon.hacks.expanded": "Kategorija atvērta",
+  "horizon.hacks.collapsed": "Kategorija slēgta",
+  "horizon.hacks.animations": "Moduļa izvēlnes animācijas",
+  "horizon.hacks.animations.tooltip": "Animējiet moduļa izvēlni, kad tā tiek atvērta vai aizvērta.",
   "horizon.options.controller": "Kontrolieris",
   "horizon.options.vibration": "Vibrācija",
   "horizon.options.adaptive_triggers": "Adaptīvie trigeri",

@@ -63,6 +63,7 @@ pub trait ResourceSource {
 struct Bundled;
 impl ResourceSource for Bundled {
     fn read(&self, path: &str) -> Option<Vec<u8>> {
+        let local = additional_catalog(path);
         let body = match path {
             "assets/horizon/lang/en_us.json" => {
                 include_str!("../../horizon-client/assets/horizon/lang/en_us.json")
@@ -316,13 +317,10 @@ impl ResourceSource for Bundled {
             "assets/horizon/lang/vec_it.json" => {
                 include_str!("../../horizon-client/assets/horizon/lang/vec_it.json")
             }
-            "assets/horizon/lang/de_de.json" | "assets/horizon/lang/de_at.json" => {
+            "assets/horizon/lang/de_de.json"
+            | "assets/horizon/lang/de_at.json"
+            | "assets/horizon/lang/de_ch.json" => {
                 include_str!("../../horizon-client/assets/horizon/lang/de_de.json")
-            }
-            // Swiss German writes "ss" for "ß", as vanilla's de_ch does.
-            "assets/horizon/lang/de_ch.json" => {
-                let de = include_str!("../../horizon-client/assets/horizon/lang/de_de.json");
-                return Some(de.replace('ß', "ss").into_bytes());
             }
             "assets/horizon/lang/fr_fr.json"
             | "assets/horizon/lang/fr_ca.json"
@@ -338,14 +336,50 @@ impl ResourceSource for Bundled {
             | "assets/horizon/lang/es_ve.json" => {
                 include_str!("../../horizon-client/assets/horizon/lang/es_es.json")
             }
-            _ => return None,
+            _ => return local.map(|body| body.as_bytes().to_vec()),
         };
-        Some(body.as_bytes().to_vec())
+        let body = if path == "assets/horizon/lang/de_ch.json" {
+            // Swiss German follows vanilla's spelling for inherited strings.
+            std::borrow::Cow::Owned(body.replace('ß', "ss"))
+        } else {
+            std::borrow::Cow::Borrowed(body)
+        };
+        if let Some(local) = local {
+            // A regional catalogue overrides its inherited Horizon strings.
+            let mut merged = HashMap::new();
+            read_lang_file(body.as_bytes(), &mut merged);
+            read_lang_file(local.as_bytes(), &mut merged);
+            serde_json::to_vec(&merged).ok()
+        } else {
+            Some(body.as_bytes().to_vec())
+        }
     }
     fn namespaces(&self) -> Vec<String> {
         vec!["horizon".into()]
     }
 }
+
+/// Catalogues for languages and variants without a full Horizon translation.
+fn additional_catalog(path: &str) -> Option<&'static str> {
+    macro_rules! catalogs {
+        ($($code:ident),+ $(,)?) => {
+            match path {
+                $(concat!("assets/horizon/lang/", stringify!($code), ".json") =>
+                    Some(include_str!(concat!("../../horizon-client/assets/horizon/lang/",
+                        stringify!($code), ".json"))),)+
+                _ => None,
+            }
+        };
+    }
+    catalogs!(
+        ast_es, bar, be_latn, brb, cbk_zam, de_at, de_ch, en_au, en_ca, en_gb, en_nz, en_pt, en_ud,
+        enp, enws, es_ar, es_cl, es_ec, es_mx, es_uy, es_ve, esan, fr_ca, fr_ch, fra_de, go_fr,
+        got_de, hal_ua, hn_no, io_en, isv, jbo_en, jv_id, ksh, kw_gb, lol_us, lzh, nah, nds_de,
+        nl_be, nn_no, ovd, pls, qcb_es, qid, qya_aa, rpr, ry_ua, sxu, tl_ph, tlh_aa, tok, tzo_mx,
+        val_es, vp_vl, vro, zh_hk, zh_tw, zlm_arab,
+    )
+}
+
 impl ResourceSource for std::path::PathBuf {
     fn read(&self, path: &str) -> Option<Vec<u8>> {
         std::fs::read(self.join(path)).ok()
@@ -613,6 +647,28 @@ mod tests {
         }
     }
     #[test]
+    fn module_menu_translations_load_for_regional_languages_and_allow_pack_overrides() {
+        let empty = Mem(HashMap::new());
+        assert_eq!(
+            Language::load(&[&empty], "de_ch").get("horizon.hacks.auto_sprint"),
+            Some("Automatisch sprinte")
+        );
+        let mexican = "es_mx";
+        assert_eq!(
+            Language::load(&[&empty], mexican).get("horizon.hacks.auto_sprint"),
+            Some("Sprint automático")
+        );
+        let pack = Mem(HashMap::from([(
+            "assets/minecraft/lang/es_mx.json".into(),
+            br#"{"horizon.hacks.auto_sprint":"Pack override"}"#.to_vec(),
+        )]));
+        assert_eq!(
+            Language::load(&[&pack], mexican).get("horizon.hacks.auto_sprint"),
+            Some("Pack override")
+        );
+    }
+
+    #[test]
     fn bundled_horizon_strings_follow_the_language() {
         // No prepared resources at all: the namespace is compiled in.
         let empty = Mem(HashMap::new());
@@ -761,6 +817,10 @@ mod tests {
         let dir = bundled_dir();
         let en_body = std::fs::read_to_string(dir.join("en_us.json")).unwrap();
         let en: HashMap<String, String> = serde_json::from_str(&en_body).unwrap();
+        let menu_keys: Vec<_> = en
+            .keys()
+            .filter(|key| key.starts_with("horizon.hacks."))
+            .collect();
         let mut seen = 0;
         for entry in std::fs::read_dir(&dir).unwrap().flatten() {
             let name = entry.file_name().into_string().unwrap();
@@ -777,6 +837,9 @@ mod tests {
             let body = std::fs::read_to_string(entry.path()).unwrap();
             let map: HashMap<String, String> = serde_json::from_str(&body)
                 .unwrap_or_else(|e| panic!("{name} is not a flat string map: {e}"));
+            for key in &menu_keys {
+                assert!(map.contains_key(*key), "{name} is missing {key}");
+            }
             let keys = file_keys(&body);
             assert_eq!(
                 keys.len(),

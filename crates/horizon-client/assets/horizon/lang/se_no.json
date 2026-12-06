@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modula meny",
+  "horizon.hacks.auto_sprint": "Automáhtalaš čuoigan",
+  "horizon.hacks.auto_sprint.tooltip": "Álgá doaibmat automáhtalaččat go manná ovddosguvlui ja speallu dohkkeha dan.",
+  "horizon.hacks.close": "%s · Gidde meny",
+  "horizon.hacks.expanded": "Kategoriija rabas",
+  "horizon.hacks.collapsed": "Kategoriija giddejuvvon",
+  "horizon.hacks.animations": "Modula meny-animašuvnnat",
+  "horizon.hacks.animations.tooltip": "Animere modulameny go dat rahppo dahje giddejuvvo.",
   "horizon.options.controller": "Stivrejeaddji",
   "horizon.options.three_d_skin_layers": "3D-náhkkelávkkit",
   "horizon.options.vibration": "Vibrašuvdna",

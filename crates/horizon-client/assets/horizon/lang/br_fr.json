@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menù ar modul",
+  "horizon.hacks.auto_sprint": "Redadeg emgefre",
+  "horizon.hacks.auto_sprint.tooltip": "Kregiñ a ra da vont en-dro ent emgefre pa'z it war-raok ha pa aotre ar c'hoari.",
+  "horizon.hacks.close": "%s · Serriñ al lañser",
+  "horizon.hacks.expanded": "Rummad digor",
+  "horizon.hacks.collapsed": "Rummad serret",
+  "horizon.hacks.animations": "Bevaat al lañserioù modul",
+  "horizon.hacks.animations.tooltip": "Bevaat al lañser modul pa zigor pe serr.",
   "horizon.options.controller": "Reoler",
   "horizon.options.three_d_skin_layers": "Gwiskadoù kroc'hen 3D",
   "horizon.options.vibration": "Krenadenn",

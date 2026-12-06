@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modulemenu",
+  "horizon.hacks.auto_sprint": "Automatisch sprinten",
+  "horizon.hacks.auto_sprint.tooltip": "Begint automatisch te lopen als je vooruit gaat en de game dit toestaat.",
+  "horizon.hacks.close": "%s · Menu sluiten",
+  "horizon.hacks.expanded": "Categorie geopend",
+  "horizon.hacks.collapsed": "Categorie gesloten",
+  "horizon.hacks.animations": "Modulemenu-animaties",
+  "horizon.hacks.animations.tooltip": "Animeer het modulemenu wanneer het wordt geopend of gesloten.",
   "horizon.options.controller": "Controleur",
   "horizon.options.vibration": "Trillingen",
   "horizon.options.adaptive_triggers": "Adaptieve triggers",

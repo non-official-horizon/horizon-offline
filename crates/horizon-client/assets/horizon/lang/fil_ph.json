@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menu ng module",
+  "horizon.hacks.auto_sprint": "Awtomatikong sprinting",
+  "horizon.hacks.auto_sprint.tooltip": "Awtomatikong magsisimulang tumakbo kapag sumulong ka at pinapayagan ito ng laro.",
+  "horizon.hacks.close": "%s · Isara ang menu",
+  "horizon.hacks.expanded": "Bukas ang kategorya",
+  "horizon.hacks.collapsed": "Isinara ang kategorya",
+  "horizon.hacks.animations": "Mga animation ng menu ng module",
+  "horizon.hacks.animations.tooltip": "I-animate ang menu ng module kapag nagbukas o nagsasara ito.",
   "horizon.options.vibration": "Panginginig ng boses",
   "horizon.options.adaptive_triggers": "Mga Adaptive Trigger",
   "horizon.options.look_sensitivity": "Sensitivity ng Tingin",

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Меню модуля",
+  "horizon.hacks.auto_sprint": "Автоматичний спринт",
+  "horizon.hacks.auto_sprint.tooltip": "Починає працювати автоматично, коли ви рухаєтеся вперед, і гра це дозволяє.",
+  "horizon.hacks.close": "%s · Закрити меню",
+  "horizon.hacks.expanded": "Категорія відкрита",
+  "horizon.hacks.collapsed": "Категорія закрита",
+  "horizon.hacks.animations": "Анімація меню модуля",
+  "horizon.hacks.animations.tooltip": "Анімуйте меню модуля, коли воно відкривається або закривається.",
   "horizon.options.controller": "Геймпад",
   "horizon.options.vibration": "Вібрація",
   "horizon.options.adaptive_triggers": "Адаптивні тригери",

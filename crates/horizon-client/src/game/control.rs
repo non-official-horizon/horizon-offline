@@ -671,8 +671,27 @@ impl Game<'_> {
                     use horizon_client::debug_keys::KeyAction;
                     let action = arg(2)?;
                     self.press_modifier_key(key, action != "up");
-                    if action != "up" {
+                    if action == "up" {
+                        self.physical_keys.remove(&key);
+                    } else {
                         self.physical_keys.insert(key);
+                    }
+                    if self.hacks_keyboard(key, action != "up", action == "repeat") {
+                        if action == "tap" {
+                            self.physical_keys.remove(&key);
+                            self.hacks_keyboard(key, false, false);
+                        }
+                        return ok();
+                    }
+                    if self.screen == Screen::Hacks && action != "up" {
+                        self.key_focus_key(event_loop, key);
+                        if action == "tap" {
+                            self.physical_keys.remove(&key);
+                            self.hacks_keyboard(key, false, false);
+                        }
+                        return ok();
+                    }
+                    if action != "up" {
                         if self.debug_key(key, KeyAction::Press) {
                             if action == "tap" {
                                 self.physical_keys.remove(&key);
@@ -682,7 +701,6 @@ impl Game<'_> {
                         }
                     }
                     if action == "up" {
-                        self.physical_keys.remove(&key);
                         self.debug_key(key, KeyAction::Release);
                     }
                 }
@@ -769,6 +787,7 @@ impl Game<'_> {
             "release" => {
                 self.keys.clear();
                 self.physical_keys.clear();
+                self.release_hacks_keys();
                 self.modifiers = winit::keyboard::ModifiersState::empty();
                 // Sneak and sprint pressed through `key` live in the toggle
                 // mappings: release them as their key's release would (a
@@ -1332,6 +1351,7 @@ impl Game<'_> {
             Screen::Playing => "playing",
             Screen::GameModeSwitcher => "gamemode-switcher",
             Screen::EmoteWheel => "emote-wheel",
+            Screen::Hacks => "hacks",
             Screen::Paused => "paused",
             Screen::Accounts => "offline-accounts",
             Screen::Options => "options",

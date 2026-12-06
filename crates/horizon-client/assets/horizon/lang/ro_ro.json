@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Meniul modulului",
+  "horizon.hacks.auto_sprint": "Sprint automat",
+  "horizon.hacks.auto_sprint.tooltip": "Începe să ruleze automat când înaintezi și jocul o permite.",
+  "horizon.hacks.close": "%s · Închide meniul",
+  "horizon.hacks.expanded": "Categorie deschisă",
+  "horizon.hacks.collapsed": "Categoria închisă",
+  "horizon.hacks.animations": "Animații din meniul modulului",
+  "horizon.hacks.animations.tooltip": "Animați meniul modulului când se deschide sau se închide.",
   "horizon.options.controller": "Controler",
   "horizon.options.vibration": "Vibrație",
   "horizon.options.adaptive_triggers": "Declanșatoare adaptive",

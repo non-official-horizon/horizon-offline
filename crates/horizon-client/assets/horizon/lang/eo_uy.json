@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modula menuo",
+  "horizon.hacks.auto_sprint": "Aŭtomata sprintado",
+  "horizon.hacks.auto_sprint.tooltip": "Ekfunkcias aŭtomate kiam vi antaŭeniras kaj la ludo permesas ĝin.",
+  "horizon.hacks.close": "%s · Fermu menuon",
+  "horizon.hacks.expanded": "Kategorio malfermita",
+  "horizon.hacks.collapsed": "Kategorio fermita",
+  "horizon.hacks.animations": "Modulaj menuaj kuraĝigoj",
+  "horizon.hacks.animations.tooltip": "Anigi la modulan menuon kiam ĝi malfermiĝas aŭ fermiĝas.",
   "horizon.options.controller": "Regilo",
   "horizon.options.three_d_skin_layers": "3D Haŭtaj Tavoloj",
   "horizon.options.vibration": "Vibro",

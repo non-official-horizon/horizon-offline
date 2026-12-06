@@ -107,6 +107,9 @@ impl Game<'_> {
         let held: Vec<KeyCode> = self.physical_keys.iter().copied().collect();
         let toggles = [self.settings.toggle_crouch, self.settings.toggle_sprint];
         for key in held {
+            if self.hacks_consumed_key(key) {
+                continue;
+            }
             for mapped in self.settings.keys.translate_all(key) {
                 match mapped {
                     Ok(slot_key @ (KeyCode::ShiftLeft | KeyCode::ControlLeft)) => {

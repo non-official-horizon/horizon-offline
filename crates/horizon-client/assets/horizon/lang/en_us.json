@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Module menu",
+  "horizon.hacks.auto_sprint": "Auto Sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Starts sprinting automatically when you move forward and the game allows it.",
+  "horizon.hacks.close": "%s · Close menu",
+  "horizon.hacks.expanded": "Category open",
+  "horizon.hacks.collapsed": "Category closed",
+  "horizon.hacks.animations": "Module menu animations",
+  "horizon.hacks.animations.tooltip": "Animate the module menu when it opens or closes.",
   "horizon.coords.axes": "X: %s, Y: %s, Z: %s",
   "horizon.coords.location": "%s · %s",
   "horizon.coords.overworld": "Overworld",

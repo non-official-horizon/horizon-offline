@@ -386,6 +386,9 @@ impl Settings {
         // Horizon's own key bindings live in horizon-extras.txt, not in options.txt.
         let emote = settings.extras.emote_key.clone();
         settings.keys.set("key.emote", &emote);
+        settings
+            .keys
+            .set(crate::keybinds::HACKS_MENU, &settings.extras.hacks_menu_key);
         settings.describe_for_crashes();
         // Options.load: the backend asked for at startup, what a restart is measured from.
         Self {
@@ -666,6 +669,10 @@ impl Settings {
         };
         // Horizon's own bindings aren't in options.txt.
         next.keys.set("key.emote", self.keys.get("key.emote"));
+        next.keys.set(
+            crate::keybinds::HACKS_MENU,
+            self.keys.get(crate::keybinds::HACKS_MENU),
+        );
         Ok(next)
     }
     /// The `options.txt` text (Options.save).
@@ -680,10 +687,14 @@ impl Settings {
         if let Some(dir) = path.parent() {
             self.horizon.save(dir);
             self.controller.save(dir);
-            let mut extras = self.extras.clone();
-            extras.emote_key = self.keys.get("key.emote").to_owned();
-            extras.save(dir);
+            self.save_extras(dir);
         }
+    }
+    pub fn save_extras(&self, dir: &Path) {
+        let mut extras = self.extras.clone();
+        extras.emote_key = self.keys.get("key.emote").to_owned();
+        extras.hacks_menu_key = self.keys.get(crate::keybinds::HACKS_MENU).to_owned();
+        extras.save(dir);
     }
     /// Volume of a sound source (master excluded).
     pub fn volume(&self, source: &str) -> f32 {

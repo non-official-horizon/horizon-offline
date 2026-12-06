@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Μενού μονάδας",
+  "horizon.hacks.auto_sprint": "Αυτόματο σπριντ",
+  "horizon.hacks.auto_sprint.tooltip": "Ξεκινά να τρέχει αυτόματα όταν προχωράτε μπροστά και το παιχνίδι το επιτρέπει.",
+  "horizon.hacks.close": "%s · Κλείσιμο μενού",
+  "horizon.hacks.expanded": "Ανοιχτή η κατηγορία",
+  "horizon.hacks.collapsed": "Η κατηγορία έκλεισε",
+  "horizon.hacks.animations": "Κινούμενα σχέδια μενού μονάδας",
+  "horizon.hacks.animations.tooltip": "Κάντε κίνηση στο μενού της μονάδας όταν ανοίγει ή κλείνει.",
   "horizon.options.controller": "Ελεγκτής",
   "horizon.options.vibration": "Δόνηση",
   "horizon.options.adaptive_triggers": "Προσαρμοστικοί ενεργοποιητές",

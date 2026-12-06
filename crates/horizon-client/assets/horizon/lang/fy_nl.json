@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Module menu",
+  "horizon.hacks.auto_sprint": "Automatysk sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Begjint automatysk te rinnen as jo foarút gean en it spultsje lit it.",
+  "horizon.hacks.close": "%s · Menu slute",
+  "horizon.hacks.expanded": "Kategory iepen",
+  "horizon.hacks.collapsed": "Kategory sluten",
+  "horizon.hacks.animations": "Module menu animaasjes",
+  "horizon.hacks.animations.tooltip": "Animearje it modulemenu as it iepenet of slút.",
   "horizon.options.vibration": "Vibraasje",
   "horizon.options.lightbar": "Ljochtbalke",
   "horizon.options.look_sensitivity": "Kameragefoelichheid",

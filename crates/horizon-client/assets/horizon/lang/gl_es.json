@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menú do módulo",
+  "horizon.hacks.auto_sprint": "Sprint automático",
+  "horizon.hacks.auto_sprint.tooltip": "Comeza a funcionar automaticamente cando avanzas e o xogo permíteo.",
+  "horizon.hacks.close": "%s · Pechar menú",
+  "horizon.hacks.expanded": "Categoría aberta",
+  "horizon.hacks.collapsed": "Categoría pechada",
+  "horizon.hacks.animations": "Animacións do menú do módulo",
+  "horizon.hacks.animations.tooltip": "Anima o menú do módulo cando se abre ou se pecha.",
   "horizon.options.controller": "Controlador",
   "horizon.options.vibration": "Vibración",
   "horizon.options.adaptive_triggers": "Disparadores adaptativos",

@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Mieniu modulaŭ",
+  "horizon.hacks.auto_sprint": "Aŭtamatyčny bieh",
+  "horizon.hacks.auto_sprint.tooltip": "Aŭtamatyčna pačynaje bieh, kali ty ruchajeśsia upierad i hulnia heta dazvaliaje.",
+  "horizon.hacks.close": "%s · Zakryć mieniu",
+  "horizon.hacks.expanded": "Katehoryja adkrytaja",
+  "horizon.hacks.collapsed": "Katehoryja zakrytaja",
+  "horizon.hacks.animations": "Animacyi mieniu modulaŭ",
+  "horizon.hacks.animations.tooltip": "Animavać mieniu modulaŭ pry adkryćci abo zakryćci."
+}

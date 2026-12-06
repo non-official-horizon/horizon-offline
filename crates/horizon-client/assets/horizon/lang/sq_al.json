@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menuja e modulit",
+  "horizon.hacks.auto_sprint": "Sprint automatik",
+  "horizon.hacks.auto_sprint.tooltip": "Fillon të funksionojë automatikisht kur ecni përpara dhe loja e lejon atë.",
+  "horizon.hacks.close": "%s · Mbyll menunë",
+  "horizon.hacks.expanded": "Kategoria e hapur",
+  "horizon.hacks.collapsed": "Kategoria e mbyllur",
+  "horizon.hacks.animations": "Animacionet e menusë së modulit",
+  "horizon.hacks.animations.tooltip": "Animoni menynë e modulit kur hapet ose mbyllet.",
   "horizon.options.controller": "Kontrolluesi",
   "horizon.options.vibration": "Dridhja",
   "horizon.options.adaptive_triggers": "Këmbëza adaptive",

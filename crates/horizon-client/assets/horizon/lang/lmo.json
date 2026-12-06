@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menù del modül",
+  "horizon.hacks.auto_sprint": "Sprint automatico",
+  "horizon.hacks.auto_sprint.tooltip": "Cumenza a funziunar en mod automatich quand se slanzà innanz e el giœugh el permett.",
+  "horizon.hacks.close": "%s · Sarra menù",
+  "horizon.hacks.expanded": "Categoria averta",
+  "horizon.hacks.collapsed": "Categoria sarada",
+  "horizon.hacks.animations": "Animaziun del menù del modül",
+  "horizon.hacks.animations.tooltip": "Anima el menù del modül quand che se derf o se sara.",
   "horizon.options.controller": "Regulador",
   "horizon.options.three_d_skin_layers": "Strati de pel 3D",
   "horizon.options.vibration": "Vibraziun",

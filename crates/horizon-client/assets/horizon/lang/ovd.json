@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Modulmeny",
+  "horizon.hacks.auto_sprint": "Spurt automatiskt",
+  "horizon.hacks.auto_sprint.tooltip": "Du spurtär automatiskt um du garr framyvyr å spile let dig.",
+  "horizon.hacks.close": "%s · Stengg menyn",
+  "horizon.hacks.expanded": "Kategorin i öpin",
+  "horizon.hacks.collapsed": "Kategorin i stenggd",
+  "horizon.hacks.animations": "Animationer fer modulmenyn",
+  "horizon.hacks.animations.tooltip": "Animier modulmenyn nå an öpnäs elder stenggs."
+}

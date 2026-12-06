@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Clàr-taice modal",
+  "horizon.hacks.auto_sprint": "Sprint fèin-ghluasadach",
+  "horizon.hacks.auto_sprint.tooltip": "Tòisichidh e a’ ruith gu fèin-ghluasadach nuair a ghluaiseas tu air adhart agus leigidh an geama leis.",
+  "horizon.hacks.close": "%s · Dùin an clàr-taice",
+  "horizon.hacks.expanded": "Roinn-seòrsa fosgailte",
+  "horizon.hacks.collapsed": "Roinn-seòrsa dùinte",
+  "horizon.hacks.animations": "Beothachadh clàr-taice modal",
+  "horizon.hacks.animations.tooltip": "Dèan beothachadh air clàr a’ mhodal nuair a dh’fhosglas e no a dhùineas e.",
   "horizon.options.controller": "Rianadair",
   "horizon.options.three_d_skin_layers": "Sreathan craiceann 3d",
   "horizon.options.vibration": "Crith",

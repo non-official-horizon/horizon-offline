@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Moduulin valikko",
+  "horizon.hacks.auto_sprint": "Automaattinen sprintti",
+  "horizon.hacks.auto_sprint.tooltip": "Käynnistyy automaattisesti, kun siirryt eteenpäin ja peli sallii sen.",
+  "horizon.hacks.close": "%s · Sulje valikko",
+  "horizon.hacks.expanded": "Luokka auki",
+  "horizon.hacks.collapsed": "Kategoria suljettu",
+  "horizon.hacks.animations": "Moduulivalikon animaatiot",
+  "horizon.hacks.animations.tooltip": "Animoi moduulivalikko, kun se avautuu tai sulkeutuu.",
   "horizon.options.controller": "Ohjain",
   "horizon.options.vibration": "Tärinä",
   "horizon.options.adaptive_triggers": "Mukautuvat triggerit",

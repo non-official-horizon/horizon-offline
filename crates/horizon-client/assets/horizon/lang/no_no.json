@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modulmeny",
+  "horizon.hacks.auto_sprint": "Automatisk sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Starter å kjøre automatisk når du går fremover og spillet tillater det.",
+  "horizon.hacks.close": "%s · Lukk menyen",
+  "horizon.hacks.expanded": "Kategori åpen",
+  "horizon.hacks.collapsed": "Kategori stengt",
+  "horizon.hacks.animations": "Modulmenyanimasjoner",
+  "horizon.hacks.animations.tooltip": "Animer modulmenyen når den åpnes eller lukkes.",
   "horizon.options.controller": "Kontroller",
   "horizon.options.vibration": "Vibrasjon",
   "horizon.options.adaptive_triggers": "Adaptive triggere",

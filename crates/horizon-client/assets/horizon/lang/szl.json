@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menu modułu",
+  "horizon.hacks.auto_sprint": "Autōmatyczne sprinty",
+  "horizon.hacks.auto_sprint.tooltip": "Zaczyno fungować autōmatycznie, kej idziesz do przodka i gra na to przizwolo.",
+  "horizon.hacks.close": "%s · Zamyń menu",
+  "horizon.hacks.expanded": "Kategoryjo ôdewrzōno",
+  "horizon.hacks.collapsed": "Zawrzito kategoryjo",
+  "horizon.hacks.animations": "Animacyje menu modułōw",
+  "horizon.hacks.animations.tooltip": "Animuj menu modułu, kej sie ôtworzo abo zamyko.",
   "horizon.options.controller": "Kōntroler",
   "horizon.options.three_d_skin_layers": "Warstwy skōry 3D",
   "horizon.options.vibration": "Dyrgania",

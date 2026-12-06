@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "menu modul",
+  "horizon.hacks.auto_sprint": "sprinting akpaaka",
+  "horizon.hacks.auto_sprint.tooltip": "Na-amalite na-agba ọsọ na-akpaghị aka mgbe ị na-aga n'ihu na egwuregwu na-enye ya ohere.",
+  "horizon.hacks.close": "%s · Mechie menu",
+  "horizon.hacks.expanded": "Otu meghere",
+  "horizon.hacks.collapsed": "Otu mechiri",
+  "horizon.hacks.animations": "Modul menu animation",
+  "horizon.hacks.animations.tooltip": "Mepee menu modul mgbe ọ mepere ma ọ bụ mechie.",
   "horizon.options.controller": "Onye njikwa",
   "horizon.options.three_d_skin_layers": "Ọkwa skin 3D",
   "horizon.options.vibration": "Mmaji",

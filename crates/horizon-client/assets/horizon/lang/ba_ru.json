@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Модуль менюһы",
+  "horizon.hacks.auto_sprint": "Автоматик спринт",
+  "horizon.hacks.auto_sprint.tooltip": "Автоматик рәүештә йүгерә башлай, ҡасан һеҙ алға һәм уйын мөмкинлек бирә.",
+  "horizon.hacks.close": "%s · Менюны ябыу",
+  "horizon.hacks.expanded": "Категория асыҡ",
+  "horizon.hacks.collapsed": "Категория ябылған",
+  "horizon.hacks.animations": "Модуль менюһы анимациялары",
+  "horizon.hacks.animations.tooltip": "Модуль менюһын асҡан йәки ябылғанда йәнләндерергә.",
   "horizon.options.controller": "Контролер",
   "horizon.options.three_d_skin_layers": "3D скин ҡатламдары",
   "horizon.options.vibration": "Вибрация",

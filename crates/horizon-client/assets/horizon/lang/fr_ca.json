@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Menu des modules",
+  "horizon.hacks.auto_sprint": "Sprint automatique",
+  "horizon.hacks.auto_sprint.tooltip": "Commence à sprinter automatiquement quand vous avancez et que le jeu le permet.",
+  "horizon.hacks.close": "%s · Fermer le menu",
+  "horizon.hacks.expanded": "Catégorie dépliée",
+  "horizon.hacks.collapsed": "Catégorie repliée",
+  "horizon.hacks.animations": "Animations du menu des modules",
+  "horizon.hacks.animations.tooltip": "Animer le menu des modules à l’ouverture et à la fermeture."
+}

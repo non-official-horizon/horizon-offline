@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Modulmeny",
+  "horizon.hacks.auto_sprint": "Automatisk springing",
+  "horizon.hacks.auto_sprint.tooltip": "Du byrjar å springa automatisk når du går framover og spelet tillèt det.",
+  "horizon.hacks.close": "%s · Lat att menyen",
+  "horizon.hacks.expanded": "Kategorien er open",
+  "horizon.hacks.collapsed": "Kategorien er lukka",
+  "horizon.hacks.animations": "Animasjonar for modulmenyen",
+  "horizon.hacks.animations.tooltip": "Animer modulmenyen når han opnar eller lukkar seg."
+}

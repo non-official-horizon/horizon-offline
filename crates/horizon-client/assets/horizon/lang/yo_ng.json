@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Akojọ aṣayan module",
+  "horizon.hacks.auto_sprint": "Aifọwọyi sprinting",
+  "horizon.hacks.auto_sprint.tooltip": "Bẹrẹ ṣiṣe laifọwọyi nigbati o ba lọ siwaju ati ere naa gba laaye.",
+  "horizon.hacks.close": "%s · Pa akojọ aṣayan",
+  "horizon.hacks.expanded": "Ẹka ṣii",
+  "horizon.hacks.collapsed": "Ẹka pipade",
+  "horizon.hacks.animations": "Module akojọ awọn ohun idanilaraya",
+  "horizon.hacks.animations.tooltip": "Animate akojọ aṣayan module nigbati o ṣii tabi tilekun.",
   "horizon.options.controller": "Adarí",
   "horizon.options.three_d_skin_layers": "Awọn ipele skin 3D",
   "horizon.options.vibration": "Gbigbọn",

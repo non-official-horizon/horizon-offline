@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "ماڈیولز کا مینو",
+  "horizon.hacks.auto_sprint": "خودکار دوڑ",
+  "horizon.hacks.auto_sprint.tooltip": "آگے بڑھنے پر، اگر کھیل اجازت دے، تو کھلاڑی خود بخود دوڑنے لگتا ہے۔",
+  "horizon.hacks.close": "مینو بند کریں · %s",
+  "horizon.hacks.expanded": "زمرہ کھلا ہے",
+  "horizon.hacks.collapsed": "زمرہ بند ہے",
+  "horizon.hacks.animations": "ماڈیولز کے مینو کی اینیمیشن",
+  "horizon.hacks.animations.tooltip": "ماڈیولز کے مینو کو کھولتے یا بند کرتے وقت اینیمیشن دکھائیں۔",
   "horizon.options.controller": "کنٹرولر",
   "horizon.options.vibration": "وائبریشن",
   "horizon.options.lightbar": "لائٹ بار",

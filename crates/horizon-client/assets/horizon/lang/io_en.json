@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Menuo di moduli",
+  "horizon.hacks.auto_sprint": "Automatala kurado",
+  "horizon.hacks.auto_sprint.tooltip": "Automatale komencas kurar kande vu marchas adelante e la ludo permisas.",
+  "horizon.hacks.close": "%s · Klozar la menuo",
+  "horizon.hacks.expanded": "Kategorio apertita",
+  "horizon.hacks.collapsed": "Kategorio klozita",
+  "horizon.hacks.animations": "Animuri dil menuo di moduli",
+  "horizon.hacks.animations.tooltip": "Animar la menuo di moduli kande olu apertas o klozas."
+}

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Roghchlár modúl",
+  "horizon.hacks.auto_sprint": "Sprinting uathoibríoch",
+  "horizon.hacks.auto_sprint.tooltip": "Tosaíonn sé ag rith go huathoibríoch nuair a théann tú ar aghaidh agus ceadaíonn an cluiche é.",
+  "horizon.hacks.close": "%s · Dún an roghchlár",
+  "horizon.hacks.expanded": "Catagóir oscailte",
+  "horizon.hacks.collapsed": "Catagóir dúnta",
+  "horizon.hacks.animations": "Beochan roghchlár modúl",
+  "horizon.hacks.animations.tooltip": "Beochan roghchlár an mhodúil nuair a osclaíonn nó nuair a dhúnann sé.",
   "horizon.options.controller": "Rialaitheoir",
   "horizon.options.vibration": "Creathadh",
   "horizon.options.adaptive_triggers": "Truicear Oiriúnaitheach",

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Trình đơn mô-đun",
+  "horizon.hacks.auto_sprint": "Chạy nước rút tự động",
+  "horizon.hacks.auto_sprint.tooltip": "Bắt đầu chạy tự động khi bạn tiến về phía trước và trò chơi cho phép điều đó.",
+  "horizon.hacks.close": "%s · Đóng trình đơn",
+  "horizon.hacks.expanded": "Danh mục mở",
+  "horizon.hacks.collapsed": "Danh mục đã đóng",
+  "horizon.hacks.animations": "Hoạt ảnh menu mô-đun",
+  "horizon.hacks.animations.tooltip": "Làm sinh động menu mô-đun khi nó mở hoặc đóng.",
   "horizon.options.controller": "Bộ điều khiển",
   "horizon.options.vibration": "Rung",
   "horizon.options.adaptive_triggers": "Trình kích hoạt thích ứng",

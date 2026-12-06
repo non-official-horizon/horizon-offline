@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Module list",
+  "horizon.hacks.auto_sprint": "Self-running",
+  "horizon.hacks.auto_sprint.tooltip": "Run by yourself as you walk forward, if the game lets you.",
+  "horizon.hacks.close": "%s · Shut the list",
+  "horizon.hacks.expanded": "Group open",
+  "horizon.hacks.collapsed": "Group shut",
+  "horizon.hacks.animations": "Module list motion",
+  "horizon.hacks.animations.tooltip": "Make the module list move as it opens or shuts."
+}

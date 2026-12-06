@@ -133,6 +133,9 @@ pub struct Extras {
     /// `Settings::keys`, bound in Controls with the vanilla ones; it is only kept in this file
     /// so that `options.txt` stays vanilla's (`Settings::load` hands it over, `save` takes it back).
     pub emote_key: String,
+    pub hacks_menu_key: String,
+    pub auto_sprint: bool,
+    pub hacks_menu_animations: bool,
     /// A new chat line slides in from the left while it fades in (`Chat::layout`).
     pub chat_animation: bool,
     /// The indicator bar at the left of a chat line (on by default, as vanilla).
@@ -228,6 +231,10 @@ impl Default for Extras {
             sort: false,
             sort_key: "key.keyboard.unknown".into(),
             emote_key: crate::keybinds::KeyBinds::default_of("key.emote").into(),
+            hacks_menu_key: crate::keybinds::KeyBinds::default_of(crate::keybinds::HACKS_MENU)
+                .into(),
+            auto_sprint: false,
+            hacks_menu_animations: true,
             chat_animation: false,
             chat_indicator: true,
             no_ai: false,
@@ -333,6 +340,14 @@ impl Extras {
                 "sort" => e.sort = flag(e.sort),
                 "sortKey" if value.starts_with("key.") => e.sort_key = value.to_owned(),
                 EMOTE_KEY if value.starts_with("key.") => e.emote_key = value.to_owned(),
+                "hacksMenuKey"
+                    if value == "key.keyboard.unknown"
+                        || crate::keybinds::key_code(value).is_some() =>
+                {
+                    e.hacks_menu_key = value.to_owned();
+                }
+                "autoSprint" => e.auto_sprint = value == "true",
+                "hacksMenuAnimations" => e.hacks_menu_animations = value != "false",
                 "chatAnimation" => e.chat_animation = flag(e.chat_animation),
                 "chatIndicator" => e.chat_indicator = flag(e.chat_indicator),
                 horizon_core::no_ai::KEY => e.no_ai = flag(e.no_ai),
@@ -440,6 +455,12 @@ impl Extras {
             bool_text(self.three_d_skin_layers),
         );
         text.push_str(&format!("{EMOTE_KEY}:{}\n", self.emote_key));
+        text.push_str(&format!("hacksMenuKey:{}\n", self.hacks_menu_key));
+        text.push_str(&format!("autoSprint:{}\n", self.auto_sprint));
+        text.push_str(&format!(
+            "hacksMenuAnimations:{}\n",
+            self.hacks_menu_animations
+        ));
         self.pvp.serialize(&mut text);
         text
     }
@@ -617,6 +638,7 @@ pub enum Item {
     /// On the Splitscreen settings page.
     Splitscreen,
     WheelCyclesSettings,
+    HacksMenuAnimations,
     /// The Select Resource Packs screen's Add button (Modrinth).
     PackBrowser,
     Pregen,
@@ -655,6 +677,7 @@ pub fn rows() -> Vec<Result<Item, &'static str>> {
         Ok(MusicPage),
         Err("horizon.extras.header.menus"),
         Ok(WheelCyclesSettings),
+        Ok(HacksMenuAnimations),
         Ok(PackBrowser),
     ];
     if horizon_cosmetics::enabled() {
@@ -693,6 +716,7 @@ impl Item {
             Item::ChatAnimation => "horizon.extras.chat_animation",
             Item::ChatIndicator => "horizon.extras.chat_indicator",
             Item::WheelCyclesSettings => "horizon.extras.wheel_cycles_settings",
+            Item::HacksMenuAnimations => "horizon.hacks.animations",
             Item::PackBrowser => "horizon.extras.pack_browser",
             Item::Pregen => "horizon.extras.pregen",
             Item::CosmeticsMine => "horizon.extras.cosmetics_mine",
@@ -726,6 +750,7 @@ impl Item {
             Item::ChatAnimation => "horizon.extras.chat_animation.tooltip",
             Item::ChatIndicator => "horizon.extras.chat_indicator.tooltip",
             Item::WheelCyclesSettings => "horizon.extras.wheel_cycles_list_settings.tooltip",
+            Item::HacksMenuAnimations => "horizon.hacks.animations.tooltip",
             Item::PackBrowser => "horizon.extras.pack_browser.tooltip",
             Item::Pregen => "horizon.extras.pregen.tooltip",
             Item::CosmeticsMine => "horizon.extras.cosmetics_mine.tooltip",
@@ -768,6 +793,7 @@ impl Item {
             Item::DiscordPresence => "Discord Rich Presence",
             Item::Splitscreen => "Splitscreen",
             Item::WheelCyclesSettings => "Scroll wheel changes settings",
+            Item::HacksMenuAnimations => "Module menu animations",
             Item::PackBrowser => "Resource pack browser",
             Item::Pregen => "Chunk pregeneration",
             Item::CosmeticsMine => "My cosmetics",
@@ -790,9 +816,9 @@ impl Item {
             Pvp(o) => return o.parent().map(Pvp),
             Fullbright | DynamicLights | OwnNameTag | HideBlockParticles | MouseTweaks | Sort
             | AutoReconnect | NoAi | AgentControl | ReproKeys | DiscordPresence | Splitscreen
-            | ChatAnimation | WheelCyclesSettings | MusicPage | PackBrowser | CosmeticsMine
-            | CosmeticsOthers | CosmeticsHideFx | CosmeticsSolo | HorizonMarks | HorizonMe
-            | Pregen => {
+            | ChatAnimation | WheelCyclesSettings | HacksMenuAnimations | MusicPage
+            | PackBrowser | CosmeticsMine | CosmeticsOthers | CosmeticsHideFx | CosmeticsSolo
+            | HorizonMarks | HorizonMe | Pregen => {
                 return None;
             }
         })
@@ -875,6 +901,9 @@ impl Item {
             Item::WheelCyclesSettings => {
                 "The scroll wheel over a button in the settings changes its value, as in vanilla. Off, the wheel only scrolls the list."
             }
+            Item::HacksMenuAnimations => {
+                "Fade and slide the module menu. Turn off to remove all menu animations."
+            }
             Item::PackBrowser => {
                 "Select Resource Packs gets an Add button that searches Modrinth and installs a pack into your packs folder. Off, the game never contacts Modrinth."
             }
@@ -927,6 +956,7 @@ impl Item {
             Item::DiscordPresence => e.discord_presence,
             Item::Splitscreen => e.splitscreen,
             Item::WheelCyclesSettings => e.wheel_cycles_settings,
+            Item::HacksMenuAnimations => e.hacks_menu_animations,
             Item::PackBrowser => e.pack_browser,
             Item::Pregen => e.pregen,
             Item::CosmeticsHideFx => e.cosmetics_hide_fx,
@@ -986,6 +1016,7 @@ impl Item {
             Item::DiscordPresence => e.discord_presence = !e.discord_presence,
             Item::Splitscreen => e.splitscreen = !e.splitscreen,
             Item::WheelCyclesSettings => e.wheel_cycles_settings = !e.wheel_cycles_settings,
+            Item::HacksMenuAnimations => e.hacks_menu_animations = !e.hacks_menu_animations,
             Item::PackBrowser => e.pack_browser = !e.pack_browser,
             Item::Pregen => e.pregen = !e.pregen,
             Item::CosmeticsMine => e.cosmetics_mine = !e.cosmetics_mine,

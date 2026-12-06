@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Meni modula",
+  "horizon.hacks.auto_sprint": "Samodejni sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Začne teči samodejno, ko se premaknete naprej in igra to omogoča.",
+  "horizon.hacks.close": "%s · Zapri meni",
+  "horizon.hacks.expanded": "Kategorija odprta",
+  "horizon.hacks.collapsed": "Kategorija zaprta",
+  "horizon.hacks.animations": "Animacije menija modula",
+  "horizon.hacks.animations.tooltip": "Animirajte meni modula, ko se odpre ali zapre.",
   "horizon.options.controller": "Krmilnik",
   "horizon.options.vibration": "Vibracije",
   "horizon.options.adaptive_triggers": "Prilagodljivi sprožilci",

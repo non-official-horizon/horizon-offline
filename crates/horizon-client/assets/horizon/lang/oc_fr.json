@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menú del modul",
+  "horizon.hacks.auto_sprint": "Esprint automatic",
+  "horizon.hacks.auto_sprint.tooltip": "Comença de foncionar automaticament quand avançatz e lo jòc o permet.",
+  "horizon.hacks.close": "%s · Barrar lo menú",
+  "horizon.hacks.expanded": "Categoria dobèrta",
+  "horizon.hacks.collapsed": "Categoria barrada",
+  "horizon.hacks.animations": "Animacions del menú del modul",
+  "horizon.hacks.animations.tooltip": "Animar lo menú del modul quand se dobrís o se barra.",
   "horizon.options.controller": "Controlador",
   "horizon.options.three_d_skin_layers": "Capas de pèl 3D",
   "horizon.options.vibration": "Vibracion",

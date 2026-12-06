@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Мени модула",
+  "horizon.hacks.auto_sprint": "Аутоматски спринт",
+  "horizon.hacks.auto_sprint.tooltip": "Аутоматски почиње да трчи када се крећеш напред и игра то дозвољава.",
+  "horizon.hacks.close": "%s · Затвори мени",
+  "horizon.hacks.expanded": "Категорија отворена",
+  "horizon.hacks.collapsed": "Категорија затворена",
+  "horizon.hacks.animations": "Анимације менија модула",
+  "horizon.hacks.animations.tooltip": "Анимира мени модула при отварању и затварању.",
   "horizon.options.controller": "Контролор",
   "horizon.options.vibration": "Вибрације",
   "horizon.options.adaptive_triggers": "Адаптивни окидачи",

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modulio meniu",
+  "horizon.hacks.auto_sprint": "Automatinis sprintas",
+  "horizon.hacks.auto_sprint.tooltip": "Pradeda veikti automatiškai, kai judi į priekį ir žaidimas tai leidžia.",
+  "horizon.hacks.close": "%s · Uždaryti meniu",
+  "horizon.hacks.expanded": "Kategorija atidaryta",
+  "horizon.hacks.collapsed": "Kategorija uždaryta",
+  "horizon.hacks.animations": "Modulio meniu animacijos",
+  "horizon.hacks.animations.tooltip": "Animuokite modulio meniu, kai jis atidaromas arba uždaromas.",
   "horizon.options.controller": "Valdiklis",
   "horizon.options.vibration": "Vibracija",
   "horizon.options.adaptive_triggers": "Adaptyvūs trigeriai",

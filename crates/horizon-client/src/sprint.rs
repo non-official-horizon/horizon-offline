@@ -16,6 +16,10 @@ pub struct Keys {
     pub analog: Option<[f32; 2]>,
 }
 impl Keys {
+    pub fn has_forward_impulse(self) -> bool {
+        self.direction()[1] > 1.0e-5
+    }
+
     pub fn direction(self) -> [f32; 2] {
         match self.analog {
             Some(v) => v,
@@ -107,7 +111,7 @@ impl SprintState {
         }
         let old_forward = self.previous_forward;
         let old_shift = self.previous_shift;
-        let forward = keys.direction()[1] > 1.0e-5;
+        let forward = keys.has_forward_impulse();
         self.previous_forward = forward;
         self.previous_shift = keys.shift;
         if old_shift || (conditions.slow_item && !conditions.passenger) || keys.backward {

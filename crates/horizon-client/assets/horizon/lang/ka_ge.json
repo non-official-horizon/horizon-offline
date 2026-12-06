@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "მოდულის მენიუ",
+  "horizon.hacks.auto_sprint": "ავტომატური სპრინტი",
+  "horizon.hacks.auto_sprint.tooltip": "იწყებს მუშაობას ავტომატურად, როდესაც წინ მიიწევთ და თამაში ამის საშუალებას იძლევა.",
+  "horizon.hacks.close": "%s · მენიუს დახურვა",
+  "horizon.hacks.expanded": "კატეგორია ღიაა",
+  "horizon.hacks.collapsed": "კატეგორია დახურულია",
+  "horizon.hacks.animations": "მოდულის მენიუს ანიმაციები",
+  "horizon.hacks.animations.tooltip": "მოდულის მენიუს ანიმაცია, როდესაც ის იხსნება ან იხურება.",
   "horizon.options.controller": "კონტროლერი",
   "horizon.options.vibration": "ვიბრაცია",
   "horizon.options.adaptive_triggers": "ადაპტური ტრიგერები",

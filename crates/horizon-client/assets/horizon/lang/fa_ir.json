@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "منوی ماژول",
+  "horizon.hacks.auto_sprint": "دوی سرعت اتوماتیک",
+  "horizon.hacks.auto_sprint.tooltip": "وقتی به جلو می روید و بازی اجازه می دهد، به طور خودکار شروع به اجرا می کند.",
+  "horizon.hacks.close": "بستن منو · %s",
+  "horizon.hacks.expanded": "دسته باز است",
+  "horizon.hacks.collapsed": "دسته بسته شد",
+  "horizon.hacks.animations": "انیمیشن های منو ماژول",
+  "horizon.hacks.animations.tooltip": "هنگامی که منوی ماژول باز یا بسته می شود، آن را متحرک کنید.",
   "horizon.options.controller": "کنترل کننده",
   "horizon.options.vibration": "لرزش",
   "horizon.options.adaptive_triggers": "محرک های تطبیقی",

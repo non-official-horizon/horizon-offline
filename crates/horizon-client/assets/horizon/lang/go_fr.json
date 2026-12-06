@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Menu des modules",
+  "horizon.hacks.auto_sprint": "Coure automatiqe",
+  "horizon.hacks.auto_sprint.tooltip": "Tu cours automatiqement en avançant si le jou le permet.",
+  "horizon.hacks.close": "%s · Clôr le menu",
+  "horizon.hacks.expanded": "Catégorie ouverte",
+  "horizon.hacks.collapsed": "Catégorie clôse",
+  "horizon.hacks.animations": "Animacions du menu des modules",
+  "horizon.hacks.animations.tooltip": "Animer le menu des modules cant i s’ouv ou se cllôt."
+}

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menu modul",
+  "horizon.hacks.auto_sprint": "Lari pecut automatik",
+  "horizon.hacks.auto_sprint.tooltip": "Mula berjalan secara automatik apabila anda bergerak ke hadapan dan permainan membenarkannya.",
+  "horizon.hacks.close": "%s · Tutup menu",
+  "horizon.hacks.expanded": "Kategori terbuka",
+  "horizon.hacks.collapsed": "Kategori ditutup",
+  "horizon.hacks.animations": "Animasi menu modul",
+  "horizon.hacks.animations.tooltip": "Animasikan menu modul apabila ia dibuka atau ditutup.",
   "horizon.options.controller": "Pengawal",
   "horizon.options.vibration": "Getaran",
   "horizon.options.adaptive_triggers": "Pencetus Adaptif",

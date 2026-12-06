@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menu modul",
+  "horizon.hacks.auto_sprint": "Berlari otomatis",
+  "horizon.hacks.auto_sprint.tooltip": "Mulai berjalan secara otomatis ketika Anda bergerak maju dan permainan mengizinkannya.",
+  "horizon.hacks.close": "%s · Tutup menunya",
+  "horizon.hacks.expanded": "Kategori terbuka",
+  "horizon.hacks.collapsed": "Kategori ditutup",
+  "horizon.hacks.animations": "Animasi menu modul",
+  "horizon.hacks.animations.tooltip": "Menganimasikan menu modul saat membuka atau menutup.",
   "horizon.options.controller": "Kontroler",
   "horizon.options.vibration": "Getaran",
   "horizon.options.adaptive_triggers": "Pemicu Adaptif",

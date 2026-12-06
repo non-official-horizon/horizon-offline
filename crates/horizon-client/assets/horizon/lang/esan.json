@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Menú de módulo",
+  "horizon.hacks.auto_sprint": "Corré automático",
+  "horizon.hacks.auto_sprint.tooltip": "Empiesa a corré cuando vas palante y er juego te deja.",
+  "horizon.hacks.close": "%s · Serrá er menú",
+  "horizon.hacks.expanded": "Categoría abierta",
+  "horizon.hacks.collapsed": "Categoría serrá",
+  "horizon.hacks.animations": "Animasionè der menú de módulo",
+  "horizon.hacks.animations.tooltip": "Anima er menú de módulo cuando se abre o se sierra."
+}

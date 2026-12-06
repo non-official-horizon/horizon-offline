@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modul menü",
+  "horizon.hacks.auto_sprint": "Automatikus sprintelés",
+  "horizon.hacks.auto_sprint.tooltip": "Automatikusan elindul, amikor előrelép, és a játék ezt lehetővé teszi.",
+  "horizon.hacks.close": "%s · Menü bezárása",
+  "horizon.hacks.expanded": "Kategória nyitva",
+  "horizon.hacks.collapsed": "Kategória zárva",
+  "horizon.hacks.animations": "A modul menü animációi",
+  "horizon.hacks.animations.tooltip": "Animálja a modul menüjét, amikor megnyílik vagy bezárul.",
   "horizon.options.controller": "Vezérlő",
   "horizon.options.vibration": "Rezgés",
   "horizon.options.adaptive_triggers": "Adaptív triggerek",

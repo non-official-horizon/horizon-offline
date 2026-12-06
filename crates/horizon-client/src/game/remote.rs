@@ -6747,6 +6747,24 @@ impl Game<'_> {
             }
             keys.analog = Some([strafe, forward]);
         }
+        let auto_sprint = self.settings.extras.auto_sprint;
+        if auto_sprint {
+            let eligible = playing
+                && self.hacks_player_available()
+                && self.controls_camera()
+                && !self.spectator()
+                && self.riding.is_none()
+                && self
+                    .player
+                    .as_ref()
+                    .is_some_and(|p| !p.flying && !p.fall_flying);
+            keys.sprint = horizon_hacks::auto_sprint::sprint_requested(
+                keys.sprint,
+                auto_sprint,
+                eligible,
+                keys.has_forward_impulse(),
+            );
+        }
         let input = u8::from(keys.forward)
             | u8::from(keys.backward) << 1
             | u8::from(keys.left) << 2
@@ -10715,6 +10733,12 @@ impl Game<'_> {
             } else {
                 self.player.is_none()
             }
+        })
+    }
+
+    pub(super) fn hacks_remote_ready(&self) -> bool {
+        self.remote.as_ref().is_none_or(|remote| {
+            remote.has_level() && remote.loaded_sent && !remote.level_load.is_active()
         })
     }
     /// `ServerReconfigScreen`: a vertical layout of cells padded by 10, the

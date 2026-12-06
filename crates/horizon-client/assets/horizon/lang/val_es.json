@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Menú del mòdul",
+  "horizon.hacks.auto_sprint": "Sprint automàtic",
+  "horizon.hacks.auto_sprint.tooltip": "Comença a funcionar automàticament quan avances i el joc ho permet.",
+  "horizon.hacks.close": "%s · Tanca el menú",
+  "horizon.hacks.expanded": "Categoria oberta",
+  "horizon.hacks.collapsed": "Categoria tancada",
+  "horizon.hacks.animations": "Animacions del menú del mòdul",
+  "horizon.hacks.animations.tooltip": "Anima el menú del mòdul quan s'obre o es tanca."
+}

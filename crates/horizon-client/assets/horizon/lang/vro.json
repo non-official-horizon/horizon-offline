@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Moodulimenüü",
+  "horizon.hacks.auto_sprint": "Joosõq hindäq",
+  "horizon.hacks.auto_sprint.tooltip": "Joosõd hindäq, ku kõnnid edesi ja mäng lubas.",
+  "horizon.hacks.close": "%s · Panõq menüü kinni",
+  "horizon.hacks.expanded": "Katõgooria vallalõ",
+  "horizon.hacks.collapsed": "Katõgooria kinni",
+  "horizon.hacks.animations": "Moodulimenüü animatsiooniq",
+  "horizon.hacks.animations.tooltip": "Animõriq moodulimenüüd, ku tuu lät vallalõ vai kinni."
+}

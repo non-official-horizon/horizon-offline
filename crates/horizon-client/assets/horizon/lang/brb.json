@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Modulemenu",
+  "horizon.hacks.auto_sprint": "Automatisch sprinte",
+  "horizon.hacks.auto_sprint.tooltip": "Ge sprint automatisch as ge verèùt loopt en ut spel dat toelaot.",
+  "horizon.hacks.close": "%s · Menu dichtdoen",
+  "horizon.hacks.expanded": "Categorie ope",
+  "horizon.hacks.collapsed": "Categorie dicht",
+  "horizon.hacks.animations": "Animaties van ut modulemenu",
+  "horizon.hacks.animations.tooltip": "Ut modulemenu bewege as ge ut opendoet of dichtdoet."
+}

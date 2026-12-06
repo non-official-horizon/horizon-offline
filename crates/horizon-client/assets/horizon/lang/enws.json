@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "List of modules",
+  "horizon.hacks.auto_sprint": "Run of thine own accord",
+  "horizon.hacks.auto_sprint.tooltip": "Run of thine own accord when thou dost stride onward and the game permits it.",
+  "horizon.hacks.close": "%s · Shut the menu",
+  "horizon.hacks.expanded": "Section open",
+  "horizon.hacks.collapsed": "Section shut",
+  "horizon.hacks.animations": "The motion of the module menu",
+  "horizon.hacks.animations.tooltip": "Make the module menu stir when it opens or shuts."
+}

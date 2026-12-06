@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modulus menu",
+  "horizon.hacks.auto_sprint": "Lorem sprinting",
+  "horizon.hacks.auto_sprint.tooltip": "Automatice currit cum progredi et ludum permittit.",
+  "horizon.hacks.close": "%s · Close menu",
+  "horizon.hacks.expanded": "Genus apertum",
+  "horizon.hacks.collapsed": "Genus clausi",
+  "horizon.hacks.animations": "OMNIBUS menu animationibus",
+  "horizon.hacks.animations.tooltip": "Animae moduli menu cum aperit vel claudit.",
   "horizon.options.three_d_skin_layers": "Strata pellis 3D",
   "horizon.options.vibration": "Vibratio",
   "horizon.options.adaptive_triggers": "Triggers adaptabiles",

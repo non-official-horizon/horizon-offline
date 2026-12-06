@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Modulmenü",
+  "horizon.hacks.auto_sprint": "Automatisch sprintn",
+  "horizon.hacks.auto_sprint.tooltip": "Sprintet automatisch, wennst vorwärtsgehst und des Spui des zualässt.",
+  "horizon.hacks.close": "%s · Menü zuamacha",
+  "horizon.hacks.expanded": "Kategorie offn",
+  "horizon.hacks.collapsed": "Kategorie zua",
+  "horizon.hacks.animations": "Modulmenü-Animationa",
+  "horizon.hacks.animations.tooltip": "Animiert des Modulmenü beim Auf- und Zuamacha."
+}

@@ -21,8 +21,8 @@ macro_rules! actions {
             }
             /// The default key the game's held state keeps this action under. `None` for what
             /// isn't held as a key there: a mouse mapping, one with no default, a pad-only action,
-            /// and the debug keys, which act on the physical key (`debug_keys.rs`) and whose
-            /// defaults are other mappings' keys.
+            /// and the shortcuts resolved by physical key, such as the debug keys and module
+            /// menu; their defaults may also belong to another mapping.
             pub fn key(self) -> Option<KeyCode> {
                 match self {
                     $(Action::$variant => $key,)*
@@ -96,6 +96,7 @@ actions! {
     DebugLightmapTexture, "key.debug.lightmapTexture", None;
     DebugImprovedTransparency, "key.debug.improvedTransparency", None;
     Emote, "key.emote", Some(KeyCode::KeyB);
+    HacksMenu, "horizon.hacks.key", None;
     HotbarPrevious, "pad.hotbarPrevious", None;
     HotbarNext, "pad.hotbarNext", None;
 }
@@ -128,7 +129,7 @@ mod tests {
     fn an_actions_key_is_its_mappings_default_key() {
         for (name, _, category) in all_mappings() {
             let action = Action::parse(name).unwrap();
-            let want = if *category == "debug" {
+            let want = if *category == "debug" || *name == keybinds::HACKS_MENU {
                 None
             } else {
                 keybinds::key_code(KeyBinds::default_of(name))

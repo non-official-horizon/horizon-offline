@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "모듈 메뉴",
+  "horizon.hacks.auto_sprint": "자동 질주",
+  "horizon.hacks.auto_sprint.tooltip": "앞으로 나아갈 때 자동으로 실행되기 시작하고 게임에서 허용합니다.",
+  "horizon.hacks.close": "%s · 메뉴 닫기",
+  "horizon.hacks.expanded": "카테고리 오픈",
+  "horizon.hacks.collapsed": "카테고리 폐쇄",
+  "horizon.hacks.animations": "모듈 메뉴 애니메이션",
+  "horizon.hacks.animations.tooltip": "모듈 메뉴가 열리거나 닫힐 때 애니메이션을 적용합니다.",
   "horizon.options.controller": "컨트롤러",
   "horizon.options.vibration": "진동",
   "horizon.options.adaptive_triggers": "어댑티브 트리거",

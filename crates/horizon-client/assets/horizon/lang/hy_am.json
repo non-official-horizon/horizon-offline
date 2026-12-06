@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Մոդուլի մենյու",
+  "horizon.hacks.auto_sprint": "Ավտոմատ սպրինտ",
+  "horizon.hacks.auto_sprint.tooltip": "Ինքնաբերաբար սկսում է աշխատել, երբ առաջ եք շարժվում, և խաղը դա թույլ է տալիս:",
+  "horizon.hacks.close": "%s · Փակել ընտրացանկը",
+  "horizon.hacks.expanded": "Բաց կատեգորիա",
+  "horizon.hacks.collapsed": "Կատեգորիան փակված է",
+  "horizon.hacks.animations": "Մոդուլի մենյուի անիմացիաներ",
+  "horizon.hacks.animations.tooltip": "Մոդուլի ընտրացանկը աշխուժացնել, երբ այն բացվում կամ փակվում է:",
   "horizon.options.controller": "Վերահսկիչ",
   "horizon.options.vibration": "Վիբրացիա",
   "horizon.options.adaptive_triggers": "Հարմարվողական ձգանիչներ",

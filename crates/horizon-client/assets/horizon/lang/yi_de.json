@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "מאָדולע מעניו",
+  "horizon.hacks.auto_sprint": "אָטאַמאַטיק ספּרינטינג",
+  "horizon.hacks.auto_sprint.tooltip": "סטאַרץ פליסנדיק אויטאָמאַטיש ווען איר מאַך פאָרויס און די שפּיל אַלאַוז עס.",
+  "horizon.hacks.close": "נאָענט מעניו · %s",
+  "horizon.hacks.expanded": "קאַטעגאָריע עפענען",
+  "horizon.hacks.collapsed": "קאַטעגאָריע פֿאַרמאַכט",
+  "horizon.hacks.animations": "מאָדולע מעניו אַנאַמיישאַנז",
+  "horizon.hacks.animations.tooltip": "אַנימירן די מאָדולע מעניו ווען עס אָפּענס אָדער קלאָוזיז.",
   "horizon.options.controller": "קאָנטראָללער",
   "horizon.options.three_d_skin_layers": "3D סקין־שיכטן",
   "horizon.options.vibration": "ווייבריישאַן",

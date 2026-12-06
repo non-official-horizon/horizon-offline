@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Modulez menu",
+  "horizon.hacks.auto_sprint": "Auto sprintz",
+  "horizon.hacks.auto_sprint.tooltip": "Runz all by itself when u go forwardz and da game sez yes.",
+  "horizon.hacks.close": "%s · Close da menu",
+  "horizon.hacks.expanded": "Category openz",
+  "horizon.hacks.collapsed": "Category shut",
+  "horizon.hacks.animations": "Modulez menu animashuns",
+  "horizon.hacks.animations.tooltip": "Make da modulez menu move when it openz or closez."
+}

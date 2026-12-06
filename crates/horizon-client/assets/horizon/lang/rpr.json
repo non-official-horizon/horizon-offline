@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Меню модулей",
+  "horizon.hacks.auto_sprint": "Автоматическій бѣгъ",
+  "horizon.hacks.auto_sprint.tooltip": "Начинаетъ бѣгъ автоматически, когда вы идёте вперёдъ и игра это позволяетъ.",
+  "horizon.hacks.close": "%s · Закрыть меню",
+  "horizon.hacks.expanded": "Раздѣлъ открытъ",
+  "horizon.hacks.collapsed": "Раздѣлъ закрытъ",
+  "horizon.hacks.animations": "Анимаціи меню модулей",
+  "horizon.hacks.animations.tooltip": "Анимировать меню модулей при открытіи или закрытіи."
+}

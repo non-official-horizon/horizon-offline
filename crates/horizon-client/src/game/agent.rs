@@ -416,6 +416,7 @@ impl Game<'_> {
             Screen::Playing => "playing",
             Screen::GameModeSwitcher => "gamemode-switcher",
             Screen::EmoteWheel => "emote-wheel",
+            Screen::Hacks => "hacks",
             Screen::Paused => "paused",
             Screen::Accounts => "offline-accounts",
             Screen::Options => "options",

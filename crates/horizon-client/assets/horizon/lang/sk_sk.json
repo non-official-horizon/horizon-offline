@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menu modulu",
+  "horizon.hacks.auto_sprint": "Automatický šprint",
+  "horizon.hacks.auto_sprint.tooltip": "Spustí sa automaticky pri pohybe vpred a hra to umožňuje.",
+  "horizon.hacks.close": "%s · Zavrieť menu",
+  "horizon.hacks.expanded": "Kategória je otvorená",
+  "horizon.hacks.collapsed": "Kategória uzavretá",
+  "horizon.hacks.animations": "Animácie menu modulu",
+  "horizon.hacks.animations.tooltip": "Animujte ponuku modulu pri jej otvorení alebo zatvorení.",
   "horizon.options.controller": "Ovládač",
   "horizon.options.vibration": "Vibrácie",
   "horizon.options.adaptive_triggers": "Adaptívne spúšťače",

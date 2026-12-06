@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Mooduli menüü",
+  "horizon.hacks.auto_sprint": "Automaatne sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Käivitub automaatselt edasi liikudes ja mäng seda võimaldab.",
+  "horizon.hacks.close": "%s · Sule menüü",
+  "horizon.hacks.expanded": "Kategooria avatud",
+  "horizon.hacks.collapsed": "Kategooria suletud",
+  "horizon.hacks.animations": "Mooduli menüü animatsioonid",
+  "horizon.hacks.animations.tooltip": "Animeerige mooduli menüü, kui see avaneb või sulgub.",
   "horizon.options.controller": "Kontroller",
   "horizon.options.vibration": "Vibratsioon",
   "horizon.options.adaptive_triggers": "Adaptiivsed päästikud",

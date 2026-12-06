@@ -66,8 +66,12 @@ impl Game<'_> {
             (1, "key.sprint", self.settings.toggle_sprint),
         ] {
             let held = match horizon_client::keybinds::key_code(self.settings.keys.get(mapping)) {
-                Some(KeyCode::ShiftLeft | KeyCode::ShiftRight) => shift,
-                Some(KeyCode::ControlLeft | KeyCode::ControlRight) => control,
+                Some(key @ (KeyCode::ShiftLeft | KeyCode::ShiftRight)) => {
+                    shift && !self.hacks_consumed_key(key)
+                }
+                Some(key @ (KeyCode::ControlLeft | KeyCode::ControlRight)) => {
+                    control && !self.hacks_consumed_key(key)
+                }
                 _ => continue,
             };
             // A controller's stick click acts as the key without setting the modifier: it is held

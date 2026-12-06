@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "เมนูโมดูล",
+  "horizon.hacks.auto_sprint": "การวิ่งอัตโนมัติ",
+  "horizon.hacks.auto_sprint.tooltip": "เริ่มทำงานโดยอัตโนมัติเมื่อคุณก้าวไปข้างหน้าและเกมอนุญาต",
+  "horizon.hacks.close": "%s · ปิดเมนู",
+  "horizon.hacks.expanded": "หมวดหมู่เปิด",
+  "horizon.hacks.collapsed": "หมวดหมู่ปิด",
+  "horizon.hacks.animations": "ภาพเคลื่อนไหวเมนูโมดูล",
+  "horizon.hacks.animations.tooltip": "ทำให้เมนูโมดูลเคลื่อนไหวเมื่อเปิดหรือปิด",
   "horizon.options.controller": "คอนโทรลเลอร์",
   "horizon.options.vibration": "การสั่นสะเทือน",
   "horizon.options.adaptive_triggers": "ทริกเกอร์แบบปรับตัว",

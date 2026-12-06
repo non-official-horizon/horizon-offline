@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "模块菜单",
+  "horizon.hacks.auto_sprint": "自动疾跑",
+  "horizon.hacks.auto_sprint.tooltip": "向前移动且游戏允许时自动开始疾跑。",
+  "horizon.hacks.close": "%s · 关闭菜单",
+  "horizon.hacks.expanded": "类别已展开",
+  "horizon.hacks.collapsed": "类别已折叠",
+  "horizon.hacks.animations": "模块菜单动画",
+  "horizon.hacks.animations.tooltip": "打开或关闭模块菜单时播放动画。",
   "horizon.options.controller": "手柄",
   "horizon.options.vibration": "振动",
   "horizon.options.adaptive_triggers": "自适应扳机",

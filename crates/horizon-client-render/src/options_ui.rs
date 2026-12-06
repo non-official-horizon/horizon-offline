@@ -4791,6 +4791,9 @@ impl OptionsUi {
         s: &mut Settings,
         button: winit::event::MouseButton,
     ) -> Vec<Event> {
+        if self.selected_key == Some(keybinds::HACKS_MENU) {
+            return Vec::new();
+        }
         self.bind_key(s, keybinds::mouse_name(button))
     }
     /// Keys while the options are open. Returns events; `handled` false lets

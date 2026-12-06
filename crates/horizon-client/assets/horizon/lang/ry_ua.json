@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Меню модулів",
+  "horizon.hacks.auto_sprint": "Автоматічне біганя",
+  "horizon.hacks.auto_sprint.tooltip": "Біганя автоматічно зачінать, кідь ідеш вперед і гра то дозволять.",
+  "horizon.hacks.close": "%s · Заперти меню",
+  "horizon.hacks.expanded": "Категорія отворена",
+  "horizon.hacks.collapsed": "Категорія заперта",
+  "horizon.hacks.animations": "Анімації меню модулів",
+  "horizon.hacks.animations.tooltip": "Анімовати меню модулів при отворіню або запертю."
+}

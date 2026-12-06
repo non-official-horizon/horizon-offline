@@ -13,6 +13,7 @@ autotests = false
 [dependencies]
 horizon-account-manager = { path = "../horizon-account-manager" }
 horizon-cosmetics = { path = "../horizon-cosmetics" }
+horizon-hacks = { path = "../horizon-hacks" }
 horizon-client-lib = { path = "../horizon-client-lib", default-features = false }
 horizon-assets = { path = "../horizon-assets" }
 horizon-client-core = { path = "../horizon-client-core" }

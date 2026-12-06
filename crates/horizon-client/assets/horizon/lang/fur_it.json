@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Menu dal modul",
+  "horizon.hacks.auto_sprint": "Corse automatiche",
+  "horizon.hacks.auto_sprint.tooltip": "Al scomence a corî in mût automatic cuant che tu vâs indenant e il zûc lu permet.",
+  "horizon.hacks.close": "%s · Sierâ il menût",
+  "horizon.hacks.expanded": "Categorie vierte",
+  "horizon.hacks.collapsed": "Categorie sierade",
+  "horizon.hacks.animations": "Animazions dal menût dal modul",
+  "horizon.hacks.animations.tooltip": "Animâ il menût dal modul cuant che si vierç o si sierà.",
   "horizon.options.controller": "Controladôr",
   "horizon.options.three_d_skin_layers": "Strâts di piel 3D",
   "horizon.options.vibration": "Vibrazion",

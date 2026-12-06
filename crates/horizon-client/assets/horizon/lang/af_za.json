@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Module spyskaart",
+  "horizon.hacks.auto_sprint": "Outomatiese naelloop",
+  "horizon.hacks.auto_sprint.tooltip": "Begin outomaties hardloop wanneer jy vorentoe beweeg en die spel dit toelaat.",
+  "horizon.hacks.close": "%s · Maak spyskaart toe",
+  "horizon.hacks.expanded": "Kategorie oop",
+  "horizon.hacks.collapsed": "Kategorie gesluit",
+  "horizon.hacks.animations": "Module spyskaart animasies",
+  "horizon.hacks.animations.tooltip": "Animeer die module-kieslys wanneer dit oopmaak of toemaak.",
   "horizon.options.controller": "Beheerder",
   "horizon.options.vibration": "Vibrasie",
   "horizon.options.adaptive_triggers": "Aanpasbare snellers",

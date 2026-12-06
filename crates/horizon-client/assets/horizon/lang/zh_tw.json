@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "模組選單",
+  "horizon.hacks.auto_sprint": "自動疾跑",
+  "horizon.hacks.auto_sprint.tooltip": "向前移動且遊戲允許時自動開始疾跑。",
+  "horizon.hacks.close": "%s · 關閉選單",
+  "horizon.hacks.expanded": "分類已展開",
+  "horizon.hacks.collapsed": "分類已收合",
+  "horizon.hacks.animations": "模組選單動畫",
+  "horizon.hacks.animations.tooltip": "開啟或關閉模組選單時播放動畫。"
+}

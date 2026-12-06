@@ -1,0 +1,10 @@
+{
+  "horizon.hacks.key": "Menú de módulos",
+  "horizon.hacks.auto_sprint": "Correr automáticu",
+  "horizon.hacks.auto_sprint.tooltip": "Entama a correr automáticu al dir p’alanti si’l juegu lo permite.",
+  "horizon.hacks.close": "%s · Cerrar el menú",
+  "horizon.hacks.expanded": "Categoría abierta",
+  "horizon.hacks.collapsed": "Categoría cerrá",
+  "horizon.hacks.animations": "Animaciones del menú de módulos",
+  "horizon.hacks.animations.tooltip": "Anima el menú de módulos al abrir o cerrar."
+}

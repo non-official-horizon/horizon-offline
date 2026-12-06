@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "قائمة الوحدات",
+  "horizon.hacks.auto_sprint": "الركض التلقائي",
+  "horizon.hacks.auto_sprint.tooltip": "يركض اللاعب تلقائيًا عند التحرك إلى الأمام إذا سمحت اللعبة بذلك.",
+  "horizon.hacks.close": "إغلاق القائمة · %s",
+  "horizon.hacks.expanded": "الفئة مفتوحة",
+  "horizon.hacks.collapsed": "الفئة مغلقة",
+  "horizon.hacks.animations": "حركات قائمة الوحدات",
+  "horizon.hacks.animations.tooltip": "تحريك قائمة الوحدات عند فتحها أو إغلاقها.",
   "horizon.options.controller": "المراقب المالي",
   "horizon.options.vibration": "الاهتزاز",
   "horizon.options.adaptive_triggers": "المشغلات التكيفية",

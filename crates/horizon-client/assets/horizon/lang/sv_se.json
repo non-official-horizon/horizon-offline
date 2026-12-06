@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Modulmeny",
+  "horizon.hacks.auto_sprint": "Automatisk sprint",
+  "horizon.hacks.auto_sprint.tooltip": "Börjar köras automatiskt när du går framåt och spelet tillåter det.",
+  "horizon.hacks.close": "%s · Stäng menyn",
+  "horizon.hacks.expanded": "Kategori öppen",
+  "horizon.hacks.collapsed": "Kategori stängd",
+  "horizon.hacks.animations": "Modulmenyanimationer",
+  "horizon.hacks.animations.tooltip": "Animera modulmenyn när den öppnas eller stängs.",
   "horizon.options.controller": "Styrenhet",
   "horizon.options.adaptive_triggers": "Adaptiva triggers",
   "horizon.options.lightbar": "Ljusfält",

@@ -1,4 +1,12 @@
 {
+  "horizon.hacks.key": "Модуль менюсу",
+  "horizon.hacks.auto_sprint": "Автоматтык спринт",
+  "horizon.hacks.auto_sprint.tooltip": "Сиз алдыга жылганыңызда автоматтык түрдө иштей баштайт жана оюн ага уруксат берет.",
+  "horizon.hacks.close": "%s · Менюну жабуу",
+  "horizon.hacks.expanded": "Категория ачык",
+  "horizon.hacks.collapsed": "Категория жабылды",
+  "horizon.hacks.animations": "Модуль менюсунун анимациялары",
+  "horizon.hacks.animations.tooltip": "Модуль менюсу ачылганда же жабылганда жандантыңыз.",
   "horizon.options.three_d_skin_layers": "3D тери катмарлары",
   "horizon.options.vibration": "Вибрация",
   "horizon.options.adaptive_triggers": "Адаптивдүү триггерлер",
