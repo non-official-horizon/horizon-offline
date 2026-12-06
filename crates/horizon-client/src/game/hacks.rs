@@ -259,7 +259,7 @@ impl Game<'_> {
         let interactive = self.hacks_menu.panel.on && opacity >= 0.7;
         let focus = self.pad_focus_rect();
         let atlas = &self.gui.atlas;
-        let category = lang::get("key.categories.movement");
+        let category = lang::get("key.category.minecraft.movement");
         let module = lang::get("horizon.hacks.auto_sprint");
         let active = self.settings.extras.auto_sprint;
         let on = lang::get("options.on");
