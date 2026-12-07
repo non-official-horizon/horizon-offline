@@ -4,7 +4,7 @@ use horizon_client::items::ItemStack;
 impl Game<'_> {
     pub(in crate::game) fn select_fast_tool(&mut self, attack_click: bool) {
         if !self.settings.extras.fast_tool
-            || self.serving
+            || self.serving.is_some()
             || self.player.is_none()
             || self.spectator()
             || self.using.is_some()
