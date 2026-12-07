@@ -340,6 +340,9 @@ impl Game<'_> {
             // keys: a creative break does not move the use that follows it
             // past the broken block.
             self.pick_tick_targets();
+            if clicks.miss_time == 0 && (attack_clicks > 0 || down) {
+                self.select_fast_tool(attack_clicks > 0);
+            }
             let mut world = GameHands {
                 game: self,
                 error: None,

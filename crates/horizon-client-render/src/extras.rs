@@ -68,16 +68,23 @@ pub enum HackModule {
     AutoSprint,
     InventoryWalk,
     Xray,
+    FastTool,
 }
 
 impl HackModule {
-    pub const ALL: [Self; 3] = [Self::AutoSprint, Self::InventoryWalk, Self::Xray];
+    pub const ALL: [Self; 4] = [
+        Self::AutoSprint,
+        Self::InventoryWalk,
+        Self::Xray,
+        Self::FastTool,
+    ];
 
     fn keybind_setting(self) -> &'static str {
         match self {
             Self::AutoSprint => "autoSprintKeybind",
             Self::InventoryWalk => "inventoryWalkKeybind",
             Self::Xray => "xrayKeybind",
+            Self::FastTool => "fastToolKeybind",
         }
     }
 
@@ -92,6 +99,7 @@ impl HackModule {
                 "horizon.hacks.inventory_walk.tooltip",
             ),
             Self::Xray => ("horizon.hacks.xray", "horizon.hacks.xray.tooltip"),
+            Self::FastTool => ("horizon.hacks.fast_tool", "horizon.hacks.fast_tool.tooltip"),
         }
     }
 
@@ -100,6 +108,7 @@ impl HackModule {
             Self::AutoSprint => extras.auto_sprint,
             Self::InventoryWalk => extras.inventory_walk,
             Self::Xray => extras.xray,
+            Self::FastTool => extras.fast_tool,
         }
     }
 
@@ -108,6 +117,7 @@ impl HackModule {
             Self::AutoSprint => &mut extras.auto_sprint,
             Self::InventoryWalk => &mut extras.inventory_walk,
             Self::Xray => &mut extras.xray,
+            Self::FastTool => &mut extras.fast_tool,
         };
         *state = !*state;
     }
@@ -207,6 +217,7 @@ pub struct Extras {
     pub auto_sprint: bool,
     pub inventory_walk: bool,
     pub xray: bool,
+    pub fast_tool: bool,
     pub hack_keybinds: [HackKeybind; HackModule::ALL.len()],
     pub hacks_menu_animations: bool,
     /// A new chat line slides in from the left while it fades in (`Chat::layout`).
@@ -309,6 +320,7 @@ impl Default for Extras {
             auto_sprint: false,
             inventory_walk: false,
             xray: false,
+            fast_tool: false,
             hack_keybinds: Default::default(),
             hacks_menu_animations: true,
             chat_animation: false,
@@ -433,6 +445,7 @@ impl Extras {
                 "autoSprint" => e.auto_sprint = value == "true",
                 "inventoryWalk" => e.inventory_walk = value == "true",
                 "xray" => e.xray = value == "true",
+                "fastTool" => e.fast_tool = value == "true",
                 "hacksMenuAnimations" => e.hacks_menu_animations = value != "false",
                 "chatAnimation" => e.chat_animation = flag(e.chat_animation),
                 "chatIndicator" => e.chat_indicator = flag(e.chat_indicator),
@@ -554,6 +567,7 @@ impl Extras {
         text.push_str(&format!("autoSprint:{}\n", self.auto_sprint));
         text.push_str(&format!("inventoryWalk:{}\n", self.inventory_walk));
         text.push_str(&format!("xray:{}\n", self.xray));
+        text.push_str(&format!("fastTool:{}\n", self.fast_tool));
         for module in HackModule::ALL {
             let binding = self.hack_keybind(module);
             if binding.enabled || binding.key.is_some() {

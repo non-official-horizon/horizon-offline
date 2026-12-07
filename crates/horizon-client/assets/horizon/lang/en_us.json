@@ -6,6 +6,8 @@
   "horizon.hacks.inventory_walk.tooltip": "Move and jump while inventories and containers are open.",
   "horizon.hacks.xray": "X-Ray",
   "horizon.hacks.xray.tooltip": "Highlights nearby ores through walls.",
+  "horizon.hacks.fast_tool": "Fast Tool",
+  "horizon.hacks.fast_tool.tooltip": "Selects a weapon or the best tool in your hotbar when you attack or mine.",
   "horizon.hacks.close": "%s · Close menu",
   "horizon.hacks.keybind.enable": "Enable keybind: %s",
   "horizon.hacks.keybind.assign": "Key: %s",

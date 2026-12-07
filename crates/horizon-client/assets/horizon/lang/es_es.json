@@ -1102,6 +1102,8 @@
   "horizon.graphics.clumps.host_only": "Solo el anfitri?n puede cambiar este ajuste.",
   "horizon.hacks.xray": "rayos x",
   "horizon.hacks.xray.tooltip": "Destaca los minerales cercanos a través de las paredes.",
+  "horizon.hacks.fast_tool": "Fast Tool",
+  "horizon.hacks.fast_tool.tooltip": "Selecciona un arma o la mejor herramienta de tu barra rápida al atacar o minar.",
   "horizon.hacks.keybind.enable": "Habilitar combinación de teclas: %s",
   "horizon.hacks.keybind.assign": "Clave: %s",
   "horizon.hacks.keybind.capture": "Presione una tecla",

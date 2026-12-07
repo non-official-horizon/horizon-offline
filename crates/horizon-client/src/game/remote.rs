@@ -9762,6 +9762,7 @@ impl Game<'_> {
             self.send(S::SpectatorAction(play::SpectatorAction { target }));
             return true;
         }
+        self.select_fast_tool(true);
         let spear = self
             .held()
             .and_then(|s| horizon_client::spear::Kinetic::of(&s.item));
@@ -9833,6 +9834,10 @@ impl Game<'_> {
         } else if !self.entity_targeted()
             && let Some(hit) = self.pick()
         {
+            if self.settings.extras.fast_tool {
+                // START has to reach the server with the newly selected tool.
+                self.remote_send_carried();
+            }
             self.remote_mining(true);
             instant = self
                 .res
@@ -9920,12 +9925,16 @@ impl Game<'_> {
         if !down {
             self.clicks.miss_time = 0;
         }
+        if self.clicks.miss_time > 0 || self.using.is_some() {
+            return;
+        }
+        if down {
+            self.select_fast_tool(false);
+        }
         // A piercing weapon neither breaks blocks nor swings on its own.
-        if self.clicks.miss_time > 0
-            || self.using.is_some()
-            || self
-                .held()
-                .is_some_and(|s| horizon_client::spear::Kinetic::of(&s.item).is_some())
+        if self
+            .held()
+            .is_some_and(|s| horizon_client::spear::Kinetic::of(&s.item).is_some())
         {
             return;
         }

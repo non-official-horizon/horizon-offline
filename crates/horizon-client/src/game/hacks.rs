@@ -1,4 +1,5 @@
 //! The live, non-pausing module menu. The client owns all input and rendering.
+mod fast_tool;
 mod xray;
 
 use super::{Game, Screen, Source};
