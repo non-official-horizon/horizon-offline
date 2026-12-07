@@ -3,7 +3,9 @@
 
 mod credentials;
 pub mod ely;
+pub mod microsoft;
 pub mod offline_name;
+pub mod sign_in;
 
 use serde::{Deserialize, Serialize};
 use std::{
@@ -25,6 +27,7 @@ pub enum Error {
     Storage,
     Busy,
     Ely(ely::Error),
+    Microsoft(microsoft::Error),
 }
 
 #[derive(Clone, Debug, Hash, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +37,10 @@ pub enum Key {
         name: String,
     },
     Ely {
+        #[serde(with = "uuid")]
+        uuid: u128,
+    },
+    Microsoft {
         #[serde(with = "uuid")]
         uuid: u128,
     },
@@ -98,6 +105,13 @@ enum Record {
         #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
         credentials: serde_json::Value,
     },
+    Microsoft {
+        name: String,
+        #[serde(with = "uuid")]
+        uuid: u128,
+        #[serde(default, skip_serializing_if = "serde_json::Value::is_null")]
+        credentials: serde_json::Value,
+    },
 }
 
 impl Record {
@@ -105,23 +119,30 @@ impl Record {
         match self {
             Self::Local { name } => Key::local(name),
             Self::Ely { uuid, .. } => Key::Ely { uuid: *uuid },
+            Self::Microsoft { uuid, .. } => Key::Microsoft { uuid: *uuid },
         }
     }
 
     fn name(&self) -> &str {
         match self {
-            Self::Local { name } | Self::Ely { name, .. } => name,
+            Self::Local { name } | Self::Ely { name, .. } | Self::Microsoft { name, .. } => name,
         }
     }
 
     fn usable(&self) -> Result<(), Error> {
-        if let Self::Ely {
-            uuid, credentials, ..
-        } = self
-        {
-            credentials::open(*uuid, credentials).map_err(Error::Ely)?;
+        match self {
+            Self::Local { .. } => Ok(()),
+            Self::Ely {
+                uuid, credentials, ..
+            } => credentials::open(*uuid, credentials)
+                .map(|_| ())
+                .map_err(Error::Ely),
+            Self::Microsoft {
+                uuid, credentials, ..
+            } => microsoft::open(*uuid, credentials)
+                .map(|_| ())
+                .map_err(Error::Microsoft),
         }
-        Ok(())
     }
 }
 
@@ -183,7 +204,9 @@ impl Profiles {
         if !profiles.accounts.iter().all(|row| {
             let valid = match row {
                 Record::Local { name } => offline_name::is_valid(name),
-                Record::Ely { name, uuid, .. } => *uuid != 0 && ely::valid_name(name),
+                Record::Ely { name, uuid, .. } | Record::Microsoft { name, uuid, .. } => {
+                    *uuid != 0 && ely::valid_name(name)
+                }
             };
             valid && seen.insert(row.key())
         }) || !seen.contains(&profiles.default)
@@ -251,7 +274,7 @@ impl Manager {
     pub fn ely_account_ids(&self) -> impl Iterator<Item = u128> + '_ {
         self.profiles.accounts.iter().filter_map(|row| match row {
             Record::Ely { uuid, .. } => Some(*uuid),
-            Record::Local { .. } => None,
+            _ => None,
         })
     }
 
@@ -278,7 +301,7 @@ impl Manager {
 
     pub fn apply(&mut self, change: Change, active: &Key) -> Result<(), Error> {
         let _account_lock = match &change {
-            Change::Remove(Key::Ely { uuid }) => {
+            Change::Remove(Key::Ely { uuid } | Key::Microsoft { uuid }) => {
                 // The menu must not wait for a server connection's HTTP work
                 // in this or another process. The user can retry the removal.
                 let lock = open_lock(&self.account_lock_path(*uuid))?;

@@ -9,7 +9,6 @@ use sha2::{Digest, Sha256};
 use std::{
     io::{Read, Write},
     net::{Ipv4Addr, TcpListener, TcpStream},
-    sync::atomic::{AtomicU8, Ordering},
     time::{Duration, Instant, SystemTime},
 };
 use url::Url;
@@ -90,34 +89,15 @@ pub(super) fn valid_name(name: &str) -> bool {
     (1..=16).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
-/// The only transition to committing competes atomically with cancellation.
-#[derive(Default)]
-pub struct Attempt(AtomicU8);
+pub use crate::sign_in::Attempt;
 
 impl Attempt {
-    pub fn cancel(&self) -> bool {
-        self.0
-            .compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire)
-            .is_ok()
-    }
-
-    pub fn committing(&self) -> bool {
-        self.0.load(Ordering::Acquire) == 2
-    }
-
     fn check(&self) -> Result<(), Error> {
-        if self.0.load(Ordering::Acquire) == 1 {
+        if self.cancelled() {
             Err(Error::Cancelled)
         } else {
             Ok(())
         }
-    }
-
-    fn commit(&self) -> Result<(), crate::Error> {
-        self.0
-            .compare_exchange(0, 2, Ordering::AcqRel, Ordering::Acquire)
-            .map(|_| ())
-            .map_err(|_| crate::Error::Ely(Error::Cancelled))
     }
 }
 
@@ -243,7 +223,9 @@ impl Manager {
             if existing && index.is_err() {
                 return Err(crate::Error::MissingAccount);
             }
-            attempt.commit()?;
+            if !attempt.commit() {
+                return Err(crate::Error::Ely(Error::Cancelled));
+            }
             let row = Record::Ely {
                 name,
                 uuid,
@@ -809,9 +791,9 @@ mod tests {
         );
         let attempt = Attempt::default();
         assert!(attempt.cancel());
-        assert_eq!(attempt.commit(), Err(crate::Error::Ely(Error::Cancelled)));
+        assert!(!attempt.commit());
         let attempt = Attempt::default();
-        assert_eq!(attempt.commit(), Ok(()));
+        assert!(attempt.commit());
         assert!(attempt.committing());
         assert!(!attempt.cancel());
     }

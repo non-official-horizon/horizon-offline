@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Gehen mit offenem Inventar",
+  "horizon.hacks.inventory_walk.tooltip": "Geh und spring, auch wenn das Inventar oder ein Behälter offen ist.",
   "horizon.hacks.key": "Modulmenü",
   "horizon.hacks.auto_sprint": "Automatischer Sprint",
   "horizon.hacks.auto_sprint.tooltip": "Sprintet automatisch, wenn du dich vorwärts bewegst und das Spiel es erlaubt.",

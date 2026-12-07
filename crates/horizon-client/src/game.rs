@@ -610,6 +610,7 @@ struct Options {
     offline_accounts: Option<horizon_account_manager::Manager>,
     account_avatars: Option<horizon_client::title::AccountAvatars>,
     active_ely: Option<u128>,
+    active_microsoft: Option<u128>,
     /// `--dedicated`: run as a dedicated server; vanilla's server arguments
     /// (`--nogui`, `--port`, `--world`, `--universe`, `--initSettings`) follow.
     dedicated: Option<Vec<String>>,
@@ -652,6 +653,9 @@ impl Options {
 
     fn active_account(&self) -> horizon_account_manager::Key {
         use horizon_account_manager::Key;
+        if let Some(uuid) = self.active_microsoft.filter(|_| !self.split_guest) {
+            return Key::Microsoft { uuid };
+        }
         self.active_ely
             .filter(|_| !self.split_guest)
             .map_or_else(|| Key::local(self.player_name()), |uuid| Key::Ely { uuid })
@@ -727,10 +731,9 @@ impl Options {
         let result = manager.apply(change.clone(), &active);
         if result.is_ok() && matches!(change, horizon_account_manager::Change::Use(_)) {
             self.player_name = Some(manager.default_name().to_owned());
-            self.active_ely = match manager.default_key() {
-                horizon_account_manager::Key::Ely { uuid } => Some(*uuid),
-                horizon_account_manager::Key::Local { .. } => None,
-            };
+            let key = manager.default_key().clone();
+            self.set_active_provider(&key);
+            self.sync_microsoft_account(false);
         } else if result.is_err() {
             manager.refresh();
         }
@@ -856,6 +859,7 @@ impl Options {
             offline_accounts: None,
             account_avatars: None,
             active_ely: None,
+            active_microsoft: None,
             dedicated: None,
             transfers: None,
             benchmark: None,
@@ -3436,7 +3440,7 @@ struct Game<'a> {
     pause_focus: Option<u8>,
     world_accounts: Option<Title>,
     pending_account_switch: Option<horizon_account_manager::Key>,
-    ely_sign_in: Option<accounts::SignIn>,
+    account_sign_in: Option<accounts::SignIn>,
     death_focus: Option<u8>,
     /// The screen ([`Game::key_screen`]) the menu focus belongs to. Another
     /// screen in front drops it, as `Gui.setScreen` drops the focus of the
@@ -12419,8 +12423,10 @@ impl Game<'_> {
                     self.options.open_accounts(title, false, None);
                 }
             }
-            Action::AccountSignIn(expected) => self.start_ely_sign_in(expected),
-            Action::AccountCancel => self.cancel_ely_sign_in(),
+            Action::AccountSignIn(provider, expected) => {
+                self.start_account_sign_in(provider, expected)
+            }
+            Action::AccountCancel => self.cancel_account_sign_in(),
             Action::Account(horizon_account_manager::Change::Use(key))
                 if self.screen == Screen::Accounts =>
             {
@@ -17432,7 +17438,12 @@ impl Game<'_> {
         }
         if let WindowEvent::KeyboardInput { event, .. } = &event {
             if let PhysicalKey::Code(key) = event.physical_key
-                && self.hacks_keyboard(key, event.state == ElementState::Pressed, event.repeat)
+                && self.hacks_keyboard(
+                    key,
+                    event.state == ElementState::Pressed,
+                    event.repeat,
+                    Source::Keyboard,
+                )
             {
                 self.last_input = Instant::now();
                 return;
@@ -18922,7 +18933,7 @@ impl Game<'_> {
     }
     /// The loop ended: close the pads' output and save the world.
     pub(super) fn shut_down(&mut self) {
-        accounts::SignIn::finish_on_exit(&mut self.ely_sign_in);
+        accounts::SignIn::finish_on_exit(&mut self.account_sign_in);
         self.pending_account_switch = None;
         self.end_screenshot_sequence(Err("cancelled: the game is closing".into()));
         self.pad_close_output();
@@ -18933,7 +18944,7 @@ impl Game<'_> {
     /// winit's `about_to_wait`: what happens between frames (stop requests, the closing
     /// save, world entry, the control socket, pads), then the next frame.
     pub(super) fn idle(&mut self, event_loop: &dyn EventLoopCtl) {
-        self.poll_ely_sign_in();
+        self.poll_account_sign_in();
         // A splitscreen player's game has nothing to save: P1's shuts the process down.
         if horizon_threads::stop_requests() > 0
             && !self.options.split_guest
@@ -19028,11 +19039,13 @@ impl Game<'_> {
         // redraws altogether, leaving a successful result stale indefinitely.
         let now = Instant::now();
         let flow = event_loop::redraw_flow(&mut self.frame_drawn, self.options.offscreen, now);
-        event_loop.set_control_flow(if self.ely_sign_in.is_some() && flow == ControlFlow::Wait {
-            ControlFlow::WaitUntil(now + Duration::from_millis(50))
-        } else {
-            flow
-        });
+        event_loop.set_control_flow(
+            if self.account_sign_in.is_some() && flow == ControlFlow::Wait {
+                ControlFlow::WaitUntil(now + Duration::from_millis(50))
+            } else {
+                flow
+            },
+        );
     }
 }
 /// clouds.png as filled cells (`CloudRenderer.prepare`: alpha 10 or more).
@@ -19550,7 +19563,7 @@ impl<'a> Game<'a> {
             pause_focus: None,
             world_accounts: None,
             pending_account_switch: None,
-            ely_sign_in: None,
+            account_sign_in: None,
             death_focus: None,
             focus_screen: 0,
             previous_mode: None,
@@ -21311,6 +21324,9 @@ pub fn run_with() -> Result<()> {
     {
         let player_dir = horizon_client::logging::player_dir();
         options.load_accounts(player_dir.clone());
+        if options.active_microsoft.is_some() {
+            options.sync_microsoft_account(false);
+        }
         if !options.offscreen && !synchronous_startup(&options) && options.accounts_available() {
             options.account_avatars = horizon_client::title::AccountAvatars::new(&player_dir);
             options.sync_account_avatars(None);

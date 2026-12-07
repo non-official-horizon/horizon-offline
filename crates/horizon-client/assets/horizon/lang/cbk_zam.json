@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Camina con inventario abierto",
+  "horizon.hacks.inventory_walk.tooltip": "Camina y brinca mientras abierto el inventario o un baul.",
   "horizon.hacks.key": "Menu de módulos",
   "horizon.hacks.auto_sprint": "Corre automático",
   "horizon.hacks.auto_sprint.tooltip": "Ta principia corre automático si ta camina adelante y el juego ta permití.",

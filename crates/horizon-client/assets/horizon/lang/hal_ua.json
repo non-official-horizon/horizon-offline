@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Ходити з втвореними кишенями",
+  "horizon.hacks.inventory_walk.tooltip": "Ходи і скачи, поки кишенї або куфер втворені.",
   "horizon.hacks.key": "Меню модуля",
   "horizon.hacks.auto_sprint": "Автоматичний спринт",
   "horizon.hacks.auto_sprint.tooltip": "Починає працювати автоматично, коли ви рухаєтеся вперед, і гра це дозволяє.",

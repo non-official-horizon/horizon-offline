@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Gang med opi skreppa",
+  "horizon.hacks.inventory_walk.tooltip": "Gakk og hoppa medan skreppa eller ei kista er opi.",
   "horizon.hacks.key": "Modulskrå",
   "horizon.hacks.auto_sprint": "Automatisk springing",
   "horizon.hacks.auto_sprint.tooltip": "Du tek til å springa når du gjeng framleides og spelet gjev løyve.",

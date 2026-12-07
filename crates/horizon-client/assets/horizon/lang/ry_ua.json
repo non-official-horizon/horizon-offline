@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Ходити з удопертым інвентарём",
+  "horizon.hacks.inventory_walk.tooltip": "Кывай ся і скачи, кідь інвентарь або лада удоперті.",
   "horizon.hacks.key": "Меню модулів",
   "horizon.hacks.auto_sprint": "Автоматічне біганя",
   "horizon.hacks.auto_sprint.tooltip": "Біганя автоматічно зачінать, кідь ідеш вперед і гра то дозволять.",

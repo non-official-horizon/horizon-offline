@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Kõndminõ vallalidsõ sälläkotiga",
+  "horizon.hacks.inventory_walk.tooltip": "Liiguq ja hüppäq, ku sälläkott vai kirst om vallalõ.",
   "horizon.hacks.key": "Moodulimenüü",
   "horizon.hacks.auto_sprint": "Joosõq hindäq",
   "horizon.hacks.auto_sprint.tooltip": "Joosõd hindäq, ku kõnnid edesi ja mäng lubas.",

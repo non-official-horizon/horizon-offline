@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Marchar kun apertita inventario",
+  "horizon.hacks.inventory_walk.tooltip": "Movez vu e saltez dum la inventario o ujo esas apertita.",
   "horizon.hacks.key": "Menuo di moduli",
   "horizon.hacks.auto_sprint": "Automatala kurado",
   "horizon.hacks.auto_sprint.tooltip": "Automatale komencas kurar kande vu marchas adelante e la ludo permisas.",

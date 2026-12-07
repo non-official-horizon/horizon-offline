@@ -129,6 +129,7 @@ jobs:
       HORIZON_VERSION: nightly-${{ needs.pick.outputs.date }}
       HORIZON_NIGHTLY: ${{ needs.pick.outputs.date }} ${{ needs.pick.outputs.short }}
       HORIZON_ELY_CLIENT_ID: ${{ vars.HORIZON_ELY_CLIENT_ID }}
+      HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
     defaults:
       run:
         shell: bash

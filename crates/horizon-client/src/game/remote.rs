@@ -1563,7 +1563,7 @@ impl Game<'_> {
             return self.begin_closing_save(false);
         }
         horizon_client::spans::startup::cancel_world_opening();
-        self.ely_sign_in = None;
+        self.account_sign_in = None;
         self.world_accounts = None;
         let mut account = self
             .pending_account_switch
@@ -1659,6 +1659,9 @@ impl Game<'_> {
         }
         let saves = std::env::current_dir()?.join("saves");
         self.options.sync_ely_name();
+        if self.options.active_microsoft.is_some() && !self.options.split_guest {
+            self.options.sync_microsoft_account(true);
+        }
         let mut title = horizon_client::title::Title::new(saves.clone(), &self.options.resources)
             .with_user(|| self.options.player_name())
             .with_accounts(self.options.accounts_available());
@@ -2190,7 +2193,7 @@ impl Game<'_> {
         )
     }
 
-    /// Launcher-provided Microsoft session for services and chat certificates.
+    /// The active Microsoft session for services and chat certificates.
     /// Ely accounts are resolved separately by the connection worker.
     pub(super) fn microsoft_auth(&self) -> Option<Arc<horizon_client::auth::AuthSession>> {
         match self.options.split_guest {
@@ -6715,15 +6718,28 @@ impl Game<'_> {
             .as_ref()
             .is_some_and(|r| r.level_load.is_active());
         let playing = self.screen == Screen::Playing && !loading && !self.dialog_open();
-        let held = |action| playing && self.keys.held(action);
+        let inventory_walk = self.inventory_walk_active();
+        let moving = playing || (self.screen == Screen::Hacks && self.hacks_player_available());
+        let held = |action: Action| {
+            if inventory_walk {
+                // The container still owns key events (hotbar swaps, search, etc.).
+                // Read the current physical key using the movement binding instead.
+                horizon_client::keybinds::key_code(self.settings.keys.get(action.name()))
+                    .is_some_and(|key| {
+                        self.physical_keys.contains(&key) && !self.hacks_consumed_key(key)
+                    })
+            } else {
+                moving && self.keys.held(action)
+            }
+        };
         let mut keys = Keys {
             forward: held(Action::Forward),
             backward: held(Action::Back),
             left: held(Action::Left),
             right: held(Action::Right),
             jump: held(Action::Jump),
-            shift: held(Action::Sneak),
-            sprint: held(Action::Sprint),
+            shift: playing && self.keys.held(Action::Sneak),
+            sprint: playing && self.keys.held(Action::Sprint),
             analog: None,
         }
         .with_stick(stick.filter(|_| playing));
@@ -6749,15 +6765,12 @@ impl Game<'_> {
         }
         let auto_sprint = self.settings.extras.auto_sprint;
         if auto_sprint {
-            let eligible = playing
+            let eligible = (moving || inventory_walk)
                 && self.hacks_player_available()
                 && self.controls_camera()
                 && !self.spectator()
                 && self.riding.is_none()
-                && self
-                    .player
-                    .as_ref()
-                    .is_some_and(|p| !p.flying && !p.fall_flying);
+                && self.player.as_ref().is_some_and(|p| !p.fall_flying);
             keys.sprint = horizon_hacks::auto_sprint::sprint_requested(
                 keys.sprint,
                 auto_sprint,

@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Inventory Walk",
+  "horizon.hacks.inventory_walk.tooltip": "Move and jump while your inventory or a container is open.",
   "horizon.hacks.key": "Module menu",
   "horizon.hacks.auto_sprint": "Automatic sprinting",
   "horizon.hacks.auto_sprint.tooltip": "Starts running automatically when you move forward and the game allows it.",

@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Caminar col inventariu abiertu",
+  "horizon.hacks.inventory_walk.tooltip": "Muéviti y blinca mientris l'inventariu o un baúl ta abiertu.",
   "horizon.hacks.key": "Menú de módulos",
   "horizon.hacks.auto_sprint": "Correr automáticu",
   "horizon.hacks.auto_sprint.tooltip": "Entama a correr automáticu al dir p’alanti si’l juegu lo permite.",

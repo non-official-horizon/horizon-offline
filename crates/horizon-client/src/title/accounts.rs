@@ -5,7 +5,9 @@ use crate::{
     text::{GREEN, Text},
     ui, widgets,
 };
-use horizon_account_manager::{Change, Error, Key, Manager};
+use horizon_account_manager::{
+    Change, Error, Key, Manager, microsoft::Verification, sign_in::Provider,
+};
 use horizon_protocol::crypto::{offline_uuid, uuid_string};
 use std::cell::Cell;
 
@@ -18,6 +20,9 @@ const SAVE: u8 = 95;
 const CONFIRM: u8 = 96;
 const ADD_ELY: u8 = 97;
 const SIGN_IN: u8 = 98;
+const ADD_MICROSOFT: u8 = 99;
+const OPEN_BROWSER: u8 = 100;
+const COPY_CODE: u8 = 101;
 const ROW_HEIGHT: f32 = 36.0;
 pub(super) const USERNAME: crate::clipboard::FieldId = ("offline_accounts.username", 0);
 
@@ -44,6 +49,7 @@ impl Account {
         match self.key {
             Key::Local { .. } => "horizon.accounts.local",
             Key::Ely { .. } => "horizon.accounts.ely",
+            Key::Microsoft { .. } => "horizon.accounts.microsoft",
         }
     }
 
@@ -54,6 +60,13 @@ impl Account {
         )
         .plain()
     }
+
+    fn sign_in_label(&self) -> &'static str {
+        match self.key {
+            Key::Microsoft { .. } => "horizon.accounts.microsoft.reauthorize",
+            _ => "horizon.accounts.ely.reauthorize",
+        }
+    }
 }
 
 fn entries(manager: &Manager) -> Vec<Account> {
@@ -62,7 +75,7 @@ fn entries(manager: &Manager) -> Vec<Account> {
         .map(|profile| {
             let id = match profile.key {
                 Key::Local { .. } => offline_uuid(&profile.name),
-                Key::Ely { uuid } => uuid,
+                Key::Ely { uuid } | Key::Microsoft { uuid } => uuid,
             };
             Account {
                 key: profile.key,
@@ -89,6 +102,8 @@ pub struct Screen {
     pub(super) field_focused: bool,
     error: Option<Error>,
     message: Option<&'static str>,
+    sign_in: Provider,
+    verification: Option<Verification>,
     read_only: bool,
     in_world: bool,
     world_exit: Option<&'static str>,
@@ -111,7 +126,7 @@ impl Layout {
             left: ((w - width) / 2.0).floor(),
             width,
             top,
-            bottom: (buttons_y - 48.0).max(top),
+            bottom: (buttons_y - 72.0).max(top),
             buttons_y,
         }
     }
@@ -153,6 +168,8 @@ impl Title {
             field_focused: false,
             error: manager.read_error().cloned(),
             message: None,
+            sign_in: Provider::Ely,
+            verification: None,
             read_only: manager.read_error().is_some(),
             in_world,
             world_exit,
@@ -194,12 +211,28 @@ impl Title {
         matches!(&self.mode, Mode::Accounts(screen) if screen.in_world)
     }
 
-    pub fn accounts_working(&mut self, saving: bool) {
+    pub fn accounts_working(&mut self, provider: Provider, saving: bool) {
         if let Mode::Accounts(screen) = &mut self.mode {
-            screen.page = if saving { Page::Saving } else { Page::Waiting };
+            let page = if saving { Page::Saving } else { Page::Waiting };
+            if screen.page == page {
+                return;
+            }
+            screen.page = page;
+            screen.sign_in = provider;
+            screen.verification = None;
             screen.error = None;
             screen.message = None;
             self.focused_button = (!saving).then_some(BACK);
+        }
+    }
+
+    pub fn accounts_verification(&mut self, verification: Verification) {
+        if let Mode::Accounts(screen) = &mut self.mode
+            && screen.page == Page::Waiting
+            && screen.sign_in == Provider::Microsoft
+        {
+            screen.verification = Some(verification);
+            self.focused_button = Some(OPEN_BROWSER);
         }
     }
 
@@ -209,9 +242,13 @@ impl Title {
             screen.close_page();
             match result {
                 Ok(key) => {
+                    let message = match key {
+                        Key::Microsoft { .. } => "horizon.accounts.microsoft.saved",
+                        _ => "horizon.accounts.ely.saved",
+                    };
                     screen.reload(manager, Some(key));
                     if screen.selected.is_some() {
-                        screen.message = Some("horizon.accounts.ely.saved");
+                        screen.message = Some(message);
                     } else {
                         screen.error = Some(Error::MissingAccount);
                     }
@@ -241,6 +278,16 @@ impl Screen {
             Page::List => "horizon.accounts.title",
             Page::Add => "horizon.accounts.add",
             Page::Confirm => "horizon.accounts.confirm",
+            Page::Waiting if self.sign_in == Provider::Microsoft => {
+                if self.verification.is_some() {
+                    "horizon.accounts.microsoft.sign_in"
+                } else {
+                    "horizon.accounts.microsoft.waiting"
+                }
+            }
+            Page::Saving if self.sign_in == Provider::Microsoft => {
+                "horizon.accounts.microsoft.saving"
+            }
             Page::Waiting => "horizon.accounts.ely.waiting",
             Page::Saving => "horizon.accounts.ely.saving",
         }
@@ -292,7 +339,7 @@ impl Screen {
                 if needs_sign_in {
                     (
                         SIGN_IN,
-                        "horizon.accounts.ely.reauthorize",
+                        selected.map_or("horizon.accounts.ely.reauthorize", Account::sign_in_label),
                         !self.read_only,
                         124.0,
                     )
@@ -319,17 +366,52 @@ impl Screen {
             Page::Saving => return Vec::new(),
         };
         let mut buttons = Vec::new();
-        if self.page == Page::List {
-            self.button_row(
+        match self.page {
+            Page::List => {
+                self.button_row(
+                    w,
+                    layout.width,
+                    layout.buttons_y - 48.0,
+                    &[(
+                        ADD_MICROSOFT,
+                        "horizon.accounts.add_microsoft",
+                        !self.read_only,
+                        300.0,
+                    )],
+                    &mut buttons,
+                );
+                self.button_row(
+                    w,
+                    layout.width,
+                    layout.buttons_y - 24.0,
+                    &[
+                        (ADD, "horizon.accounts.add_local", !self.read_only, 148.0),
+                        (ADD_ELY, "horizon.accounts.add_ely", !self.read_only, 148.0),
+                    ],
+                    &mut buttons,
+                );
+            }
+            Page::Waiting if self.verification.is_some() => self.button_row(
                 w,
                 layout.width,
                 layout.buttons_y - 24.0,
                 &[
-                    (ADD, "horizon.accounts.add_local", !self.read_only, 148.0),
-                    (ADD_ELY, "horizon.accounts.add_ely", !self.read_only, 148.0),
+                    (
+                        OPEN_BROWSER,
+                        "horizon.accounts.microsoft.open_browser",
+                        true,
+                        148.0,
+                    ),
+                    (
+                        COPY_CODE,
+                        "horizon.accounts.microsoft.copy_code",
+                        true,
+                        148.0,
+                    ),
                 ],
                 &mut buttons,
-            );
+            ),
+            _ => {}
         }
         self.button_row(w, layout.width, layout.buttons_y, footer, &mut buttons);
         buttons
@@ -418,7 +500,24 @@ impl Screen {
                     );
                 }
             }
-            Page::Waiting | Page::Saving => {}
+            Page::Waiting => {
+                if let Some(verification) = &self.verification {
+                    let text = Text::tr(
+                        "horizon.accounts.microsoft.instructions",
+                        &[&verification.uri, &verification.code],
+                    );
+                    for (i, line) in atlas.font.split(&text, layout.width).iter().enumerate() {
+                        centered(
+                            atlas,
+                            batch,
+                            &line.plain(),
+                            (h / 2.0).floor() - 22.0 + i as f32 * 9.0,
+                            u32::MAX,
+                        );
+                    }
+                }
+            }
+            Page::Saving => {}
         }
         if let Some(key) = self.error.as_ref().map(error_key).or(self.message) {
             let text = Text::translate(key, &[]);
@@ -428,7 +527,7 @@ impl Screen {
                 _ => layout.bottom + 2.0,
             };
             let limit = if self.page == Page::List {
-                layout.buttons_y - 24.0
+                layout.buttons_y - 48.0
             } else {
                 layout.buttons_y
             };
@@ -599,7 +698,7 @@ impl Screen {
             if !label.is_empty() {
                 label.push_str(" · ");
             }
-            label.push_str(&lang::get("horizon.accounts.ely.reauthorize"));
+            label.push_str(&lang::get(account.sign_in_label()));
         }
         Text::literal(label)
     }
@@ -619,6 +718,16 @@ impl Screen {
         if let Some(message) = self.message {
             text.push_str(". ");
             text.push_str(&lang::get(message));
+        }
+        if let Some(verification) = &self.verification {
+            text.push_str(". ");
+            text.push_str(
+                &Text::tr(
+                    "horizon.accounts.microsoft.instructions",
+                    &[&verification.uri, &verification.code],
+                )
+                .plain(),
+            );
         }
         text
     }
@@ -719,14 +828,26 @@ impl Screen {
                 *focus = None;
                 return Action::Account(Change::AddLocal(self.draft.clone()));
             }
-            Some(ADD_ELY) => return Action::AccountSignIn(None),
+            Some(ADD_ELY) => return Action::AccountSignIn(Provider::Ely, None),
+            Some(ADD_MICROSOFT) => return Action::AccountSignIn(Provider::Microsoft, None),
+            Some(OPEN_BROWSER | COPY_CODE) => {
+                if let Some(verification) = &self.verification {
+                    return if hit == Some(OPEN_BROWSER) {
+                        Action::OpenUri(verification.uri.clone())
+                    } else {
+                        Action::CopyText(verification.code.clone())
+                    };
+                }
+            }
             Some(SIGN_IN) => {
-                if let Some(Account {
-                    key: Key::Ely { uuid },
-                    ..
-                }) = self.selected.and_then(|i| self.accounts.get(i))
-                {
-                    return Action::AccountSignIn(Some(*uuid));
+                if let Some(account) = self.selected.and_then(|i| self.accounts.get(i)) {
+                    return match account.key {
+                        Key::Ely { uuid } => Action::AccountSignIn(Provider::Ely, Some(uuid)),
+                        Key::Microsoft { uuid } => {
+                            Action::AccountSignIn(Provider::Microsoft, Some(uuid))
+                        }
+                        Key::Local { .. } => Action::None,
+                    };
                 }
             }
             Some(USE) if self.world_exit.is_some() => {
@@ -773,6 +894,7 @@ impl Screen {
         self.draft.clear();
         self.error = None;
         self.message = None;
+        self.verification = None;
     }
 
     pub(super) fn tab(&mut self, reverse: bool, enabled: &[u8], focus: &mut Option<u8>) {
@@ -837,5 +959,6 @@ fn error_key(error: &Error) -> &'static str {
         Error::Storage => "horizon.accounts.storage_error",
         Error::Busy => "horizon.accounts.busy",
         Error::Ely(error) => error.key(),
+        Error::Microsoft(error) => error.key(),
     }
 }

@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Laufe mit offem Inventar",
+  "horizon.hacks.inventory_walk.tooltip": "Lauf und spring, wänn s Inventar oder e Chischte offe isch.",
   "horizon.hacks.key": "Modulmenü",
   "horizon.hacks.auto_sprint": "Automatisch sprinte",
   "horizon.hacks.auto_sprint.tooltip": "Du sprintisch automatisch, wenn du vorwärtsgahsch und s Spiel das erlaubt.",

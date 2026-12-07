@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Caminar col inventariu abiertu",
+  "horizon.hacks.inventory_walk.tooltip": "Muévite y blinca col inventariu o un contenedor abiertu.",
   "horizon.hacks.key": "Menú de módulos",
   "horizon.hacks.auto_sprint": "Correr automáticamente",
   "horizon.hacks.auto_sprint.tooltip": "Empieza a correr automáticamente cuando camines p'alantre y el xuegu lo permite.",

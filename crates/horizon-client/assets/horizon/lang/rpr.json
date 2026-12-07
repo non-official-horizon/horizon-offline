@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Ходьба съ открытымъ инвентарёмъ",
+  "horizon.hacks.inventory_walk.tooltip": "Двигайтесь и прыгайте при открытомъ инвентарѣ или вмѣстилищѣ.",
   "horizon.hacks.key": "Меню модулей",
   "horizon.hacks.auto_sprint": "Автоматическій бѣгъ",
   "horizon.hacks.auto_sprint.tooltip": "Начинаетъ бѣгъ автоматически, когда вы идёте вперёдъ и игра это позволяетъ.",

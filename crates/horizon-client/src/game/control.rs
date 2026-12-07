@@ -676,10 +676,10 @@ impl Game<'_> {
                     } else {
                         self.physical_keys.insert(key);
                     }
-                    if self.hacks_keyboard(key, action != "up", action == "repeat") {
+                    if self.hacks_keyboard(key, action != "up", action == "repeat", Source::Agent) {
                         if action == "tap" {
                             self.physical_keys.remove(&key);
-                            self.hacks_keyboard(key, false, false);
+                            self.hacks_keyboard(key, false, false, Source::Agent);
                         }
                         return ok();
                     }
@@ -687,7 +687,7 @@ impl Game<'_> {
                         self.key_focus_key(event_loop, key);
                         if action == "tap" {
                             self.physical_keys.remove(&key);
-                            self.hacks_keyboard(key, false, false);
+                            self.hacks_keyboard(key, false, false, Source::Agent);
                         }
                         return ok();
                     }

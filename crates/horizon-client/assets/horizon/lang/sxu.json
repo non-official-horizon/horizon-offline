@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Loofen mid offnem Invendar",
+  "horizon.hacks.inventory_walk.tooltip": "Loof un schbring, och wenn dor Invendar oder 'ne Druhe offn is.",
   "horizon.hacks.key": "Modulmenü",
   "horizon.hacks.auto_sprint": "Automatischer Sprint",
   "horizon.hacks.auto_sprint.tooltip": "Sprintet automatisch, wenn du dich vorwärts bewegst und das Spiel es erlaubt.",

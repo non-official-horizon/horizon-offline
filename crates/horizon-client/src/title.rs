@@ -371,7 +371,7 @@ pub enum Mode {
 pub enum Action {
     ManageAccounts,
     Account(horizon_account_manager::Change),
-    AccountSignIn(Option<u128>),
+    AccountSignIn(horizon_account_manager::sign_in::Provider, Option<u128>),
     AccountCancel,
     None,
     Quit,
@@ -432,6 +432,7 @@ pub struct Title {
     pub allows_multiplayer: bool,
     /// The ban screens `Gui.addInitialScreens` queued, shown once the title is up.
     ban_queue: std::collections::VecDeque<crate::ban_notice::Notice>,
+    account_status_id: Option<u128>,
     /// A ban notice's three buttons as last drawn (`ConfirmLinkScreen`'s row).
     ban_buttons: Cell<[(f32, f32); 3]>,
     backup: Option<mpsc::Receiver<Result<u64, String>>>,
@@ -803,6 +804,7 @@ impl Title {
             credits_button: Cell::new([0.0; 4]),
             allows_multiplayer: true,
             ban_queue: Default::default(),
+            account_status_id: None,
             ban_buttons: Cell::new([(0.0, 0.0); 3]),
             backup: None,
             backup_shown: Cell::new(false),
@@ -4720,40 +4722,60 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         };
     }
     /// The account fetches vanilla starts in `Minecraft`'s constructor
-    /// (`userPropertiesFuture`, `profileFuture`), run once per launch on a thread, only
-    /// for a real online session (offline and demo have none). Their result decides
+    /// (`userPropertiesFuture`, `profileFuture`), run on a thread for each signed-in
+    /// account. Their result decides
     /// `allowsMultiplayer` and queues `Gui.addInitialScreens`' ban notices, which open
     /// as soon as the title is showing.
     fn poll_account(&mut self) {
         use crate::ban_notice::{AccountStatus, initial_notices};
-        use std::sync::{
-            OnceLock,
-            atomic::{AtomicBool, Ordering},
+        use std::{
+            collections::HashMap,
+            sync::{LazyLock, Mutex},
         };
-        static STATUS: OnceLock<AccountStatus> = OnceLock::new();
-        static STARTED: AtomicBool = AtomicBool::new(false);
-        static QUEUED: AtomicBool = AtomicBool::new(false);
-        let Some(session) = crate::auth::current() else {
+        #[derive(Default)]
+        struct Status {
+            response: Option<AccountStatus>,
+            notices_queued: bool,
+        }
+        static STATUSES: LazyLock<Mutex<HashMap<u128, Status>>> =
+            LazyLock::new(|| Mutex::new(HashMap::new()));
+        let session = crate::auth::current();
+        let id = session.as_ref().map(|session| session.uuid);
+        if id != self.account_status_id {
+            self.account_status_id = id;
+            self.allows_multiplayer = true;
+            self.ban_queue.clear();
+        }
+        let Some(session) = session else {
             return;
         };
-        if !STARTED.swap(true, Ordering::Relaxed) {
+        let mut statuses = STATUSES.lock().unwrap();
+        let Some(status) = statuses.get_mut(&session.uuid) else {
             let session = session.clone();
+            let uuid = session.uuid;
             let spawned = std::thread::Builder::new()
                 .name("Account status".into())
                 .spawn(move || {
-                    let _ = STATUS.set(crate::auth::fetch_account_status(&session));
+                    let response = crate::auth::fetch_account_status(&session);
+                    if let Some(status) = STATUSES.lock().unwrap().get_mut(&uuid) {
+                        status.response = Some(response);
+                    }
                 });
-            if spawned.is_err() {
+            if spawned.is_ok() {
+                statuses.insert(uuid, Status::default());
+            } else {
                 log::warn!("Horizon: could not start the account status fetch");
             }
-        }
-        let Some(status) = STATUS.get() else {
             return;
         };
-        self.allows_multiplayer = status.allows_multiplayer();
-        if !QUEUED.swap(true, Ordering::Relaxed) {
+        let Some(response) = &status.response else {
+            return;
+        };
+        self.allows_multiplayer = response.allows_multiplayer();
+        if !status.notices_queued {
+            status.notices_queued = true;
             self.ban_queue
-                .extend(initial_notices(status, &session.name));
+                .extend(initial_notices(response, &session.name));
         }
         if matches!(self.mode, Mode::Main) {
             self.next_ban_notice();

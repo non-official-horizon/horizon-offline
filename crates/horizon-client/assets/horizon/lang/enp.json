@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Walk with an Open Inholding",
+  "horizon.hacks.inventory_walk.tooltip": "Walk and leap while your inholding or a chest stands open.",
   "horizon.hacks.key": "Module list",
   "horizon.hacks.auto_sprint": "Self-running",
   "horizon.hacks.auto_sprint.tooltip": "Run by yourself as you walk forward, if the game lets you.",

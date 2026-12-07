@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Strut with Yer Loot Bag Open",
+  "horizon.hacks.inventory_walk.tooltip": "Strut an' leap while yer loot bag or a coffer be open.",
   "horizon.hacks.key": "Crew o’ modules",
   "horizon.hacks.auto_sprint": "Auto-dash",
   "horizon.hacks.auto_sprint.tooltip": "Ram faster when ye hop ahead and the game lets ye.",

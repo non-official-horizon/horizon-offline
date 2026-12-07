@@ -4,6 +4,15 @@ Horizon Portable publishes Windows client ZIPs through the manually triggered
 [`game` workflow](../.github/workflows/game.yml). See [Builds](#builds) for the ZIP contents.
 The other sections record upstream Horizon's historical release process.
 
+## Enable Microsoft sign-in in Windows builds
+
+Register a public app for personal Microsoft accounts in Microsoft Entra ID,
+enable public client flows (device code), and request Minecraft Java API
+approval at <https://aka.ms/mce-reviewappid>. Set the approved application ID
+as the GitHub Actions repository variable `HORIZON_MSA_CLIENT_ID` or as an
+environment variable before running `build.ps1`. The environment variable also
+overrides the built-in ID at runtime. No client secret is needed.
+
 ## Enable Ely.by in Windows builds
 
 Register a public **Desktop** application in the fork's [Ely.by developer

@@ -135,6 +135,7 @@ pub struct Extras {
     pub emote_key: String,
     pub hacks_menu_key: String,
     pub auto_sprint: bool,
+    pub inventory_walk: bool,
     pub hacks_menu_animations: bool,
     /// A new chat line slides in from the left while it fades in (`Chat::layout`).
     pub chat_animation: bool,
@@ -234,6 +235,7 @@ impl Default for Extras {
             hacks_menu_key: crate::keybinds::KeyBinds::default_of(crate::keybinds::HACKS_MENU)
                 .into(),
             auto_sprint: false,
+            inventory_walk: false,
             hacks_menu_animations: true,
             chat_animation: false,
             chat_indicator: true,
@@ -347,6 +349,7 @@ impl Extras {
                     e.hacks_menu_key = value.to_owned();
                 }
                 "autoSprint" => e.auto_sprint = value == "true",
+                "inventoryWalk" => e.inventory_walk = value == "true",
                 "hacksMenuAnimations" => e.hacks_menu_animations = value != "false",
                 "chatAnimation" => e.chat_animation = flag(e.chat_animation),
                 "chatIndicator" => e.chat_indicator = flag(e.chat_indicator),
@@ -457,6 +460,7 @@ impl Extras {
         text.push_str(&format!("{EMOTE_KEY}:{}\n", self.emote_key));
         text.push_str(&format!("hacksMenuKey:{}\n", self.hacks_menu_key));
         text.push_str(&format!("autoSprint:{}\n", self.auto_sprint));
+        text.push_str(&format!("inventoryWalk:{}\n", self.inventory_walk));
         text.push_str(&format!(
             "hacksMenuAnimations:{}\n",
             self.hacks_menu_animations

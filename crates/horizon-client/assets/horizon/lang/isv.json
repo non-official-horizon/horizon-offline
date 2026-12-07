@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Hoditi s otvorjenym orudovanjem",
+  "horizon.hacks.inventory_walk.tooltip": "Hodi i skakaj, kogda orudovanje ili skrinja jest otvorjena.",
   "horizon.hacks.key": "Menju modulov",
   "horizon.hacks.auto_sprint": "Avtomatičny skory běg",
   "horizon.hacks.auto_sprint.tooltip": "Avtomatično počina běgti, kogda ideš vprěd i igra to razrěšaje.",

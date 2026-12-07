@@ -13,7 +13,7 @@ use winit::{event::KeyEvent, keyboard::ModifiersState};
 #[derive(Default)]
 pub(super) struct StartupMenu {
     title: Option<Title>,
-    ely_sign_in: Option<accounts::SignIn>,
+    account_sign_in: Option<accounts::SignIn>,
     options: OptionsUi,
     options_open: bool,
     /// The credits from Credits & Attribution, and their last frame.
@@ -56,7 +56,7 @@ pub(super) struct StartupMenu {
 
 impl StartupMenu {
     pub(super) fn finish_accounts_on_exit(&mut self) {
-        accounts::SignIn::finish_on_exit(&mut self.ely_sign_in);
+        accounts::SignIn::finish_on_exit(&mut self.account_sign_in);
     }
 
     pub(super) fn accounts_visible(&self) -> bool {
@@ -129,7 +129,7 @@ impl StartupMenu {
     }
 
     pub(super) fn handoff(&mut self, game: &mut Game<'_>) {
-        game.ely_sign_in = self.ely_sign_in.take();
+        game.account_sign_in = self.account_sign_in.take();
         game.title = self
             .title
             .take()
@@ -726,7 +726,7 @@ impl Loading {
     pub(super) fn poll_menu_realms(&mut self, event_loop: &dyn EventLoopCtl) {
         if let Some(options) = &mut self.options {
             accounts::SignIn::poll(
-                &mut self.menu.ely_sign_in,
+                &mut self.menu.account_sign_in,
                 options,
                 self.menu.title.as_mut(),
                 self.window.as_deref(),
@@ -754,20 +754,21 @@ impl Loading {
                     options.change_account(title, change);
                 }
             }
-            Action::AccountSignIn(expected) => {
+            Action::AccountSignIn(provider, expected) => {
                 if let (Some(options), Some(title)) = (&mut self.options, &mut self.menu.title) {
                     accounts::SignIn::start(
-                        &mut self.menu.ely_sign_in,
+                        &mut self.menu.account_sign_in,
                         options,
                         title,
                         self.window.clone(),
+                        provider,
                         expected,
                     );
                 }
             }
             Action::AccountCancel => {
                 if let (Some(options), Some(title)) = (&mut self.options, &mut self.menu.title) {
-                    accounts::SignIn::cancel(&mut self.menu.ely_sign_in, options, title);
+                    accounts::SignIn::cancel(&mut self.menu.account_sign_in, options, title);
                 }
             }
             Action::Quit => event_loop.exit(),

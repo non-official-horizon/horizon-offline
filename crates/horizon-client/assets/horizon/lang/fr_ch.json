@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Marcher avec l’inventaire ouvert",
+  "horizon.hacks.inventory_walk.tooltip": "Déplacez-vous et sautez avec l’inventaire ou un conteneur ouvert.",
   "horizon.hacks.key": "Menu des modules",
   "horizon.hacks.auto_sprint": "Sprint automatique",
   "horizon.hacks.auto_sprint.tooltip": "Commence à sprinter automatiquement quand vous avancez et que le jeu le permet.",

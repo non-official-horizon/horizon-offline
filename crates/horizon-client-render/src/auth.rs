@@ -1,12 +1,12 @@
-//! The Microsoft account the launcher signed in, handed over in a session
-//! file (docs/microsoft-account.md), and the Minecraft services call
-//! online-mode servers need: authlib's MinecraftServicesSessionService.joinServer
-//! through the services discovery document. The access token stays in this
-//! process's memory: it is never logged, printed or written anywhere.
+//! Active Minecraft sessions and authlib's MinecraftServicesSessionService.joinServer.
+//! Microsoft credentials come from the portable account manager or a read-once
+//! launcher session file.
+use horizon_account_manager::{Manager, microsoft};
 use std::{
+    borrow::Cow,
     path::Path,
-    sync::{Arc, Mutex, OnceLock},
-    time::{Duration, SystemTime},
+    sync::{Arc, Mutex},
+    time::{Duration, Instant, SystemTime},
 };
 
 /// MinecraftServicesEnvironment.PROD.
@@ -14,8 +14,8 @@ pub const DEFAULT_DISCOVERY: &str = "https://discovery.minecraftservices.com/min
 /// A session file older than this is refused: it can't be replayed later.
 const MAX_SESSION_FILE_AGE: Duration = Duration::from_secs(120);
 
-/// A connection identity. Only the Microsoft variant carries a launcher token;
-/// the Ely variant resolves its token and expiry in the account store on demand.
+/// A connection identity. Ely resolves its token and expiry in the account
+/// store on demand.
 pub struct AuthSession {
     pub name: String,
     pub uuid: u128,
@@ -24,7 +24,14 @@ pub struct AuthSession {
 }
 
 enum Provider {
-    Microsoft { access_token: String },
+    Microsoft {
+        access_token: String,
+    },
+    ManagedMicrosoft {
+        manager: Manager,
+        token: Mutex<microsoft::Session>,
+        retry_at: Mutex<Instant>,
+    },
     Ely(horizon_account_manager::Manager),
 }
 impl std::fmt::Debug for AuthSession {
@@ -71,6 +78,20 @@ impl AuthSession {
         }
     }
 
+    fn managed_microsoft(name: String, uuid: u128, manager: Manager) -> Option<Self> {
+        let session = manager.microsoft_session(uuid).ok()?;
+        Some(Self {
+            name,
+            uuid,
+            xuid: None,
+            provider: Provider::ManagedMicrosoft {
+                manager,
+                token: Mutex::new(session),
+                retry_at: Mutex::new(Instant::now()),
+            },
+        })
+    }
+
     pub fn is_ely(&self) -> bool {
         matches!(self.provider, Provider::Ely(_))
     }
@@ -88,14 +109,50 @@ impl AuthSession {
             .join_ely(self.uuid, &self.name, server_hash, cancelled)
     }
 
-    pub fn access_token(&self) -> &str {
+    pub fn access_token(&self) -> Cow<'_, str> {
         self.microsoft_token().unwrap_or_default()
     }
 
-    fn microsoft_token(&self) -> Option<&str> {
+    fn microsoft_token(&self) -> Option<Cow<'_, str>> {
         match &self.provider {
-            Provider::Microsoft { access_token } => Some(access_token),
+            Provider::Microsoft { access_token } => Some(Cow::Borrowed(access_token)),
+            Provider::ManagedMicrosoft { token, .. } => {
+                Some(Cow::Owned(token.lock().unwrap().token.to_string()))
+            }
             Provider::Ely(_) => None,
+        }
+    }
+
+    /// Service workers can renew a managed session before using it.
+    fn service_token(&self) -> Result<Cow<'_, str>, JoinError> {
+        if let Provider::ManagedMicrosoft { manager, token, .. } = &self.provider
+            && self.expired()
+        {
+            match manager.clone().renew_microsoft(self.uuid) {
+                Ok(session) => *token.lock().unwrap() = session,
+                Err(microsoft::Error::SignInAgain) => return Err(JoinError::InvalidSession),
+                Err(_) if self.expired() => return Err(JoinError::Unavailable),
+                Err(_) => {}
+            }
+        }
+        self.microsoft_token().ok_or(JoinError::InvalidSession)
+    }
+
+    fn renew_in_background(self: &Arc<Self>) {
+        let Provider::ManagedMicrosoft { retry_at, .. } = &self.provider else {
+            return;
+        };
+        if self.expired() {
+            let mut retry_at = retry_at.lock().unwrap();
+            if *retry_at <= Instant::now() {
+                *retry_at = Instant::now() + Duration::from_secs(60);
+                let session = self.clone();
+                let _ = std::thread::Builder::new()
+                    .name("Microsoft session renewal".into())
+                    .spawn(move || {
+                        let _ = session.service_token();
+                    });
+            }
         }
     }
     /// The session file's JSON: {"name", "uuid", "access_token", "user_type": "msa", "xuid"}.
@@ -156,6 +213,9 @@ impl AuthSession {
     /// service would refuse it. A token that doesn't read as a JWT counts as good: the server
     /// says.
     pub fn expired(&self) -> bool {
+        if let Provider::ManagedMicrosoft { token, .. } = &self.provider {
+            return token.lock().unwrap().expires_at <= now_millis().max(0) as u64 / 1000 + 60;
+        }
         let exp = self
             .access_token()
             .split('.')
@@ -170,16 +230,30 @@ impl AuthSession {
     }
 }
 
-static CURRENT: OnceLock<Arc<AuthSession>> = OnceLock::new();
+static CURRENT: Mutex<Option<Arc<AuthSession>>> = Mutex::new(None);
 
-/// The account this game was started with (set once at start).
+/// The external session this game was started with.
 pub fn set_current(session: AuthSession) {
     if !session.is_ely() {
-        let _ = CURRENT.set(Arc::new(session));
+        let _ = CURRENT
+            .lock()
+            .unwrap()
+            .get_or_insert_with(|| Arc::new(session));
     }
 }
+
+/// Only the primary player changes the process-wide session, between worlds.
+pub fn select_managed_account(manager: &Manager, name: String, uuid: Option<u128>) {
+    let session = uuid
+        .and_then(|uuid| AuthSession::managed_microsoft(name, uuid, manager.clone()))
+        .map(Arc::new);
+    *CURRENT.lock().unwrap() = session;
+}
+
 pub fn current() -> Option<Arc<AuthSession>> {
-    CURRENT.get().cloned()
+    let session = CURRENT.lock().unwrap().clone()?;
+    session.renew_in_background();
+    Some(session)
 }
 
 /// Why joining a server through the session service failed, like the
@@ -280,7 +354,7 @@ pub fn endpoint(doc: &serde_json::Value, service: &str, name: &str) -> Option<St
 /// to no actions, as vanilla does. Blocks: call it off the main thread.
 pub fn fetch_account_status(session: &AuthSession) -> crate::ban_notice::AccountStatus {
     use crate::ban_notice::{AccountStatus, parse_profile_actions, parse_properties};
-    let Some(token) = session.microsoft_token() else {
+    let Ok(token) = session.service_token() else {
         return AccountStatus::default();
     };
     let Ok(doc) = discovery() else {
@@ -318,9 +392,13 @@ pub fn fetch_account_status(session: &AuthSession) -> crate::ban_notice::Account
 
 /// The JoinMinecraftServerRequest body; `selectedProfile` is the undashed UUID.
 pub fn join_request(session: &AuthSession, server_hash: &str) -> String {
+    join_request_with_token(session.uuid, &session.access_token(), server_hash)
+}
+
+fn join_request_with_token(uuid: u128, token: &str, server_hash: &str) -> String {
     serde_json::json!({
-        "accessToken": session.access_token(),
-        "selectedProfile": format!("{:032x}", session.uuid),
+        "accessToken": token,
+        "selectedProfile": format!("{uuid:032x}"),
         "serverId": server_hash,
     })
     .to_string()
@@ -356,12 +434,13 @@ pub fn join_server(session: &AuthSession, server_hash: &str) -> Result<(), JoinE
 }
 
 fn join_server_once(session: &AuthSession, server_hash: &str) -> Result<(), JoinError> {
+    let token = session.service_token()?;
     let doc = discovery()?;
     let url = endpoint(&doc, "session", "join").ok_or(JoinError::Unavailable)?;
     match agent()
         .post(&url)
         .set("Content-Type", "application/json; charset=utf-8")
-        .send_string(&join_request(session, server_hash))
+        .send_string(&join_request_with_token(session.uuid, &token, server_hash))
     {
         Ok(_) => Ok(()),
         Err(ureq::Error::Status(status, response)) => {
@@ -478,7 +557,7 @@ pub fn parse_certificates(body: &str) -> Option<ChatKeyPair> {
 /// UserApiService.getKeyPair: the certificates endpoint, POSTed with the
 /// access token.
 pub fn fetch_chat_keys(session: &AuthSession) -> Result<ChatKeyPair, JoinError> {
-    let token = session.microsoft_token().ok_or(JoinError::InvalidSession)?;
+    let token = session.service_token()?;
     let doc = discovery()?;
     let url = endpoint(&doc, "player", "getCertificates").ok_or(JoinError::Unavailable)?;
     let body = match agent()
@@ -583,7 +662,7 @@ const MINECRAFT_PROFILE: &str = "https://api.minecraftservices.com/minecraft/pro
 /// Single-player and integrated servers often send no `textures` property, or
 /// one without the equipped cape; the client asks the profile endpoint once.
 pub fn own_textures(session: &AuthSession) -> Option<crate::skins::Textures> {
-    let token = session.microsoft_token()?;
+    let token = session.service_token().ok()?;
     let response = agent()
         .get(MINECRAFT_PROFILE)
         .set("Authorization", &format!("Bearer {token}"))

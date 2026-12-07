@@ -441,6 +441,7 @@ impl Game<'_> {
         let mut options = self.options.clone();
         options.offline_accounts = None;
         options.active_ely = None;
+        options.active_microsoft = None;
         // A server without a console: no local player, no window, no control socket.
         // Compatibility for gameplay checks outside startup/world loading.
         options.dedicated = Some(Vec::new());

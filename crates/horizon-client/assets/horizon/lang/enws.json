@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Stride with an Open Inventory",
+  "horizon.hacks.inventory_walk.tooltip": "Stride and jump while your inventory or a coffer is open.",
   "horizon.hacks.key": "List of modules",
   "horizon.hacks.auto_sprint": "Run of thine own accord",
   "horizon.hacks.auto_sprint.tooltip": "Run of thine own accord when thou dost stride onward and the game permits it.",

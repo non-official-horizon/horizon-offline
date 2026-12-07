@@ -452,6 +452,86 @@ pub fn read_lang_file(bytes: &[u8], map: &mut HashMap<String, String>) {
     }
 }
 
+// Shared labels can use the selected Minecraft translation when Horizon has
+// no translation of its own. Match by meaning, not by the English spelling.
+const SHARED_LABELS: &[(&str, &str)] = &[
+    ("Auto", "options.guiScale.auto"),
+    ("Brightness", "options.gamma"),
+    ("Custom", "options.graphics.custom"),
+    ("Device", "options.audioDevice"),
+    ("Display", "options.video.display.header"),
+    ("Done", "gui.done"),
+    ("Feedback", "known_server_link.feedback"),
+    ("General", "options.worldOptions.general.title"),
+    ("Graphics API", "options.graphicsApi"),
+    ("Movement", "key.category.minecraft.movement"),
+    ("Preset", "options.graphics.preset"),
+    ("Reset", "controls.reset"),
+    ("Undo", "key.keyboard.undo"),
+    ("Unlimited", "options.framerateLimit.max"),
+    ("Weather", "soundCategory.weather"),
+    ("horizon.accounts.remove", "selectWorld.delete"),
+    ("horizon.controller.guide.select", "key.keyboard.select"),
+    ("horizon.coords.end", "biome.minecraft.the_end"),
+    ("horizon.coords.nether", "advancements.nether.root.title"),
+    (
+        "horizon.coords.overworld",
+        "flat_world_preset.minecraft.overworld",
+    ),
+    ("horizon.extras.cosmetics.hidden", "options.hidden"),
+    ("horizon.extras.cosmetics.shown", "options.visible"),
+    ("horizon.extras.header.chat", "options.chat.visibility"),
+    ("horizon.extras.header.inventory", "container.inventory"),
+    ("horizon.extras.header.multiplayer", "menu.multiplayer"),
+    ("horizon.extras.header.particles", "options.particles"),
+    ("horizon.extras.header.world", "createWorld.tab.world.title"),
+    (
+        "horizon.mods.settings",
+        "mco.configure.world.buttons.settings",
+    ),
+    ("horizon.multiplayer.join", "gui.friends.join"),
+    ("horizon.options.glyphs.auto", "options.guiScale.auto"),
+    ("horizon.options.keyboard.auto", "options.guiScale.auto"),
+    ("horizon.osk.delete", "key.keyboard.delete"),
+    ("horizon.osk.space", "key.keyboard.space"),
+    ("horizon.pages.music", "soundCategory.music"),
+    (
+        "horizon.pages.music.creative",
+        "selectWorld.gameMode.creative",
+    ),
+    (
+        "horizon.pages.music.credits",
+        "credits_and_attribution.button.credits",
+    ),
+    ("horizon.pages.music.end", "biome.minecraft.the_end"),
+    (
+        "horizon.pages.music.overworld",
+        "flat_world_preset.minecraft.overworld",
+    ),
+    ("horizon.pvp.colour.black", "color.minecraft.black"),
+    ("horizon.pvp.colour.blue", "color.minecraft.blue"),
+    ("horizon.pvp.colour.cyan", "color.minecraft.cyan"),
+    ("horizon.pvp.colour.green", "color.minecraft.green"),
+    ("horizon.pvp.colour.magenta", "color.minecraft.magenta"),
+    ("horizon.pvp.colour.orange", "color.minecraft.orange"),
+    ("horizon.pvp.colour.red", "color.minecraft.red"),
+    ("horizon.pvp.colour.white", "color.minecraft.white"),
+    ("horizon.pvp.colour.yellow", "color.minecraft.yellow"),
+    ("horizon.pvp.header.chat", "options.chat.visibility"),
+    ("horizon.pvp.header.crosshair", "options.attack.crosshair"),
+    ("horizon.pvp.header.items", "stat.itemsButton"),
+    ("horizon.pvp.hud_clock", "item.minecraft.clock"),
+    ("horizon.pvp.view_weather", "soundCategory.weather"),
+    ("horizon.splitscreen.prompt.join.no", "gui.no"),
+    ("horizon.splitscreen.prompt.join.yes", "gui.friends.join"),
+    ("horizon.splitscreen.setup.done", "gui.done"),
+    (
+        "horizon.splitscreen.setup.layout.two.0",
+        "options.guiScale.auto",
+    ),
+    ("horizon.studio.refresh", "selectServer.refresh"),
+];
+
 impl Language {
     /// ClientLanguage.loadFrom: en_us first, then the selected language, each
     /// from every namespace and every source in priority order (later sources
@@ -471,15 +551,28 @@ impl Language {
         let namespaces: std::collections::BTreeSet<String> =
             sources.iter().flat_map(|s| s.namespaces()).collect();
         for c in codes {
+            let mut localized = HashMap::new();
             for namespace in &namespaces {
                 for source in sources {
                     let Some(bytes) = source.read(&format!("assets/{namespace}/lang/{c}.json"))
                     else {
                         continue;
                     };
-                    read_lang_file(&bytes, &mut map);
+                    read_lang_file(&bytes, &mut localized);
                 }
             }
+            if c == DEFAULT {
+                map = localized;
+                continue;
+            }
+            for &(key, vanilla) in SHARED_LABELS {
+                if !localized.contains_key(key)
+                    && let Some(value) = localized.get(vanilla).cloned()
+                {
+                    localized.insert(key.to_owned(), value);
+                }
+            }
+            map.extend(localized);
         }
         // DeprecatedTranslationsInfo.loadFromDefaultResource().applyToMap: the
         // game's own deprecated.json, not a resource pack's.
@@ -666,6 +759,28 @@ mod tests {
             Language::load(&[&pack], mexican).get("horizon.hacks.auto_sprint"),
             Some("Pack override")
         );
+    }
+
+    #[test]
+    fn shared_labels_use_the_selected_language_without_overriding_horizon() {
+        let vanilla = Mem(HashMap::from([
+            (
+                "assets/minecraft/lang/en_us.json".into(),
+                br#"{"options.guiScale.auto":"Automatic"}"#.to_vec(),
+            ),
+            (
+                "assets/minecraft/lang/zz_zz.json".into(),
+                br#"{"options.gamma":"Luminosity","options.graphics.preset":"Template"}"#.to_vec(),
+            ),
+        ]));
+        let pack = Mem(HashMap::from([(
+            "assets/minecraft/lang/zz_zz.json".into(),
+            br#"{"Preset":"Custom preset label"}"#.to_vec(),
+        )]));
+        let language = Language::load(&[&vanilla, &pack], "zz_zz");
+        assert_eq!(language.get("Brightness"), Some("Luminosity"));
+        assert_eq!(language.get("Preset"), Some("Custom preset label"));
+        assert_eq!(language.get("Auto"), Some("Auto"));
     }
 
     #[test]

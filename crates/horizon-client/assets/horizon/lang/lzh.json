@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "開囊而行",
+  "horizon.hacks.inventory_walk.tooltip": "囊篋雖啟，猶可行躍。",
   "horizon.hacks.key": "模組選單",
   "horizon.hacks.auto_sprint": "自趨",
   "horizon.hacks.auto_sprint.tooltip": "行而戲許，則自趨。",

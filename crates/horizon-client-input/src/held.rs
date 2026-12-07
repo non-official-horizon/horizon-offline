@@ -99,6 +99,9 @@ impl HeldKeys {
     pub fn clear(&mut self) {
         self.held.clear();
     }
+    pub fn retain(&mut self, mut keep: impl FnMut(KeyCode) -> bool) {
+        self.held.retain(|key, _| keep(*key));
+    }
     pub fn is_empty(&self) -> bool {
         self.held.is_empty()
     }

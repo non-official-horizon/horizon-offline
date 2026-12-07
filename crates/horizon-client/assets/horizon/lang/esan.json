@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Caminâh con er imbentario abierto",
+  "horizon.hacks.inventory_walk.tooltip": "Muéete y çarta con er imbentario o un baûh abierto.",
   "horizon.hacks.key": "Menú de módulo",
   "horizon.hacks.auto_sprint": "Corré automático",
   "horizon.hacks.auto_sprint.tooltip": "Empiesa a corré cuando vas palante y er juego te deja.",

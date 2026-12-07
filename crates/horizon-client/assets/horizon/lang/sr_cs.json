@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Hodanje s otvorenim inventarom",
+  "horizon.hacks.inventory_walk.tooltip": "Kreći se i skači dok su inventar ili spremnik otvoreni.",
   "horizon.hacks.key": "Meni modula",
   "horizon.hacks.auto_sprint": "Automatski sprint",
   "horizon.hacks.auto_sprint.tooltip": "Automatski počinje da trči kada se krećeš napred i igra to dozvoljava.",

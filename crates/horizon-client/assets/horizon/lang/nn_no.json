@@ -1,4 +1,6 @@
 {
+  "horizon.hacks.inventory_walk": "Gå med ope opplag",
+  "horizon.hacks.inventory_walk.tooltip": "Gå og hopp medan opplaget eller ei kiste er open.",
   "horizon.hacks.key": "Modulmeny",
   "horizon.hacks.auto_sprint": "Automatisk springing",
   "horizon.hacks.auto_sprint.tooltip": "Du byrjar å springa automatisk når du går framover og spelet tillèt det.",

@@ -184,24 +184,30 @@ fn v1_is_migrated_only_after_a_successful_write() {
 }
 
 #[test]
-fn unreadable_ely_credentials_preserve_the_profile_and_do_not_affect_local_rows() {
+fn unreadable_credentials_preserve_distinct_profiles_with_the_same_name_and_uuid() {
     let dir = PlayerDir::new();
     let path = dir.path().join("horizon-accounts.json");
     fs::write(&path, r#"{"version":2,
         "default":{"provider":"ely","uuid":"12345678-1234-1234-1234-123456789abc"},
         "accounts":[
             {"provider":"local","name":"Alex"},
-            {"provider":"ely","name":"Alex","uuid":"12345678123412341234123456789abc","credentials":{"version":1,"dpapi":"broken"}}
+            {"provider":"ely","name":"Alex","uuid":"12345678123412341234123456789abc","credentials":{"version":1,"dpapi":"broken-ely"}},
+            {"provider":"microsoft","name":"Alex","uuid":"12345678123412341234123456789abc","credentials":{"version":1,"dpapi":"broken-ms"}}
         ]}"#).unwrap();
     let mut manager = dir.open();
     let rows = manager.accounts().collect::<Vec<_>>();
-    assert_eq!(rows.len(), 2);
+    assert_eq!(rows.len(), 3);
     assert_eq!(manager.default_name(), "Alex");
     assert_ne!(rows[0].key, rows[1].key);
     assert!(!rows[0].needs_sign_in && rows[1].needs_sign_in && rows[1].is_default);
     assert!(matches!(
         manager.check_use(&rows[1].key),
         Err(Error::Ely(_))
+    ));
+    assert!(rows[2].needs_sign_in && !rows[2].is_default);
+    assert!(matches!(
+        manager.check_use(&rows[2].key),
+        Err(Error::Microsoft(_))
     ));
     manager
         .apply(Change::Use(rows[0].key.clone()), &rows[1].key)
@@ -210,7 +216,14 @@ fn unreadable_ely_credentials_preserve_the_profile_and_do_not_affect_local_rows(
     assert_eq!(updated.default_key(), &rows[0].key);
     assert!(updated.accounts().nth(1).unwrap().needs_sign_in);
     assert_eq!(updated.accounts().nth(1).unwrap().key, rows[1].key);
-    assert!(fs::read_to_string(path).unwrap().contains("broken"));
+    let stored = fs::read_to_string(&path).unwrap();
+    assert!(stored.contains("broken-ely") && stored.contains("broken-ms"));
+    manager
+        .apply(Change::Remove(rows[2].key.clone()), &rows[0].key)
+        .unwrap();
+    assert_eq!(dir.open().accounts().nth(1).unwrap().key, rows[1].key);
+    let stored = fs::read_to_string(path).unwrap();
+    assert!(stored.contains("broken-ely") && !stored.contains("broken-ms"));
 }
 
 #[test]

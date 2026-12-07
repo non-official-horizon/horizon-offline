@@ -1,6 +1,7 @@
 //! The live, non-pausing module menu. The client owns all input and rendering.
-use super::{Game, Screen};
+use super::{Game, Screen, Source};
 use horizon_client::{
+    extras::Extras,
     hud::{HudAtlas, HudBatch},
     keybinds::{self, HACKS_MENU},
     lang,
@@ -17,13 +18,60 @@ use winit::{
 
 type Rect = [f32; 4];
 
+#[derive(Clone, Copy)]
+enum Module {
+    AutoSprint,
+    InventoryWalk,
+}
+
+impl Module {
+    const ALL: [Self; 2] = [Self::AutoSprint, Self::InventoryWalk];
+
+    fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Self::AutoSprint => (
+                "horizon.hacks.auto_sprint",
+                "horizon.hacks.auto_sprint.tooltip",
+            ),
+            Self::InventoryWalk => (
+                "horizon.hacks.inventory_walk",
+                "horizon.hacks.inventory_walk.tooltip",
+            ),
+        }
+    }
+
+    fn enabled(self, extras: &Extras) -> bool {
+        match self {
+            Self::AutoSprint => extras.auto_sprint,
+            Self::InventoryWalk => extras.inventory_walk,
+        }
+    }
+
+    fn toggle(self, extras: &mut Extras) {
+        let setting = match self {
+            Self::AutoSprint => &mut extras.auto_sprint,
+            Self::InventoryWalk => &mut extras.inventory_walk,
+        };
+        *setting = !*setting;
+    }
+}
+
+const TARGET_COUNT: usize = 1 + Module::ALL.len();
+
+fn movement_key(key: KeyCode) -> bool {
+    matches!(
+        key,
+        KeyCode::KeyW | KeyCode::KeyA | KeyCode::KeyS | KeyCode::KeyD | KeyCode::Space
+    )
+}
+
 #[derive(Default)]
 pub(super) struct Menu {
     panel: Transition,
     row: Transition,
-    highlight: Transition,
-    accent: Transition,
-    targets: [Option<Rect>; 2],
+    highlight: [Transition; Module::ALL.len()],
+    accent: [Transition; Module::ALL.len()],
+    targets: [Option<Rect>; TARGET_COUNT],
     consumed: HashSet<KeyCode>,
     scroll: f32,
     scroll_limit: f32,
@@ -77,6 +125,13 @@ impl Game<'_> {
             && !self.screen_over_playing()
     }
 
+    pub(super) fn inventory_walk_active(&mut self) -> bool {
+        self.settings.extras.inventory_walk
+            && matches!(self.screen, Screen::Inventory | Screen::Creative)
+            && self.hacks_player_available()
+            && !self.text_field_focused()
+    }
+
     fn hacks_duration(&self, seconds: f32) -> f32 {
         if self.settings.extras.hacks_menu_animations {
             seconds
@@ -98,16 +153,16 @@ impl Game<'_> {
                 on: true,
                 ..Transition::default()
             };
-            self.hacks_menu.highlight = Transition::default();
-            self.hacks_menu.accent = Transition {
-                on: self.settings.extras.auto_sprint,
+            self.hacks_menu.highlight = Default::default();
+            self.hacks_menu.accent = Module::ALL.map(|module| Transition {
+                on: module.enabled(&self.settings.extras),
                 ..Transition::default()
-            };
-            self.hacks_menu.targets = [None; 2];
+            });
+            self.hacks_menu.targets = [None; TARGET_COUNT];
             self.hacks_menu.scroll = 0.0;
             self.hacks_menu.scroll_limit = 0.0;
             self.screen = Screen::Hacks;
-            self.keys.clear();
+            self.keys.retain(movement_key);
             self.left = false;
             self.right = false;
             self.drag_button = None;
@@ -118,7 +173,7 @@ impl Game<'_> {
         let panel = &mut self.hacks_menu.panel;
         panel.set(!panel.on, now, duration);
         if !panel.on {
-            self.hacks_menu.targets = [None; 2];
+            self.hacks_menu.targets = [None; TARGET_COUNT];
             self.pad_clear_focus();
             self.update_hacks_menu(now);
         }
@@ -137,11 +192,13 @@ impl Game<'_> {
                     .value(now, self.hacks_panel_duration())
                     <= 0.0)
         {
-            self.hacks_menu.targets = [None; 2];
+            self.hacks_menu.targets = [None; TARGET_COUNT];
             self.pad_clear_focus();
             self.screen = Screen::Playing;
             if available {
                 self.capture(true);
+            } else {
+                self.keys.clear();
             }
         }
     }
@@ -155,8 +212,9 @@ impl Game<'_> {
     pub(super) fn hacks_lost_focus(&mut self) {
         self.release_hacks_keys();
         if self.screen == Screen::Hacks {
+            self.keys.clear();
             self.screen = Screen::Playing;
-            self.hacks_menu.targets = [None; 2];
+            self.hacks_menu.targets = [None; TARGET_COUNT];
             self.pad_clear_focus();
         }
     }
@@ -170,11 +228,26 @@ impl Game<'_> {
     }
 
     /// Resolve the menu's physical key before the shared vanilla mappings.
-    pub(super) fn hacks_keyboard(&mut self, key: KeyCode, pressed: bool, repeat: bool) -> bool {
+    pub(super) fn hacks_keyboard(
+        &mut self,
+        key: KeyCode,
+        pressed: bool,
+        repeat: bool,
+        source: Source,
+    ) -> bool {
         let was_open = self.screen == Screen::Hacks;
         self.update_hacks_menu(Instant::now());
         if !pressed {
-            return self.hacks_menu.consumed.remove(&key);
+            if self.hacks_menu.consumed.remove(&key) {
+                return true;
+            }
+            // The control socket normally releases only the first mapping. A
+            // key pressed in the overlay may have held several movement mappings.
+            if was_open || source == Source::Agent {
+                let movement = self.map_hacks_movement(key, false, source);
+                return self.screen == Screen::Hacks && movement;
+            }
+            return false;
         }
         if repeat {
             return self.hacks_consumed_key(key) || was_open;
@@ -194,14 +267,45 @@ impl Game<'_> {
             return true;
         }
         if self.screen == Screen::Hacks {
+            if self.map_hacks_movement(key, true, source) {
+                return true;
+            }
             self.hacks_menu.consumed.insert(key);
         }
         false
     }
 
+    fn map_hacks_movement(&mut self, key: KeyCode, pressed: bool, source: Source) -> bool {
+        let mut mapped = false;
+        for movement in self.settings.keys.translate_all(key).into_iter().flatten() {
+            if movement_key(movement) {
+                mapped = true;
+                if pressed {
+                    self.keys.press(movement, source);
+                } else {
+                    self.keys.release(&movement, source);
+                }
+            }
+        }
+        mapped
+    }
+
     pub(super) fn hacks_pointer(&mut self, event: &WindowEvent) -> bool {
         match event {
             WindowEvent::MouseInput { state, button, .. } => {
+                if *state == ElementState::Released && !self.pad_synthetic_input() {
+                    // A mouse-bound movement key may have been held when the menu opened.
+                    for key in self
+                        .settings
+                        .keys
+                        .translate_mouse_all(*button)
+                        .into_iter()
+                        .flatten()
+                        .filter(|key| movement_key(*key))
+                    {
+                        self.keys.release(&key, Source::Keyboard);
+                    }
+                }
                 if (*state, *button) == (ElementState::Pressed, MouseButton::Left)
                     && let Some(index) = self.hacks_menu.targets.iter().position(|target| {
                         target.is_some_and(|[x, y, w, h]| ui::hovered(self.cursor, x, y, w, h))
@@ -212,9 +316,9 @@ impl Game<'_> {
                         let duration = self.hacks_duration(0.14);
                         let row = &mut self.hacks_menu.row;
                         row.set(!row.on, Instant::now(), duration);
-                        self.hacks_menu.targets[1] = None;
+                        self.hacks_menu.targets[1..].fill(None);
                     } else {
-                        self.settings.extras.auto_sprint = !self.settings.extras.auto_sprint;
+                        Module::ALL[index - 1].toggle(&mut self.settings.extras);
                         if let Some(dir) = Self::options_path().parent() {
                             self.settings.save_extras(dir);
                         }
@@ -230,12 +334,12 @@ impl Game<'_> {
                     };
                     self.hacks_menu.scroll =
                         (self.hacks_menu.scroll - units).clamp(0.0, self.hacks_menu.scroll_limit);
-                    self.hacks_menu.targets = [None; 2];
+                    self.hacks_menu.targets = [None; TARGET_COUNT];
                 }
                 true
             }
             WindowEvent::Resized(_) => {
-                self.hacks_menu.targets = [None; 2];
+                self.hacks_menu.targets = [None; TARGET_COUNT];
                 false
             }
             WindowEvent::KeyboardInput { event, .. } => event.state == ElementState::Pressed,
@@ -244,7 +348,7 @@ impl Game<'_> {
     }
 
     pub(super) fn draw_hacks_menu(&mut self, batch: &mut HudBatch) {
-        self.hacks_menu.targets = [None; 2];
+        self.hacks_menu.targets = [None; TARGET_COUNT];
         if !self.hacks_player_available() {
             return;
         }
@@ -260,12 +364,13 @@ impl Game<'_> {
         let focus = self.pad_focus_rect();
         let atlas = &self.gui.atlas;
         let category = lang::get("key.category.minecraft.movement");
-        let module = lang::get("horizon.hacks.auto_sprint");
-        let active = self.settings.extras.auto_sprint;
+        let labels = Module::ALL.map(|module| lang::get(module.labels().0));
         let on = lang::get("options.on");
         let off = lang::get("options.off");
-        let status = if active { &on } else { &off };
-        let inline_width = HudBatch::text_width(atlas, &module)
+        let inline_width = labels
+            .iter()
+            .map(|label| HudBatch::text_width(atlas, label))
+            .fold(0.0, f32::max)
             + HudBatch::text_width(atlas, &on).max(HudBatch::text_width(atlas, &off))
             + 28.0;
         let key = keybinds::display_name(self.settings.keys.get(HACKS_MENU));
@@ -302,17 +407,19 @@ impl Game<'_> {
         let category_lines = lines(atlas, &category, w - 26.0);
         let header_h = (4.0 + category_lines.len() as f32 * 9.0).max(22.0);
         let inline = inline_width <= w;
-        let module_lines = lines(atlas, &module, w - 16.0);
+        let module_lines = labels.each_ref().map(|label| lines(atlas, label, w - 16.0));
         let on_lines = lines(atlas, &on, w - 16.0);
         let off_lines = lines(atlas, &off, w - 16.0);
-        let status_lines = if active { &on_lines } else { &off_lines };
-        let row_h = if inline {
-            24.0
-        } else {
-            8.0 + 9.0 * (module_lines.len() + on_lines.len().max(off_lines.len())) as f32
-        };
+        let row_heights = module_lines.each_ref().map(|label| {
+            if inline {
+                24.0
+            } else {
+                8.0 + 9.0 * (label.len() + on_lines.len().max(off_lines.len())) as f32
+            }
+        });
+        let revealed_height = row_heights.iter().sum::<f32>() * reveal;
         self.hacks_menu.scroll_limit =
-            (panel_y + header_h + row_h * reveal - batch.height + margin).max(0.0);
+            (panel_y + header_h + revealed_height - batch.height + margin).max(0.0);
         self.hacks_menu.scroll = self.hacks_menu.scroll.min(self.hacks_menu.scroll_limit);
         let y = panel_y - self.hacks_menu.scroll.round();
         if interactive && self.hacks_menu.scroll_limit > 0.0 {
@@ -379,21 +486,30 @@ impl Game<'_> {
             }
         }
 
-        let row_y = y + header_h;
-        let row = [x, row_y, w, row_h];
-        let has_row_focus = focused(focus, row);
-        let row_ready = interactive
-            && self.hacks_menu.row.on
-            && reveal >= 1.0
-            && row_y >= 0.0
-            && row_y + row_h <= batch.height;
-        let hot = row_ready && (has_row_focus || ui::hovered(self.cursor, x, row_y, w, row_h));
-        self.hacks_menu.highlight.set(hot, now, hover_duration);
-        self.hacks_menu.accent.set(active, now, accent_duration);
-        let hover = self.hacks_menu.highlight.value(now, hover_duration);
-        let accent = self.hacks_menu.accent.value(now, accent_duration);
-        if reveal > 0.0 {
-            let start = batch.vertices.len();
+        let rows_top = y + header_h;
+        let mut row_y = rows_top;
+        let mut tooltip = None;
+        let start_rows = batch.vertices.len();
+        for (i, module) in Module::ALL.into_iter().enumerate() {
+            let row_h = row_heights[i];
+            let row = [x, row_y, w, row_h];
+            let has_row_focus = focused(focus, row);
+            let row_ready = interactive
+                && self.hacks_menu.row.on
+                && reveal >= 1.0
+                && row_y >= 0.0
+                && row_y + row_h <= batch.height;
+            let hot = row_ready && (has_row_focus || ui::hovered(self.cursor, x, row_y, w, row_h));
+            let active = module.enabled(&self.settings.extras);
+            let highlight = &mut self.hacks_menu.highlight[i];
+            highlight.set(hot, now, hover_duration);
+            let hover = highlight.value(now, hover_duration);
+            let accent = &mut self.hacks_menu.accent[i];
+            accent.set(active, now, accent_duration);
+            let accent = accent.value(now, accent_duration);
+            if row_y >= rows_top + revealed_height {
+                break;
+            }
             plate(batch, atlas, row, color(DARK.surface, 0.88 * opacity));
             plate(batch, atlas, row, color(DARK.ink, 0.09 * opacity * hover));
             if accent > 0.0 {
@@ -410,12 +526,12 @@ impl Game<'_> {
             let label_h = if inline {
                 row_h
             } else {
-                8.0 + 9.0 * module_lines.len() as f32
+                8.0 + 9.0 * module_lines[i].len() as f32
             };
             draw_lines(
                 batch,
                 atlas,
-                &module_lines,
+                &module_lines[i],
                 [x + 8.0, row_y, w - 16.0, label_h],
                 rtl,
                 color(DARK.ink, opacity),
@@ -425,6 +541,7 @@ impl Game<'_> {
             } else {
                 (row_y + label_h - 4.0, row_h - label_h)
             };
+            let status_lines = if active { &on_lines } else { &off_lines };
             draw_lines(
                 batch,
                 atlas,
@@ -434,37 +551,31 @@ impl Game<'_> {
                 color(DARK.ink_soft, opacity),
             );
             if row_ready {
-                self.hacks_menu.targets[1] = Some(row);
+                self.hacks_menu.targets[i + 1] = Some(row);
+                let label = &labels[i];
+                let status = if active { &on } else { &off };
+                let description = lang::get(module.labels().1);
                 register(
-                    &module,
-                    format!("{module}: {status}"),
+                    label,
+                    format!("{label}: {status}"),
                     row,
                     has_row_focus,
-                    Some(lang::get("horizon.hacks.auto_sprint.tooltip")),
+                    Some(description.clone()),
                 );
+                if hot && (has_row_focus || hover >= 0.95) {
+                    tooltip = Some(description);
+                }
                 if has_row_focus {
                     outline(batch, atlas, row, color(DARK.accent, opacity));
                 }
             }
-            batch.clip_since(
-                start,
-                x,
-                row_y,
-                x + w,
-                (row_y + row_h * reveal).min(batch.height),
-            );
+            row_y += row_h;
         }
-        let help_y = row_y + row_h * reveal + 4.0;
+        batch.clip_since(start_rows, x, rows_top, x + w, rows_top + revealed_height);
+        let help_y = rows_top + revealed_height + 4.0;
         let next_y = details(batch, atlas, &help, [x, help_y, w], rtl, opacity);
-        if row_ready && (has_row_focus || hover >= 0.95) {
-            details(
-                batch,
-                atlas,
-                &lang::get("horizon.hacks.auto_sprint.tooltip"),
-                [x, next_y, w],
-                rtl,
-                opacity,
-            );
+        if let Some(tooltip) = tooltip {
+            details(batch, atlas, &tooltip, [x, next_y, w], rtl, opacity);
         }
         batch.clip_since(start_panel, x, 0.0, x + w, batch.height);
     }
