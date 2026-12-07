@@ -177,14 +177,16 @@ pub struct Rule {
 }
 
 pub fn valid_literal(value: &str) -> bool {
-    !value.is_empty()
-        && value
-            .chars()
-            .all(|c| Reader::is_allowed_in_unquoted(c) || c == ':')
+    !value.is_empty() && value.chars().all(|c| word_character(c) || c == ':')
 }
 
 pub fn valid_word(value: &str) -> bool {
-    !value.is_empty() && value.chars().all(Reader::is_allowed_in_unquoted)
+    !value.is_empty() && value.chars().all(word_character)
+}
+
+pub(crate) fn word_character(c: char) -> bool {
+    Reader::is_allowed_in_unquoted(c)
+        || (!c.is_ascii() && !c.is_whitespace() && !c.is_control() && c != '§')
 }
 
 pub fn valid_value(value: &str) -> bool {
@@ -293,12 +295,24 @@ impl Profile {
             .filter_map(|h| h.strip_prefix('/').map(str::to_owned))
             .collect();
         for command in &self.add {
-            if tree.find(&command.command).is_some() {
-                continue;
+            if let Some(existing) = tree.find(&command.command) {
+                if tree.custom.local_roots.contains(&existing) {
+                    continue;
+                }
+                if command.arguments.is_empty()
+                    && matches!(tree.nodes[existing].kind, NodeKind::Literal(_))
+                {
+                    tree.custom.local_roots.insert(existing);
+                    continue;
+                }
+                // The profile supplies its own argument grammar. Leave the original
+                // node intact for other server branches that may redirect to it.
+                tree.nodes[0].children.retain(|&child| child != existing);
             }
             let mut parent = tree.literal(0, &command.command);
+            tree.custom.local_roots.insert(parent);
             for arg in &command.arguments {
-                let child = tree.argument(parent, &arg.name, ArgType::Word);
+                let child = tree.argument(parent, &arg.name, ArgType::ProfileWord);
                 tree.custom
                     .rules
                     .insert((parent, child), (Mode::Replace, arg.suggestions.clone()));
@@ -633,6 +647,47 @@ mod tests {
         );
         store.delete(&loaded).unwrap();
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn profile_words_complete_unicode_commands_and_consecutive_arguments() {
+        let profile: Profile = serde_json::from_str(
+            r#"{
+                "version": 1,
+                "add": [{
+                    "command": "señor",
+                    "arguments": [
+                        {"name": "campaña", "type": "word", "suggestions": ["peña"]},
+                        {"name": "destino", "type": "word"}
+                    ]
+                }],
+                "suggestions": [{
+                    "path": "/señor <campaña> <destino>",
+                    "mode": "append",
+                    "values": ["México"]
+                }]
+            }"#,
+        )
+        .unwrap();
+        profile
+            .validate(&Endpoint::parse("play.example.net").unwrap())
+            .unwrap();
+        let tree = profile.compile(Dispatcher::new());
+        let registries = Registries::default();
+        for (input, cursor, expected) in [
+            ("/SEÑ", "/SEÑ", "/señor"),
+            ("/señor pe", "/señor pe", "/señor peña"),
+            (
+                "/señor peña mé después",
+                "/señor peña mé",
+                "/señor peña México después",
+            ),
+        ] {
+            let parsed = tree.parse_at(input, 1, &registries);
+            let (_, suggestions) = tree.client_suggestions(&parsed, cursor.len(), &registries);
+            assert_eq!(suggestions.len(), 1, "{input}");
+            assert_eq!(suggestions[0].apply(input), expected);
+        }
     }
 
     #[test]

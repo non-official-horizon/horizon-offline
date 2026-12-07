@@ -1241,7 +1241,7 @@ struct Awaiting {
     /// The command up to the cursor, as sent.
     truncated: String,
     local: Vec<Suggestion>,
-    append: bool,
+    merge_with_local: bool,
     root: bool,
 }
 /// `ClientSuggestionProvider.pendingSuggestionsId`: one counter for the
@@ -1533,17 +1533,18 @@ impl ChatScreen {
                     let id = SUGGESTION_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
                     let truncated = command[..cursor_b].to_owned();
                     self.request = Some((id, truncated.clone()));
-                    let append = c
-                        .dispatcher
-                        .appends_suggestions_at(parse, cursor_b, c.registries);
-                    self.pending = (append && !list.is_empty()).then(|| (range.0, list.clone()));
+                    let merge_with_local =
+                        c.dispatcher
+                            .shows_local_suggestions_at(parse, cursor_b, c.registries);
+                    self.pending =
+                        (merge_with_local && !list.is_empty()).then(|| (range.0, list.clone()));
                     self.awaiting = Some(Awaiting {
                         id,
                         root: cursor_b <= command.find(' ').unwrap_or(command.len()),
                         input: command,
                         truncated,
                         local: list,
-                        append,
+                        merge_with_local,
                     });
                     if self.pending.is_some() {
                         self.update_usage_info(m, c);
@@ -1636,7 +1637,7 @@ impl ChatScreen {
                 }),
         );
         let (range, mut list) = merge_suggestions(input, all);
-        if awaiting.append {
+        if awaiting.merge_with_local {
             let mut seen = std::collections::HashMap::<String, usize>::new();
             let mut unique: Vec<Suggestion> = Vec::new();
             for suggestion in list {

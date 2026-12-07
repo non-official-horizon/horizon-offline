@@ -37,6 +37,7 @@ fn parser_id(ty: &ArgType) -> String {
         ArgType::Float { .. } => "brigadier:float".into(),
         ArgType::Double { .. } => "brigadier:double".into(),
         ArgType::Word | ArgType::Str | ArgType::Greedy => "brigadier:string".into(),
+        ArgType::ProfileWord => "horizon:profile_word".into(),
         ArgType::Entity { .. } => "minecraft:entity".into(),
         ArgType::BlockPos => "minecraft:block_pos".into(),
         ArgType::Vec3 { .. } => "minecraft:vec3".into(),

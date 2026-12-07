@@ -785,6 +785,7 @@ pub struct Dispatcher {
 struct CustomSuggestions {
     enabled: bool,
     hidden: std::collections::HashSet<String>,
+    local_roots: std::collections::HashSet<usize>,
     rules: std::collections::HashMap<(usize, usize), (custom::Mode, Vec<String>)>,
 }
 impl Default for Dispatcher {
@@ -1120,25 +1121,34 @@ impl Dispatcher {
         self.custom.enabled
     }
 
-    /// An append rule at this cursor can display its local matches before the server replies.
-    pub fn appends_suggestions_at(
+    /// Show matching profile commands and append rules without waiting for the server.
+    pub fn shows_local_suggestions_at(
         &self,
         parse: &ParseResults,
         cursor: usize,
         reg: &Registries,
     ) -> bool {
-        if self.custom.rules.is_empty() {
+        if self.custom.rules.is_empty() && self.custom.local_roots.is_empty() {
             return false;
         }
-        let (parent, _, context) = parse.context.suggestion_context(cursor);
-        std::ptr::eq(context, &parse.context)
-            && self.nodes[parent].children.iter().any(|&child| {
-                self.nodes[child].permission <= reg.permission
-                    && matches!(
-                        self.custom.rules.get(&(parent, child)),
-                        Some((custom::Mode::Append, _))
-                    )
-            })
+        let (parent, start, context) = parse.context.suggestion_context(cursor);
+        if !std::ptr::eq(context, &parse.context) {
+            return false;
+        }
+        let root_prefix = (parent == 0 && !self.custom.local_roots.is_empty())
+            .then(|| parse.input[start.min(cursor)..cursor].to_lowercase());
+        self.nodes[parent].children.iter().any(|&child| {
+            self.nodes[child].permission <= reg.permission
+                && (matches!(
+                    self.custom.rules.get(&(parent, child)),
+                    Some((custom::Mode::Append, _))
+                ) || root_prefix.as_ref().is_some_and(|prefix| {
+                    let name = self.nodes[child].name();
+                    self.custom.local_roots.contains(&child)
+                        && !self.custom.hidden.contains(name)
+                        && name.to_lowercase().starts_with(prefix)
+                }))
+        })
     }
     fn suggestions_within(
         &self,
@@ -1169,7 +1179,8 @@ impl Dispatcher {
             if self.nodes[child].permission > permission {
                 continue;
             }
-            let remote = matches!(self.nodes[child].suggests, Some(Suggests::AskServer));
+            let remote = matches!(self.nodes[child].suggests, Some(Suggests::AskServer))
+                && !(parent == 0 && direct && self.custom.local_roots.contains(&child));
             let rule = direct
                 .then(|| self.custom.rules.get(&(parent, child)))
                 .flatten()

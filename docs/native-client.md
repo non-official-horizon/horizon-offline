@@ -224,8 +224,10 @@ own. An exact address profile takes precedence. IPv6 files use `~ipv6-`
 followed by the address as 32 lowercase hexadecimal digits, then `.PORT.json`.
 For server arguments, use the exact names from the server's command tree.
 `replace` with an empty list suppresses the argument's suggestions. Added
-commands can fill gaps in an incomplete server tree; rules for absent paths
-are otherwise skipped. Profiles affect chat completion only. Enter sends
+commands stay available even if the server does not return completions. When
+an added command defines arguments, those arguments take precedence for chat
+completion; a name-only entry keeps any arguments announced by the server.
+Rules for absent paths are skipped. Profiles affect chat completion only. Enter sends
 the resulting command as usual, and the server still decides what it accepts.
 
 ### Discord Rich Presence

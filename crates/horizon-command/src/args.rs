@@ -46,6 +46,8 @@ pub enum ArgType {
         max: f64,
     },
     Word,
+    /// An unquoted Unicode word in a local completion profile.
+    ProfileWord,
     Str,
     Greedy,
     Entity {
@@ -1090,6 +1092,13 @@ impl ArgType {
                 Arg::Double(v)
             }
             ArgType::Word => Arg::Str(reader.read_unquoted_string().to_owned()),
+            ArgType::ProfileWord => {
+                let start = reader.cursor;
+                while reader.can_read() && crate::custom::word_character(reader.peek()) {
+                    reader.skip();
+                }
+                Arg::Str(reader.string[start..reader.cursor].to_owned())
+            }
             ArgType::Str => Arg::Str(reader.read_string()?),
             ArgType::Greedy => {
                 let s = reader.remaining().to_owned();

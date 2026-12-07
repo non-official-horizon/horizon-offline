@@ -124,6 +124,52 @@ fn profile_append_merges_utf16_replies_without_clobbering_an_applied_completion(
 }
 
 #[test]
+fn added_profile_command_completes_without_a_server_reply() {
+    use crate::command::{ArgType, Dispatcher, Suggests, custom::Profile};
+    use winit::keyboard::KeyCode as K;
+
+    let font = font();
+    let m = Measure(&font);
+    let registries = Registries::default();
+    let mut server = Dispatcher::new();
+    let catch_all = server.argument(0, "command", ArgType::Greedy);
+    server.suggests(catch_all, Suggests::AskServer);
+    let gm = server.literal(0, "gm");
+    let mode = server.argument(gm, "serverMode", ArgType::Word);
+    server.suggests(mode, Suggests::AskServer);
+
+    let profile: Profile = serde_json::from_str(
+        r#"{
+            "version": 1,
+            "add": [{"command": "gm", "arguments": [
+                {"name": "mode", "type": "word", "suggestions": ["creative"]}
+            ]}]
+        }"#,
+    )
+    .unwrap();
+    let tree = profile.compile(server);
+    let commands = Commands {
+        dispatcher: &tree,
+        registries: &registries,
+    };
+    let mut screen = ChatScreen::new(&m, &commands, "", false, 0, 640, 360, full());
+    screen.type_text(&m, &commands, "/g");
+    let (id, request) = screen
+        .take_request()
+        .expect("the catch-all still asks the server");
+    assert_eq!(request, "/g");
+    assert_eq!(screen.pending.as_ref().unwrap().1[0].text, "gm");
+    screen.server_suggestions(&m, &commands, id, (0, 0), Vec::new());
+    screen.key(&m, &commands, &[], K::Tab, false, false);
+    assert_eq!(screen.value(), "/gm");
+
+    screen.type_text(&m, &commands, " cr");
+    assert!(screen.take_request().is_none());
+    screen.key(&m, &commands, &[], K::Tab, false, false);
+    assert_eq!(screen.value(), "/gm creative");
+}
+
+#[test]
 fn clicked_suggestion_reports_the_actual_length_limited_input() {
     use winit::keyboard::KeyCode as K;
     let font = font();
