@@ -271,6 +271,7 @@
   "horizon.commands.alias": "Dirección del alias",
   "horizon.commands.path": "Ruta del argumento (p. ej., /warp <destino>)",
   "horizon.commands.value": "Sugerencia",
+  "horizon.commands.online_players": "Sugerir jugadores conectados",
   "horizon.commands.append": "Modo: añadir a las sugerencias",
   "horizon.commands.replace": "Modo: reemplazar sugerencias",
   "horizon.commands.replace_empty": "Una lista vacía oculta todas las sugerencias de este argumento.",

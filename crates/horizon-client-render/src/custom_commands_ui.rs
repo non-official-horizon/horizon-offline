@@ -51,6 +51,8 @@ enum Action {
     Edit(Item, Option<usize>),
     Remove(Item, usize),
     Mode(usize),
+    ArgumentPlayers(usize, usize),
+    RulePlayers(usize),
     Submit,
     Save,
     Delete,
@@ -124,6 +126,19 @@ fn tr(key: &str) -> Text {
 
 fn single(label: &str, action: Action) -> Row {
     ((tr(label), action), None)
+}
+
+fn players_toggle(enabled: bool, action: Action) -> Row {
+    (
+        (
+            Text::option_name_value(
+                tr("horizon.commands.online_players"),
+                tr(if enabled { "options.on" } else { "options.off" }),
+            ),
+            action,
+        ),
+        None,
+    )
 }
 
 fn command_name(input: &str) -> &str {
@@ -364,15 +379,22 @@ impl Editor {
                 }))
                 .collect()
             }
-            View::Argument(c, a) => std::iter::once((
-                (
-                    Text::literal(format!("<{}>", self.profile.add[c].arguments[a].name)),
-                    Action::Edit(Item::Argument(c), Some(a)),
-                ),
-                None,
-            ))
-            .chain(self.list_rows(Item::ArgumentValue(c, a)))
-            .collect(),
+            View::Argument(c, a) => {
+                let argument = &self.profile.add[c].arguments[a];
+                [
+                    (
+                        (
+                            Text::literal(format!("<{}>", argument.name)),
+                            Action::Edit(Item::Argument(c), Some(a)),
+                        ),
+                        None,
+                    ),
+                    players_toggle(argument.online_players, Action::ArgumentPlayers(c, a)),
+                ]
+                .into_iter()
+                .chain(self.list_rows(Item::ArgumentValue(c, a)))
+                .collect()
+            }
             View::Rules => std::iter::once(single(
                 "horizon.commands.add",
                 Action::Edit(Item::Rule, None),
@@ -407,6 +429,10 @@ impl Editor {
                         Mode::Replace => "horizon.commands.replace",
                     },
                     Action::Mode(r),
+                )))
+                .chain(std::iter::once(players_toggle(
+                    rule.online_players,
+                    Action::RulePlayers(r),
                 )))
                 .chain(self.list_rows(Item::RuleValue(r)))
                 .collect()
@@ -612,6 +638,14 @@ impl Editor {
                 } else {
                     Mode::Append
                 };
+            }
+            Action::ArgumentPlayers(c, a) => {
+                let enabled = &mut self.profile.add[c].arguments[a].online_players;
+                *enabled = !*enabled;
+            }
+            Action::RulePlayers(r) => {
+                let enabled = &mut self.profile.suggestions[r].online_players;
+                *enabled = !*enabled;
             }
             Action::Submit => self.submit(),
             Action::Save => {
@@ -886,7 +920,7 @@ impl Hosted for Editor {
                 if self.missing_paths.contains(&rule.path) {
                     return Some(tr("horizon.commands.path_unavailable"));
                 }
-                if rule.mode == Mode::Replace && rule.values.is_empty() {
+                if rule.mode == Mode::Replace && rule.values.is_empty() && !rule.online_players {
                     return Some(tr("horizon.commands.replace_empty"));
                 }
             }

@@ -1300,6 +1300,24 @@ impl Game<'_> {
         }
     }
 
+    pub(super) fn refresh_profile_players(&mut self) {
+        let Some(screen) = &self.ui.chat_screen else {
+            return;
+        };
+        if !chat_completion_tree(&self.remote).has_profile_player_suggestions() {
+            return;
+        }
+        if let Some(names) = self.remote_online_names()
+            && names != self.ui.registries.players
+        {
+            let command = screen.input.value.starts_with('/');
+            self.ui.registries.players = names;
+            if command {
+                self.refresh_custom_chat_tree();
+            }
+        }
+    }
+
     /// Text typed into the chat box (control socket `chat`).
     pub(super) fn chat_type(&mut self, text: &str) {
         let m = Measure(&self.gui.atlas.font);

@@ -786,7 +786,7 @@ struct CustomSuggestions {
     enabled: bool,
     hidden: std::collections::HashSet<String>,
     local_roots: std::collections::HashSet<usize>,
-    rules: std::collections::HashMap<(usize, usize), (custom::Mode, Vec<String>)>,
+    rules: std::collections::HashMap<(usize, usize), custom::SuggestionPolicy>,
 }
 impl Default for Dispatcher {
     fn default() -> Self {
@@ -1121,6 +1121,10 @@ impl Dispatcher {
         self.custom.enabled
     }
 
+    pub fn has_profile_player_suggestions(&self) -> bool {
+        self.custom.rules.values().any(|rule| rule.online_players)
+    }
+
     /// Show matching profile commands and append rules without waiting for the server.
     pub fn shows_local_suggestions_at(
         &self,
@@ -1139,15 +1143,17 @@ impl Dispatcher {
             .then(|| parse.input[start.min(cursor)..cursor].to_lowercase());
         self.nodes[parent].children.iter().any(|&child| {
             self.nodes[child].permission <= reg.permission
-                && (matches!(
-                    self.custom.rules.get(&(parent, child)),
-                    Some((custom::Mode::Append, _))
-                ) || root_prefix.as_ref().is_some_and(|prefix| {
-                    let name = self.nodes[child].name();
-                    self.custom.local_roots.contains(&child)
-                        && !self.custom.hidden.contains(name)
-                        && name.to_lowercase().starts_with(prefix)
-                }))
+                && (self
+                    .custom
+                    .rules
+                    .get(&(parent, child))
+                    .is_some_and(|rule| rule.mode == custom::Mode::Append)
+                    || root_prefix.as_ref().is_some_and(|prefix| {
+                        let name = self.nodes[child].name();
+                        self.custom.local_roots.contains(&child)
+                            && !self.custom.hidden.contains(name)
+                            && name.to_lowercase().starts_with(prefix)
+                    }))
         })
     }
     fn suggestions_within(
@@ -1184,11 +1190,14 @@ impl Dispatcher {
             let rule = direct
                 .then(|| self.custom.rules.get(&(parent, child)))
                 .flatten()
-                .filter(|(mode, _)| !(*mode == custom::Mode::Replace && remote && ambiguous));
+                .filter(|rule| !(rule.mode == custom::Mode::Replace && remote && ambiguous));
             let mut builder = SuggestionsBuilder::new(truncated, start);
-            if let Some((mode, values)) = rule {
-                builder.suggest_matching(values.iter().map(String::as_str));
-                if *mode == custom::Mode::Replace {
+            if let Some(rule) = rule {
+                builder.suggest_matching(rule.values.iter().map(String::as_str));
+                if rule.online_players {
+                    Suggests::OnlinePlayers.suggest(&mut builder, reg, &parse.context);
+                }
+                if rule.mode == custom::Mode::Replace {
                     all.extend(builder.out);
                     continue;
                 }

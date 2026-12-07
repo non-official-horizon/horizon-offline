@@ -261,6 +261,7 @@
   "horizon.commands.alias": "Alias address",
   "horizon.commands.path": "Argument path (e.g. /warp <destination>)",
   "horizon.commands.value": "Suggestion",
+  "horizon.commands.online_players": "Suggest Online Players",
   "horizon.commands.append": "Mode: Add to suggestions",
   "horizon.commands.replace": "Mode: Replace suggestions",
   "horizon.commands.replace_empty": "An empty replacement list hides all suggestions for this argument.",

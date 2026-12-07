@@ -1092,6 +1092,10 @@ impl ArgType {
                 Arg::Double(v)
             }
             ArgType::Word => Arg::Str(reader.read_unquoted_string().to_owned()),
+            // The online-player provider quotes names that need it.
+            ArgType::ProfileWord if matches!(reader.peek(), '"' | '\'') => {
+                Arg::Str(reader.read_string()?)
+            }
             ArgType::ProfileWord => {
                 let start = reader.cursor;
                 while reader.can_read() && crate::custom::word_character(reader.peek()) {

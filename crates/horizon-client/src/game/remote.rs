@@ -5537,6 +5537,9 @@ impl Game<'_> {
                         }
                     }
                 }
+                if p.actions & 1 != 0 {
+                    self.refresh_profile_players();
+                }
             }
             C::PlayerInfoRemove(p) => {
                 if let Some(r) = self.remote.as_mut() {
@@ -5550,6 +5553,7 @@ impl Game<'_> {
                         r.attachments.remove(&Holder::Player(u));
                     }
                 }
+                self.refresh_profile_players();
             }
             C::TabList(p) => {
                 // handleTabListCustomisation: empty text clears it.

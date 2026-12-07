@@ -222,8 +222,12 @@ The editor uses the same JSON files you can edit by hand in
 Aliases share the same profile and inherit its port unless they specify their
 own. An exact address profile takes precedence. IPv6 files use `~ipv6-`
 followed by the address as 32 lowercase hexadecimal digits, then `.PORT.json`.
+Turn on **Suggest Online Players** when editing an added argument or a
+suggestion rule to include names from the server's current player list along
+with any fixed values. In JSON this is `"online_players": true` on the
+argument or rule.
 For server arguments, use the exact names from the server's command tree.
-`replace` with an empty list suppresses the argument's suggestions. Added
+`replace` with no values or online players suppresses the argument's suggestions. Added
 commands stay available even if the server does not return completions. When
 an added command defines arguments, those arguments take precedence for chat
 completion; a name-only entry keeps any arguments announced by the server.

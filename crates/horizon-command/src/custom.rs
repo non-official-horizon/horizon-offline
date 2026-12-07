@@ -158,6 +158,8 @@ pub struct AddedArgument {
     pub kind: ArgumentType,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub suggestions: Vec<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub online_players: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -174,6 +176,19 @@ pub struct Rule {
     pub path: String,
     pub mode: Mode,
     pub values: Vec<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub online_players: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct SuggestionPolicy {
+    pub mode: Mode,
+    pub values: Vec<String>,
+    pub online_players: bool,
 }
 
 pub fn valid_literal(value: &str) -> bool {
@@ -313,9 +328,14 @@ impl Profile {
             tree.custom.local_roots.insert(parent);
             for arg in &command.arguments {
                 let child = tree.argument(parent, &arg.name, ArgType::ProfileWord);
-                tree.custom
-                    .rules
-                    .insert((parent, child), (Mode::Replace, arg.suggestions.clone()));
+                tree.custom.rules.insert(
+                    (parent, child),
+                    SuggestionPolicy {
+                        mode: Mode::Replace,
+                        values: arg.suggestions.clone(),
+                        online_players: arg.online_players,
+                    },
+                );
                 parent = child;
             }
         }
@@ -323,16 +343,23 @@ impl Profile {
             let Some(edge) = rule_edge(&tree, &rule.path) else {
                 continue;
             };
-            if let Some((_, values)) = tree.custom.rules.get_mut(&edge) {
+            if let Some(policy) = tree.custom.rules.get_mut(&edge) {
                 if rule.mode == Mode::Append {
-                    values.extend(rule.values.iter().cloned());
+                    policy.values.extend(rule.values.iter().cloned());
+                    policy.online_players |= rule.online_players;
                 } else {
-                    values.clone_from(&rule.values);
+                    policy.values.clone_from(&rule.values);
+                    policy.online_players = rule.online_players;
                 }
             } else {
-                tree.custom
-                    .rules
-                    .insert(edge, (rule.mode, rule.values.clone()));
+                tree.custom.rules.insert(
+                    edge,
+                    SuggestionPolicy {
+                        mode: rule.mode,
+                        values: rule.values.clone(),
+                        online_players: rule.online_players,
+                    },
+                );
             }
         }
         tree
@@ -688,6 +715,49 @@ mod tests {
             assert_eq!(suggestions.len(), 1, "{input}");
             assert_eq!(suggestions[0].apply(input), expected);
         }
+    }
+
+    #[test]
+    fn profile_arguments_and_rules_suggest_the_current_players() {
+        let profile: Profile = serde_json::from_str(
+            r#"{
+                "version": 1,
+                "add": [{"command": "invite", "arguments": [
+                    {"name": "player", "type": "word", "online_players": true,
+                     "suggestions": ["Guest"]},
+                    {"name": "role", "type": "word", "suggestions": ["member"]}
+                ]}],
+                "suggestions": [{
+                    "path": "/msg <target>", "mode": "replace", "values": [],
+                    "online_players": true
+                }]
+            }"#,
+        )
+        .unwrap();
+        let mut server = Dispatcher::new();
+        let msg = server.literal(0, "msg");
+        let target = server.argument(msg, "target", ArgType::Str);
+        server.suggests(target, Suggests::AskServer);
+        let tree = profile.compile(server);
+        let suggestions = |input: &str, players: &[&str]| {
+            let registries = Registries {
+                players: players.iter().map(|name| (*name).to_owned()).collect(),
+                ..Registries::default()
+            };
+            let parse = tree.parse_at(input, 1, &registries);
+            let (_, items, ask) = tree.client_suggestions_asking(&parse, input.len(), &registries);
+            assert!(!ask);
+            items.into_iter().map(|item| item.text).collect::<Vec<_>>()
+        };
+
+        assert_eq!(
+            suggestions("/invite ", &["Alex", "Guest"]),
+            ["Alex", "Guest"]
+        );
+        assert_eq!(suggestions("/msg A", &["Alex", "Sam"]), ["Alex"]);
+        assert!(suggestions("/msg A", &["Sam"]).is_empty());
+        assert_eq!(suggestions("/invite B", &["Bob Jr"]), ["\"Bob Jr\""]);
+        assert_eq!(suggestions("/invite \"Bob Jr\" m", &["Bob Jr"]), ["member"]);
     }
 
     #[test]
