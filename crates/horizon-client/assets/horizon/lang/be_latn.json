@@ -8,5 +8,7 @@
   "horizon.hacks.expanded": "Katehoryja adkrytaja",
   "horizon.hacks.collapsed": "Katehoryja zakrytaja",
   "horizon.hacks.animations": "Animacyi mieniu modulaŭ",
-  "horizon.hacks.animations.tooltip": "Animavać mieniu modulaŭ pry adkryćci abo zakryćci."
+  "horizon.hacks.animations.tooltip": "Animavać mieniu modulaŭ pry adkryćci abo zakryćci.",
+  "horizon.hacks.xray": "Рэнтгенаўскі",
+  "horizon.hacks.xray.tooltip": "Высвечвае бліжэйшыя руды праз сцены."
 }

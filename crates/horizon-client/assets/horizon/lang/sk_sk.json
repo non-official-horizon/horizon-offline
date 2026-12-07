@@ -926,5 +926,10 @@
   "horizon.recipe_transfer.missing": "Chýbajúce položky",
   "horizon.recipe_transfer.no_room": "Zásoby sú plné",
   "horizon.recipe_transfer.unavailable": "Recept nezodpovedá tomuto menu",
-  "horizon.recipe_transfer.unsupported": "Server vyžaduje známy recept"
+  "horizon.recipe_transfer.unsupported": "Server vyžaduje známy recept",
+  "horizon.hacks.xray.tooltip": "Zvýrazňuje blízke rudy cez steny.",
+  "horizon.hacks.keybind.enable": "Povoliť klávesnicu: %s",
+  "horizon.hacks.keybind.assign": "Kľúč: %s",
+  "horizon.hacks.keybind.capture": "Stlačte kláves",
+  "horizon.hacks.keybind.reserved": "Tento kláves otvorí menu modulu."
 }

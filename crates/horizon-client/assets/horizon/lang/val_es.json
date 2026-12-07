@@ -908,5 +908,11 @@
   "horizon.graphics.entities": "Entitats",
   "horizon.graphics.clumps": "Agrupa elements i XP junts",
   "horizon.graphics.clumps.tooltip": "Combina les piles d'elements coincidents propers i els orbes d'XP i elimina el retard de recollida d'XP als mons que allotjeu.",
-  "horizon.graphics.clumps.host_only": "Només l'amfitrió pot canviar aquesta configuració."
+  "horizon.graphics.clumps.host_only": "Només l'amfitrió pot canviar aquesta configuració.",
+  "horizon.hacks.xray": "Raigs X",
+  "horizon.hacks.xray.tooltip": "Destaca els minerals propers a través de les parets.",
+  "horizon.hacks.keybind.enable": "Activa la combinació de tecles: %s",
+  "horizon.hacks.keybind.assign": "Clau: %s",
+  "horizon.hacks.keybind.capture": "Premeu una tecla",
+  "horizon.hacks.keybind.reserved": "Aquesta tecla obre el menú del mòdul."
 }

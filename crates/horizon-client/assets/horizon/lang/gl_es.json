@@ -939,5 +939,11 @@
   "horizon.recipe_transfer.missing": "Elementos que faltan",
   "horizon.recipe_transfer.no_room": "Inventario cheo",
   "horizon.recipe_transfer.unavailable": "A receita non encaixa neste menú",
-  "horizon.recipe_transfer.unsupported": "O servidor require unha receita coñecida"
+  "horizon.recipe_transfer.unsupported": "O servidor require unha receita coñecida",
+  "horizon.hacks.xray": "Raios X",
+  "horizon.hacks.xray.tooltip": "Destaca minerais próximos a través de muros.",
+  "horizon.hacks.keybind.enable": "Activar combinación de teclas: %s",
+  "horizon.hacks.keybind.assign": "Clave: %s",
+  "horizon.hacks.keybind.capture": "Preme unha tecla",
+  "horizon.hacks.keybind.reserved": "Esta tecla abre o menú do módulo."
 }

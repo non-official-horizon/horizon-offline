@@ -968,5 +968,11 @@
   "horizon.recipe_transfer.missing": "ಕಾಣೆಯಾದ ವಸ್ತುಗಳು",
   "horizon.recipe_transfer.no_room": "ದಾಸ್ತಾನು ತುಂಬಿದೆ",
   "horizon.recipe_transfer.unavailable": "ಪಾಕವಿಧಾನ ಈ ಮೆನುಗೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ",
-  "horizon.recipe_transfer.unsupported": "ಸರ್ವರ್‌ಗೆ ತಿಳಿದಿರುವ ಪಾಕವಿಧಾನದ ಅಗತ್ಯವಿದೆ"
+  "horizon.recipe_transfer.unsupported": "ಸರ್ವರ್‌ಗೆ ತಿಳಿದಿರುವ ಪಾಕವಿಧಾನದ ಅಗತ್ಯವಿದೆ",
+  "horizon.hacks.xray": "ಎಕ್ಸ್-ರೇ",
+  "horizon.hacks.xray.tooltip": "ಗೋಡೆಗಳ ಮೂಲಕ ಹತ್ತಿರದ ಅದಿರುಗಳನ್ನು ಹೈಲೈಟ್ ಮಾಡುತ್ತದೆ.",
+  "horizon.hacks.keybind.enable": "ಕೀಬೈಂಡ್ ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಿ: %s",
+  "horizon.hacks.keybind.assign": "ಕೀ: %s",
+  "horizon.hacks.keybind.capture": "ಒಂದು ಕೀಲಿಯನ್ನು ಒತ್ತಿರಿ",
+  "horizon.hacks.keybind.reserved": "ಈ ಕೀಲಿಯು ಮಾಡ್ಯೂಲ್ ಮೆನುವನ್ನು ತೆರೆಯುತ್ತದೆ."
 }

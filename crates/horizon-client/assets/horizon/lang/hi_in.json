@@ -972,5 +972,11 @@
   "horizon.recipe_transfer.missing": "गुम वस्तुएँ",
   "horizon.recipe_transfer.no_room": "इन्वेंट्री पूर्ण",
   "horizon.recipe_transfer.unavailable": "रेसिपी इस मेनू में फिट नहीं बैठती",
-  "horizon.recipe_transfer.unsupported": "सर्वर को एक ज्ञात नुस्खा की आवश्यकता है"
+  "horizon.recipe_transfer.unsupported": "सर्वर को एक ज्ञात नुस्खा की आवश्यकता है",
+  "horizon.hacks.xray": "एक्स-रे",
+  "horizon.hacks.xray.tooltip": "दीवारों के माध्यम से आस-पास के अयस्कों को हाइलाइट करें।",
+  "horizon.hacks.keybind.enable": "कीबाइंड सक्षम करें: %s",
+  "horizon.hacks.keybind.assign": "कुंजी: %s",
+  "horizon.hacks.keybind.capture": "एक कुंजी दबाएँ",
+  "horizon.hacks.keybind.reserved": "यह कुंजी मॉड्यूल मेनू खोलती है।"
 }

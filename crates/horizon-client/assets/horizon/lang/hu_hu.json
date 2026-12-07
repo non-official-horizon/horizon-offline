@@ -924,5 +924,11 @@
   "horizon.recipe_transfer.missing": "Hiányzó elemek",
   "horizon.recipe_transfer.no_room": "A készlet megtelt",
   "horizon.recipe_transfer.unavailable": "A recept nem illik ebbe a menübe",
-  "horizon.recipe_transfer.unsupported": "A szervernek ismert receptre van szüksége"
+  "horizon.recipe_transfer.unsupported": "A szervernek ismert receptre van szüksége",
+  "horizon.hacks.xray": "Röntgen",
+  "horizon.hacks.xray.tooltip": "A falakon keresztül kiemeli a közeli érceket.",
+  "horizon.hacks.keybind.enable": "Billentyűkombináció engedélyezése: %s",
+  "horizon.hacks.keybind.assign": "Kulcs: %s",
+  "horizon.hacks.keybind.capture": "Nyomjon meg egy gombot",
+  "horizon.hacks.keybind.reserved": "Ez a gomb megnyitja a modul menüjét."
 }

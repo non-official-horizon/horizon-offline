@@ -943,5 +943,11 @@
   "horizon.recipe_transfer.missing": "Στοιχεία που λείπουν",
   "horizon.recipe_transfer.no_room": "Πλήρες απόθεμα",
   "horizon.recipe_transfer.unavailable": "Η συνταγή δεν ταιριάζει σε αυτό το μενού",
-  "horizon.recipe_transfer.unsupported": "Ο διακομιστής απαιτεί μια γνωστή συνταγή"
+  "horizon.recipe_transfer.unsupported": "Ο διακομιστής απαιτεί μια γνωστή συνταγή",
+  "horizon.hacks.xray": "Ακτινογραφία",
+  "horizon.hacks.xray.tooltip": "Τονίζει τα κοντινά μεταλλεύματα μέσα από τοίχους.",
+  "horizon.hacks.keybind.enable": "Ενεργοποίηση keybind: %s",
+  "horizon.hacks.keybind.assign": "Κλειδί: %s",
+  "horizon.hacks.keybind.capture": "Πατήστε ένα πλήκτρο",
+  "horizon.hacks.keybind.reserved": "Αυτό το πλήκτρο ανοίγει το μενού της μονάδας."
 }

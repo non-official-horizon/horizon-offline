@@ -960,5 +960,11 @@
   "horizon.recipe_transfer.missing": "Eksik Öğeler",
   "horizon.recipe_transfer.no_room": "Envanter dolu",
   "horizon.recipe_transfer.unavailable": "Tarif bu menüye uymuyor",
-  "horizon.recipe_transfer.unsupported": "Sunucu bilinen bir tarif gerektiriyor"
+  "horizon.recipe_transfer.unsupported": "Sunucu bilinen bir tarif gerektiriyor",
+  "horizon.hacks.xray": "Röntgen",
+  "horizon.hacks.xray.tooltip": "Yakındaki cevherleri duvarlar aracılığıyla vurgular.",
+  "horizon.hacks.keybind.enable": "Tuş bağlamayı etkinleştir: %s",
+  "horizon.hacks.keybind.assign": "Anahtar: %s",
+  "horizon.hacks.keybind.capture": "Bir tuşa basın",
+  "horizon.hacks.keybind.reserved": "Bu tuş modül menüsünü açar."
 }

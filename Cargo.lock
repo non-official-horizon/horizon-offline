@@ -1321,6 +1321,9 @@ dependencies = [
  "horizon-core",
  "horizon-protocol",
  "horizon-world",
+ "idna",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

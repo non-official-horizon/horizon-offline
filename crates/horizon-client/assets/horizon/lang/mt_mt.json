@@ -888,5 +888,10 @@
   "horizon.recipe_transfer.missing": "Oġġetti Neqsin",
   "horizon.recipe_transfer.no_room": "Inventarju sħiħ",
   "horizon.recipe_transfer.unavailable": "Ir-riċetta ma tidħolx f'dan il-menu",
-  "horizon.recipe_transfer.unsupported": "Server jeħtieġ riċetta magħrufa"
+  "horizon.recipe_transfer.unsupported": "Server jeħtieġ riċetta magħrufa",
+  "horizon.hacks.xray.tooltip": "Jenfasizza minerali fil-qrib permezz tal-ħitan.",
+  "horizon.hacks.keybind.enable": "Ippermetti keybind: %s",
+  "horizon.hacks.keybind.assign": "Ċavetta: %s",
+  "horizon.hacks.keybind.capture": "Agħfas ċavetta",
+  "horizon.hacks.keybind.reserved": "Din iċ-ċavetta tiftaħ il-menu tal-modulu."
 }

@@ -968,5 +968,11 @@
   "horizon.recipe_transfer.missing": "Суох маллар",
   "horizon.recipe_transfer.no_room": "Инвентарь толору",
   "horizon.recipe_transfer.unavailable": "Рецепт бу менюҕа сөп түбэспэт",
-  "horizon.recipe_transfer.unsupported": "Серверга биллэр рецепт ирдэнэр"
+  "horizon.recipe_transfer.unsupported": "Серверга биллэр рецепт ирдэнэр",
+  "horizon.hacks.xray": "Рентген",
+  "horizon.hacks.xray.tooltip": "Чугас баар рудалары истиэнэлэр нөҥүө көрдөрөр.",
+  "horizon.hacks.keybind.enable": "Клавишалары холбоо: %s",
+  "horizon.hacks.keybind.assign": "Күлүүс: %s",
+  "horizon.hacks.keybind.capture": "Клавиша баттаа",
+  "horizon.hacks.keybind.reserved": "Бу клавиша модуль менютун арыйар."
 }

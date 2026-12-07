@@ -944,5 +944,11 @@
   "horizon.recipe_transfer.missing": "Yo'qolgan elementlar",
   "horizon.recipe_transfer.no_room": "Inventar to'la",
   "horizon.recipe_transfer.unavailable": "Retsept ushbu menyuga mos kelmaydi",
-  "horizon.recipe_transfer.unsupported": "Server ma'lum retseptni talab qiladi"
+  "horizon.recipe_transfer.unsupported": "Server ma'lum retseptni talab qiladi",
+  "horizon.hacks.xray": "Rentgen nurlari",
+  "horizon.hacks.xray.tooltip": "Devorlar orqali yaqin atrofdagi rudalarni ta'kidlaydi.",
+  "horizon.hacks.keybind.enable": "Klaviaturani yoqish: %s",
+  "horizon.hacks.keybind.assign": "Kalit: %s",
+  "horizon.hacks.keybind.capture": "Bir tugmani bosing",
+  "horizon.hacks.keybind.reserved": "Bu tugma modul menyusini ochadi."
 }

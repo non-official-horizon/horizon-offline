@@ -970,5 +970,11 @@
   "horizon.recipe_transfer.missing": "காணாமல் போன பொருட்கள்",
   "horizon.recipe_transfer.no_room": "சரக்கு நிரம்பியது",
   "horizon.recipe_transfer.unavailable": "செய்முறை இந்த மெனுவுக்கு பொருந்தாது",
-  "horizon.recipe_transfer.unsupported": "சேவையகத்திற்கு தெரிந்த செய்முறை தேவை"
+  "horizon.recipe_transfer.unsupported": "சேவையகத்திற்கு தெரிந்த செய்முறை தேவை",
+  "horizon.hacks.xray": "எக்ஸ்-ரே",
+  "horizon.hacks.xray.tooltip": "சுவர்கள் வழியாக அருகிலுள்ள தாதுக்களை முன்னிலைப்படுத்துகிறது.",
+  "horizon.hacks.keybind.enable": "விசைப் பிணைப்பை இயக்கு: %s",
+  "horizon.hacks.keybind.assign": "விசை: %s",
+  "horizon.hacks.keybind.capture": "ஒரு விசையை அழுத்தவும்",
+  "horizon.hacks.keybind.reserved": "இந்த விசை தொகுதி மெனுவை திறக்கிறது."
 }

@@ -977,5 +977,11 @@
   "horizon.recipe_transfer.missing": "Відсутні предмети",
   "horizon.recipe_transfer.no_room": "Інвентар повний",
   "horizon.recipe_transfer.unavailable": "Рецепт не підходить до цього меню",
-  "horizon.recipe_transfer.unsupported": "Для сервера потрібен відомий рецепт"
+  "horizon.recipe_transfer.unsupported": "Для сервера потрібен відомий рецепт",
+  "horizon.hacks.xray": "рентген",
+  "horizon.hacks.xray.tooltip": "Підсвічує сусідні руди крізь стіни.",
+  "horizon.hacks.keybind.enable": "Увімкнути прив’язку клавіш: %s",
+  "horizon.hacks.keybind.assign": "Ключ: %s",
+  "horizon.hacks.keybind.capture": "Натисніть клавішу",
+  "horizon.hacks.keybind.reserved": "Ця клавіша відкриває меню модуля."
 }

@@ -8,5 +8,7 @@
   "horizon.hacks.expanded": "Nchaú",
   "horizon.hacks.collapsed": "Tun",
   "horizon.hacks.animations": "Juadathu menu",
-  "horizon.hacks.animations.tooltip": "Juadathu kuan menu."
+  "horizon.hacks.animations.tooltip": "Juadathu kuan menu.",
+  "horizon.hacks.xray": "Rentgen",
+  "horizon.hacks.xray.tooltip": "Podświetla pobliskie rudy przez ściany."
 }

@@ -946,5 +946,11 @@
   "horizon.recipe_transfer.missing": "Articoli mancanti",
   "horizon.recipe_transfer.no_room": "Inventari cumplet",
   "horizon.recipe_transfer.unavailable": "La ricetta la se adata minga a chestu menù",
-  "horizon.recipe_transfer.unsupported": "El server g’ha bisogn de una ricetta famusa"
+  "horizon.recipe_transfer.unsupported": "El server g’ha bisogn de una ricetta famusa",
+  "horizon.hacks.xray": "Ragg X",
+  "horizon.hacks.xray.tooltip": "Mett en evidenza i minerai visin travers di paré.",
+  "horizon.hacks.keybind.enable": "Abilita el ligament di tast: %s",
+  "horizon.hacks.keybind.assign": "Ciaf: %s",
+  "horizon.hacks.keybind.capture": "Premi un tast",
+  "horizon.hacks.keybind.reserved": "Chestu tast derva el menù del modül."
 }

@@ -157,10 +157,7 @@ impl SignIn {
             return;
         };
         manager.refresh();
-        let signed_in = match &result {
-            Ok(Key::Ely { uuid }) => Some(*uuid),
-            _ => None,
-        };
+        let signed_in = result.as_ref().ok().and_then(Key::online_profile);
         let active_microsoft = matches!(&result, Ok(Key::Microsoft { uuid }) if Some(*uuid) == options.active_microsoft);
         title.accounts_finished(manager, result);
         options.sync_account_avatars(signed_in);
@@ -261,7 +258,7 @@ impl super::Options {
         );
     }
 
-    pub(super) fn sync_account_avatars(&self, signed_in: Option<u128>) {
+    pub(super) fn sync_account_avatars(&self, signed_in: Option<(Provider, u128)>) {
         if !self.accounts_available() {
             return;
         }
@@ -271,8 +268,9 @@ impl super::Options {
         if manager.read_error().is_some() {
             return;
         }
-        let mut ids: Vec<_> = manager.ely_account_ids().collect();
-        if let Some(index) = ids.iter().position(|id| Some(*id) == self.active_ely) {
+        let mut ids: Vec<_> = manager.online_profiles().collect();
+        let active = self.active_account().online_profile();
+        if let Some(index) = ids.iter().position(|id| Some(*id) == active) {
             ids.swap(0, index);
         }
         avatars.sync_accounts(ids, signed_in);

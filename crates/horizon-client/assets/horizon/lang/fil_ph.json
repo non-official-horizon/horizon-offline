@@ -877,5 +877,10 @@
   "horizon.recipe_transfer.missing": "Mga Nawawalang Item",
   "horizon.recipe_transfer.no_room": "Puno ang imbentaryo",
   "horizon.recipe_transfer.unavailable": "Hindi kasya ang recipe sa menu na ito",
-  "horizon.recipe_transfer.unsupported": "Nangangailangan ang server ng kilalang recipe"
+  "horizon.recipe_transfer.unsupported": "Nangangailangan ang server ng kilalang recipe",
+  "horizon.hacks.xray.tooltip": "Itina-highlight ang mga kalapit na ores sa pamamagitan ng mga dingding.",
+  "horizon.hacks.keybind.enable": "Paganahin ang keybind: %s",
+  "horizon.hacks.keybind.assign": "Susi: %s",
+  "horizon.hacks.keybind.capture": "Pindutin ang isang key",
+  "horizon.hacks.keybind.reserved": "Binubuksan ng key na ito ang menu ng module."
 }

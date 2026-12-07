@@ -8,5 +8,7 @@
   "horizon.hacks.expanded": "類展",
   "horizon.hacks.collapsed": "類收",
   "horizon.hacks.animations": "模組選單動畫",
-  "horizon.hacks.animations.tooltip": "開閉模組選單時顯動畫。"
+  "horizon.hacks.animations.tooltip": "開閉模組選單時顯動畫。",
+  "horizon.hacks.xray": "X射线",
+  "horizon.hacks.xray.tooltip": "透过墙壁突出显示附近的矿石。"
 }

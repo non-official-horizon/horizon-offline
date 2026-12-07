@@ -947,5 +947,11 @@
   "horizon.graphics.entities": "實體",
   "horizon.graphics.clumps": "將物品和 XP 聚集在一起",
   "horizon.graphics.clumps.tooltip": "合併附近匹配的物品堆疊和 XP 球，並消除您所在世界中的 XP 拾取延遲。",
-  "horizon.graphics.clumps.host_only": "只有主機可以更改此設定。"
+  "horizon.graphics.clumps.host_only": "只有主機可以更改此設定。",
+  "horizon.hacks.xray": "X射線",
+  "horizon.hacks.xray.tooltip": "透過牆壁突出顯示附近的礦石。",
+  "horizon.hacks.keybind.enable": "啟用按鍵綁定：%s",
+  "horizon.hacks.keybind.assign": "鑰匙：%s",
+  "horizon.hacks.keybind.capture": "按一個鍵",
+  "horizon.hacks.keybind.reserved": "該鍵打開模組選單。"
 }

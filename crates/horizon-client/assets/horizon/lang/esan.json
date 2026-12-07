@@ -8,5 +8,7 @@
   "horizon.hacks.expanded": "Categoría abierta",
   "horizon.hacks.collapsed": "Categoría serrá",
   "horizon.hacks.animations": "Animasionè der menú de módulo",
-  "horizon.hacks.animations.tooltip": "Anima er menú de módulo cuando se abre o se sierra."
+  "horizon.hacks.animations.tooltip": "Anima er menú de módulo cuando se abre o se sierra.",
+  "horizon.hacks.xray": "rayos x",
+  "horizon.hacks.xray.tooltip": "Destaca los minerales cercanos a través de las paredes."
 }

@@ -943,5 +943,10 @@
   "horizon.recipe_transfer.missing": "Awọn nkan ti o padanu",
   "horizon.recipe_transfer.no_room": "Oja ni kikun",
   "horizon.recipe_transfer.unavailable": "Ohunelo ko baamu akojọ aṣayan yii",
-  "horizon.recipe_transfer.unsupported": "Olupin nilo ilana ti a mọ"
+  "horizon.recipe_transfer.unsupported": "Olupin nilo ilana ti a mọ",
+  "horizon.hacks.xray.tooltip": "Ṣe afihan awọn irin ti o wa nitosi nipasẹ awọn odi.",
+  "horizon.hacks.keybind.enable": "Mu bọtini asopọ ṣiṣẹ: %s",
+  "horizon.hacks.keybind.assign": "Bọtini: %s",
+  "horizon.hacks.keybind.capture": "Tẹ bọtini kan",
+  "horizon.hacks.keybind.reserved": "Yi bọtini ṣi awọn module akojọ."
 }

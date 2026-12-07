@@ -613,40 +613,41 @@ impl Screen {
                 );
             }
             let face_xy = [x as i32 + 3, y as i32 + 2];
-            if let Key::Ely { uuid } = account.key {
-                let drawn = self
-                    .avatars
+            let drawn = account.key.online_profile().is_some_and(|profile| {
+                self.avatars
                     .as_ref()
-                    .and_then(|avatars| avatars.face(uuid))
+                    .and_then(|avatars| avatars.face(profile))
                     .is_some_and(|face| {
-                        slots
-                            .next()
-                            .is_some_and(|slot| draw_ely_face(batch, atlas, slot, face_xy, &face))
-                    });
-                if !drawn {
-                    batch.sprite_scaled(
-                        atlas,
-                        ACCOUNT_FACE_FALLBACK,
-                        face_xy[0] as f32,
-                        face_xy[1] as f32,
-                        32.0,
-                        32.0,
+                        slots.next().is_some_and(|slot| {
+                            draw_account_face(batch, atlas, slot, face_xy, &face)
+                        })
+                    })
+            });
+            match (drawn, &account.key) {
+                (true, _) => {}
+                (false, Key::Ely { .. }) => batch.sprite_scaled(
+                    atlas,
+                    ACCOUNT_FACE_FALLBACK,
+                    face_xy[0] as f32,
+                    face_xy[1] as f32,
+                    32.0,
+                    32.0,
+                    u32::MAX,
+                ),
+                (false, _) => {
+                    tab_list::face(
+                        &mut faces,
+                        account.skin,
+                        face_xy[0],
+                        face_xy[1],
+                        32,
+                        true,
+                        false,
                         u32::MAX,
                     );
+                    hud_layout::paint(batch, atlas, &faces);
+                    faces.clear();
                 }
-            } else {
-                tab_list::face(
-                    &mut faces,
-                    account.skin,
-                    face_xy[0],
-                    face_xy[1],
-                    32,
-                    true,
-                    false,
-                    u32::MAX,
-                );
-                hud_layout::paint(batch, atlas, &faces);
-                faces.clear();
             }
             let name = Text::literal(account.label());
             let name = if account.key == self.active {
@@ -918,7 +919,7 @@ impl Screen {
     }
 }
 
-fn draw_ely_face(
+fn draw_account_face(
     batch: &mut HudBatch,
     atlas: &HudAtlas,
     slot: usize,

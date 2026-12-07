@@ -943,5 +943,11 @@
   "horizon.recipe_transfer.missing": "Ogjets mancjants",
   "horizon.recipe_transfer.no_room": "Inventari plen",
   "horizon.recipe_transfer.unavailable": "La ricete no jentre in chest menût",
-  "horizon.recipe_transfer.unsupported": "Il servidôr al à bisugne di une ricete cognossude"
+  "horizon.recipe_transfer.unsupported": "Il servidôr al à bisugne di une ricete cognossude",
+  "horizon.hacks.xray": "Rais X",
+  "horizon.hacks.xray.tooltip": "Al evidenzie i minerâi dongje traviers dai mûrs.",
+  "horizon.hacks.keybind.enable": "Abilî il leam dal clâf: %s",
+  "horizon.hacks.keybind.assign": "Cjave: %s",
+  "horizon.hacks.keybind.capture": "Preme une clâf",
+  "horizon.hacks.keybind.reserved": "Cheste clâf e vierç il menût dal modul."
 }

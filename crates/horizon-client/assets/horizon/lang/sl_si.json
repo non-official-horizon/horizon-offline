@@ -940,5 +940,11 @@
   "horizon.recipe_transfer.missing": "Manjkajoči predmeti",
   "horizon.recipe_transfer.no_room": "Inventar je poln",
   "horizon.recipe_transfer.unavailable": "Recept ne ustreza temu meniju",
-  "horizon.recipe_transfer.unsupported": "Strežnik zahteva znan recept"
+  "horizon.recipe_transfer.unsupported": "Strežnik zahteva znan recept",
+  "horizon.hacks.xray": "Rentgen",
+  "horizon.hacks.xray.tooltip": "Označuje bližnje rude skozi stene.",
+  "horizon.hacks.keybind.enable": "Omogoči vezavo tipk: %s",
+  "horizon.hacks.keybind.assign": "Ključ: %s",
+  "horizon.hacks.keybind.capture": "Pritisnite tipko",
+  "horizon.hacks.keybind.reserved": "Ta tipka odpre meni modula."
 }

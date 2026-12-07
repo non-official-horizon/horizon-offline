@@ -50,6 +50,14 @@ impl Key {
     pub fn local(name: impl Into<String>) -> Self {
         Self::Local { name: name.into() }
     }
+
+    pub fn online_profile(&self) -> Option<(sign_in::Provider, u128)> {
+        match *self {
+            Self::Local { .. } => None,
+            Self::Ely { uuid } => Some((sign_in::Provider::Ely, uuid)),
+            Self::Microsoft { uuid } => Some((sign_in::Provider::Microsoft, uuid)),
+        }
+    }
 }
 
 mod uuid {
@@ -272,9 +280,15 @@ impl Manager {
 
     /// Public profile IDs for previews, without opening stored credentials.
     pub fn ely_account_ids(&self) -> impl Iterator<Item = u128> + '_ {
+        self.online_profiles()
+            .filter_map(|(provider, uuid)| (provider == sign_in::Provider::Ely).then_some(uuid))
+    }
+
+    /// Public profile identities for previews, without opening stored credentials.
+    pub fn online_profiles(&self) -> impl Iterator<Item = (sign_in::Provider, u128)> + '_ {
         self.profiles.accounts.iter().filter_map(|row| match row {
-            Record::Ely { uuid, .. } => Some(*uuid),
-            _ => None,
+            Record::Local { .. } => None,
+            _ => row.key().online_profile(),
         })
     }
 

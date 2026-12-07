@@ -955,5 +955,8 @@
   "horizon.recipe_transfer.missing": "Brakujōnce przedmioty",
   "horizon.recipe_transfer.no_room": "Połny zasōb",
   "horizon.recipe_transfer.unavailable": "Recept niy sztimuje do tego menu",
-  "horizon.recipe_transfer.unsupported": "Serwer wymogo znanyj receptury"
+  "horizon.recipe_transfer.unsupported": "Serwer wymogo znanyj receptury",
+  "horizon.hacks.xray": "Ryntgynowsko",
+  "horizon.hacks.xray.tooltip": "Podświytla pobliskich rud bez ściany.",
+  "horizon.hacks.keybind.reserved": "Tyn klawisz ôtwiyro menu modułu."
 }

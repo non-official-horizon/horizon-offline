@@ -948,5 +948,11 @@
   "horizon.recipe_transfer.missing": "Mankantaj Eroj",
   "horizon.recipe_transfer.no_room": "Inventaro plena",
   "horizon.recipe_transfer.unavailable": "Recepto ne taŭgas por ĉi tiu menuo",
-  "horizon.recipe_transfer.unsupported": "Servilo postulas konatan recepton"
+  "horizon.recipe_transfer.unsupported": "Servilo postulas konatan recepton",
+  "horizon.hacks.xray": "Rentgenradio",
+  "horizon.hacks.xray.tooltip": "Elstarigas proksimajn ercojn tra muroj.",
+  "horizon.hacks.keybind.enable": "Ebligu klavbindon: %s",
+  "horizon.hacks.keybind.assign": "Ŝlosilo: %s",
+  "horizon.hacks.keybind.capture": "Premu klavon",
+  "horizon.hacks.keybind.reserved": "Ĉi tiu klavo malfermas la modulan menuon."
 }

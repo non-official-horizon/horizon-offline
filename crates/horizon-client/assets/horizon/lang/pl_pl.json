@@ -972,5 +972,11 @@
   "horizon.recipe_transfer.missing": "Brakujące elementy",
   "horizon.recipe_transfer.no_room": "Zapasy pełne",
   "horizon.recipe_transfer.unavailable": "Przepis nie pasuje do tego menu",
-  "horizon.recipe_transfer.unsupported": "Serwer wymaga znanego przepisu"
+  "horizon.recipe_transfer.unsupported": "Serwer wymaga znanego przepisu",
+  "horizon.hacks.xray": "Rentgen",
+  "horizon.hacks.xray.tooltip": "Podświetla pobliskie rudy przez ściany.",
+  "horizon.hacks.keybind.enable": "Włącz przypisanie klawiszy: %s",
+  "horizon.hacks.keybind.assign": "Klucz: %s",
+  "horizon.hacks.keybind.capture": "Naciśnij klawisz",
+  "horizon.hacks.keybind.reserved": "Klawisz ten otwiera menu modułu."
 }

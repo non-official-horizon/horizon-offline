@@ -926,5 +926,11 @@
   "horizon.recipe_transfer.missing": "Articles mancants",
   "horizon.recipe_transfer.no_room": "L'inventari plen",
   "horizon.recipe_transfer.unavailable": "La recèpta correspond pas a aqueste menut",
-  "horizon.recipe_transfer.unsupported": "Lo servidor demanda una recèpta coneguda"
+  "horizon.recipe_transfer.unsupported": "Lo servidor demanda una recèpta coneguda",
+  "horizon.hacks.xray": "Rais X",
+  "horizon.hacks.xray.tooltip": "Met en evidéncia los minerals pròches a travèrs de parets.",
+  "horizon.hacks.keybind.enable": "Activar la ligadura de claus: %s",
+  "horizon.hacks.keybind.assign": "Clau: %s",
+  "horizon.hacks.keybind.capture": "Quichatz una tòca",
+  "horizon.hacks.keybind.reserved": "Aquesta tòca dobrís lo menú del modul."
 }

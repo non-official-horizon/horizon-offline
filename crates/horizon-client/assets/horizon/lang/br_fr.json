@@ -947,5 +947,11 @@
   "horizon.recipe_transfer.missing": "Elfennoù mankout",
   "horizon.recipe_transfer.no_room": "Leun eo ar renabl",
   "horizon.recipe_transfer.unavailable": "Ne glot ket ar rekipe gant al lañser-mañ",
-  "horizon.recipe_transfer.unsupported": "Ret eo d'an dafariad kaout ur rekipe anavezet"
+  "horizon.recipe_transfer.unsupported": "Ret eo d'an dafariad kaout ur rekipe anavezet",
+  "horizon.hacks.xray": "Skinoù-X",
+  "horizon.hacks.xray.tooltip": "Lakaat a ra ar mengleuzioù tost war wel dre ar mogerioù.",
+  "horizon.hacks.keybind.enable": "Gweredekaat alc'hwezioù : %s",
+  "horizon.hacks.keybind.assign": "Alc'hwez : %s",
+  "horizon.hacks.keybind.capture": "Pouezit war ur stokell",
+  "horizon.hacks.keybind.reserved": "An alc'hwez-mañ a zigor al lañser modul."
 }

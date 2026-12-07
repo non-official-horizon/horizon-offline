@@ -937,5 +937,11 @@
   "horizon.recipe_transfer.missing": "Elements que falten",
   "horizon.recipe_transfer.no_room": "Inventari ple",
   "horizon.recipe_transfer.unavailable": "La recepta no s'adapta a aquest menú",
-  "horizon.recipe_transfer.unsupported": "El servidor requereix una recepta coneguda"
+  "horizon.recipe_transfer.unsupported": "El servidor requereix una recepta coneguda",
+  "horizon.hacks.xray": "Raigs X",
+  "horizon.hacks.xray.tooltip": "Destaca els minerals propers a través de les parets.",
+  "horizon.hacks.keybind.enable": "Activa la combinació de tecles: %s",
+  "horizon.hacks.keybind.assign": "Clau: %s",
+  "horizon.hacks.keybind.capture": "Premeu una tecla",
+  "horizon.hacks.keybind.reserved": "Aquesta tecla obre el menú del mòdul."
 }

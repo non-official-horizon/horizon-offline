@@ -970,5 +970,11 @@
   "horizon.recipe_transfer.missing": "Недостасуваат ставки",
   "horizon.recipe_transfer.no_room": "Инвентар полн",
   "horizon.recipe_transfer.unavailable": "Рецептот не одговара на ова мени",
-  "horizon.recipe_transfer.unsupported": "Серверот бара познат рецепт"
+  "horizon.recipe_transfer.unsupported": "Серверот бара познат рецепт",
+  "horizon.hacks.xray": "Х-зраци",
+  "horizon.hacks.xray.tooltip": "Ги истакнува блиските руди низ ѕидовите.",
+  "horizon.hacks.keybind.enable": "Овозможи тастатура: %s",
+  "horizon.hacks.keybind.assign": "Клуч: %s",
+  "horizon.hacks.keybind.capture": "Притиснете копче",
+  "horizon.hacks.keybind.reserved": "Ова копче го отвора менито на модулот."
 }

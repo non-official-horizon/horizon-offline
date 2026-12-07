@@ -988,5 +988,11 @@
   "horizon.recipe_transfer.missing": "العناصر المفقودة",
   "horizon.recipe_transfer.no_room": "المخزون ممتلئ",
   "horizon.recipe_transfer.unavailable": "الوصفة لا تناسب هذه القائمة",
-  "horizon.recipe_transfer.unsupported": "يتطلب الخادم وصفة معروفة"
+  "horizon.recipe_transfer.unsupported": "يتطلب الخادم وصفة معروفة",
+  "horizon.hacks.xray": "الأشعة السينية",
+  "horizon.hacks.xray.tooltip": "يسلط الضوء على الخامات القريبة من خلال الجدران.",
+  "horizon.hacks.keybind.enable": "تمكين ربط المفاتيح: %s",
+  "horizon.hacks.keybind.assign": "المفتاح: %s",
+  "horizon.hacks.keybind.capture": "اضغط على المفتاح",
+  "horizon.hacks.keybind.reserved": "يفتح هذا المفتاح قائمة الوحدة النمطية."
 }

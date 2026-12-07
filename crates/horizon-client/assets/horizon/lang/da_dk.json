@@ -914,5 +914,11 @@
   "horizon.recipe_transfer.missing": "Manglende genstande",
   "horizon.recipe_transfer.no_room": "Beholdning fuld",
   "horizon.recipe_transfer.unavailable": "Opskriften passer ikke til denne menu",
-  "horizon.recipe_transfer.unsupported": "Server kræver en kendt opskrift"
+  "horizon.recipe_transfer.unsupported": "Server kræver en kendt opskrift",
+  "horizon.hacks.xray": "Røntgen",
+  "horizon.hacks.xray.tooltip": "Fremhæver nærliggende malme gennem vægge.",
+  "horizon.hacks.keybind.enable": "Aktiver nøglebinding: %s",
+  "horizon.hacks.keybind.assign": "Nøgle: %s",
+  "horizon.hacks.keybind.capture": "Tryk på en tast",
+  "horizon.hacks.keybind.reserved": "Denne tast åbner modulmenuen."
 }

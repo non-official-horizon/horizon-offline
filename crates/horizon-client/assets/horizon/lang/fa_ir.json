@@ -969,5 +969,11 @@
   "horizon.recipe_transfer.missing": "موارد گم شده",
   "horizon.recipe_transfer.no_room": "موجودی کامل",
   "horizon.recipe_transfer.unavailable": "دستور غذا با این منو مناسب نیست",
-  "horizon.recipe_transfer.unsupported": "سرور به یک دستور العمل شناخته شده نیاز دارد"
+  "horizon.recipe_transfer.unsupported": "سرور به یک دستور العمل شناخته شده نیاز دارد",
+  "horizon.hacks.xray": "اشعه ایکس",
+  "horizon.hacks.xray.tooltip": "سنگ معدن های نزدیک را از طریق دیوارها برجسته می کند.",
+  "horizon.hacks.keybind.enable": "فعال کردن صفحه کلید: %s",
+  "horizon.hacks.keybind.assign": "کلید: %s",
+  "horizon.hacks.keybind.capture": "یک کلید را فشار دهید",
+  "horizon.hacks.keybind.reserved": "این کلید منوی ماژول را باز می کند."
 }

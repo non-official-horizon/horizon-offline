@@ -731,6 +731,9 @@ pub(super) struct Remote {
     /// plus the commands native mods own (`chat::chat_tree_for`). Rebuilt where
     /// that base changes, not at each keystroke.
     pub chat_tree: horizon_client::command::Dispatcher,
+    pub(super) command_endpoint: Option<horizon_client::command::custom::Endpoint>,
+    command_profile: Option<horizon_client::command::custom::Profile>,
+    pub(super) custom_chat_tree: Option<horizon_client::command::Dispatcher>,
     /// Whether a `ClientboundCommandsPacket` has supplied the server's tree.
     /// The local fallback is for UI completion only; vanilla signs command
     /// arguments against an empty tree until the server sends one.
@@ -1071,6 +1074,22 @@ impl Game<'_> {
             |a| (a.name.clone(), a.uuid),
         );
         self.server_packs_connect(local.is_none().then_some(address), user);
+        let command_endpoint = local
+            .is_none()
+            .then(|| horizon_client::command::custom::Endpoint::parse(address))
+            .flatten();
+        let command_profile = command_endpoint.as_ref().and_then(|endpoint| {
+            let store = horizon_client::command::custom::Store::new(&Self::game_dir());
+            match store.resolve(endpoint, |candidate, error| {
+                log::warn!("Command profile {}: {error}", candidate.filename());
+            }) {
+                Ok(profile) => profile.map(|loaded| loaded.profile),
+                Err(error) => {
+                    log::warn!("Command profile for {endpoint}: {error}");
+                    None
+                }
+            }
+        });
         let session = match local {
             Some(pipe) => {
                 Session::connect_local(pipe, name, info.clone(), lang.clone(), root.clone())
@@ -1169,6 +1188,9 @@ impl Game<'_> {
         // The chat's tree until the server sends its own, or forever when it
         // sends none: the game's own, plus the commands native mods own.
         let chat_tree = self.chat_tree_for(None);
+        let custom_chat_tree = command_profile.as_ref().map(|profile| {
+            profile.compile(self.chat_tree_for(Some(&horizon_client::command::Dispatcher::new())))
+        });
         // Minecraft.services() has the keys wherever the game is played, single player's own
         // server included: its guests' chat keys are checked against them.
         let services_keys = Arc::new(std::sync::Mutex::new(if ely.is_some() {
@@ -1275,6 +1297,9 @@ impl Game<'_> {
             chat_validators: HashMap::new(),
             joining_narrated: None,
             chat_tree,
+            command_endpoint,
+            command_profile,
+            custom_chat_tree,
             chat_tree_received: false,
             secure_chat: Default::default(),
             custom_completions: Default::default(),
@@ -1500,6 +1525,9 @@ impl Game<'_> {
             chat_validators: HashMap::new(),
             joining_narrated: None,
             chat_tree,
+            command_endpoint: None,
+            command_profile: None,
+            custom_chat_tree: None,
             chat_tree_received: false,
             secure_chat: Default::default(),
             custom_completions: Default::default(),
@@ -2411,10 +2439,21 @@ impl Game<'_> {
                         self.native_client_level_unload(&old);
                     }
                     let ticks = self.ticks;
+                    let custom_base = self
+                        .remote
+                        .as_ref()
+                        .is_some_and(|remote| remote.command_profile.is_some())
+                        .then(|| {
+                            self.chat_tree_for(Some(&horizon_client::command::Dispatcher::new()))
+                        });
                     if let Some(r) = self.remote.as_mut() {
                         r.reconfiguring = Some(ticks);
                         r.chat_tree_received = false;
+                        if let (Some(profile), Some(base)) = (&r.command_profile, custom_base) {
+                            r.custom_chat_tree = Some(profile.compile(base));
+                        }
                     }
+                    self.refresh_custom_chat_tree();
                 }
                 Event::Reconfigured(registries) => {
                     // handleConfigurationStart → clearClientLevel, and the next
@@ -2444,7 +2483,11 @@ impl Game<'_> {
                     if let Some(r) = self.remote.as_mut()
                         && r.session.address != "local"
                     {
-                        r.transfer = Some(format!("{host}:{port}"));
+                        r.transfer = Some(if host.contains(':') && !host.starts_with('[') {
+                            format!("[{host}]:{port}")
+                        } else {
+                            format!("{host}:{port}")
+                        });
                     }
                 }
                 Event::PackPush(p) => self.handle_pack_push(p),
@@ -5249,9 +5292,14 @@ impl Game<'_> {
                 // go into it again (`chat_tree_for`).
                 let chat_tree = self.chat_tree_for(Some(&tree));
                 if let Some(r) = self.remote.as_mut() {
+                    r.custom_chat_tree = r
+                        .command_profile
+                        .as_ref()
+                        .map(|profile| profile.compile(chat_tree.clone()));
                     r.chat_tree = chat_tree;
                     r.chat_tree_received = true;
                 }
+                self.refresh_custom_chat_tree();
             }
             C::Cooldown(p) => {
                 // ClientPacketListener.handleItemCooldown: the server starts

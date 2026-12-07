@@ -826,8 +826,12 @@ pub fn fetch_ely_properties(id: u128) -> Vec<(String, String, Option<String>)> {
 
 fn fetch_ely_profile(id: u128) -> Option<serde_json::Value> {
     let url = format!("https://authserver.ely.by/session/profile/{id:032x}");
+    fetch_preview_profile(&url, id)
+}
+
+fn fetch_preview_profile(url: &str, id: u128) -> Option<serde_json::Value> {
     let profile: serde_json::Value =
-        serde_json::from_slice(&http_get_bounded(&url, 0, 65536)?).ok()?;
+        serde_json::from_slice(&http_get_bounded(url, 0, 65536)?).ok()?;
     let returned = crate::auth::parse_uuid(profile.get("id")?.as_str()?)?;
     (returned == id).then_some(profile)
 }
@@ -857,10 +861,31 @@ pub fn fetch_ely_face(id: u128) -> Option<Option<Vec<u8>>> {
 /// A malformed or disallowed texture is a failed check, so it cannot remove a
 /// previously cached face. This is stricter than the in-world texture fallback.
 pub fn fetch_ely_face_url(id: u128) -> Option<Option<String>> {
-    ely_face_url(&fetch_ely_profile(id)?)
+    face_url(&fetch_ely_profile(id)?, ely_texture_url)
 }
 
-fn ely_face_url(profile: &serde_json::Value) -> Option<Option<String>> {
+/// The public Minecraft Java profile needs only the saved account's UUID.
+/// Like the Ely lookup, a valid profile without a skin returns `Some(None)`.
+pub fn fetch_microsoft_face_url(id: u128) -> Option<Option<String>> {
+    let url = format!("https://sessionserver.mojang.com/session/minecraft/profile/{id:032x}");
+    face_url(&fetch_preview_profile(&url, id)?, minecraft_texture_url)
+}
+
+pub fn minecraft_texture_url(raw: &str) -> Option<String> {
+    let hash = raw
+        .strip_prefix("https://textures.minecraft.net/texture/")
+        .or_else(|| raw.strip_prefix("http://textures.minecraft.net/texture/"))?;
+    // Texture hashes have variable width because leading zeroes can be omitted.
+    if hash.is_empty() || hash.len() > 64 || !hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return None;
+    }
+    Some(format!("https://textures.minecraft.net/texture/{hash}"))
+}
+
+fn face_url(
+    profile: &serde_json::Value,
+    allowed_url: impl Fn(&str) -> Option<String>,
+) -> Option<Option<String>> {
     let mut payload = None;
     for property in profile.get("properties")?.as_array()? {
         if property.get("name")?.as_str()? == "textures"
@@ -876,7 +901,7 @@ fn ely_face_url(profile: &serde_json::Value) -> Option<Option<String>> {
     let document: serde_json::Value = serde_json::from_slice(&decoded).ok()?;
     let textures = document.get("textures")?.as_object()?;
     if let Some(skin) = textures.get("SKIN") {
-        return Some(Some(ely_texture_url(skin.get("url")?.as_str()?)?));
+        return Some(Some(allowed_url(skin.get("url")?.as_str()?)?));
     }
     textures
         .values()
@@ -884,24 +909,32 @@ fn ely_face_url(profile: &serde_json::Value) -> Option<Option<String>> {
             texture
                 .get("url")
                 .and_then(|url| url.as_str())
-                .and_then(ely_texture_url)
+                .and_then(&allowed_url)
                 .is_some()
         })
         .then_some(None)
 }
 
-pub const ELY_FACE_BYTES: usize = 16 * 8 * 4;
+pub const ACCOUNT_FACE_BYTES: usize = 16 * 8 * 4;
+pub use ACCOUNT_FACE_BYTES as ELY_FACE_BYTES;
 
 pub fn download_ely_face(url: &str) -> Option<Vec<u8>> {
-    let url = ely_texture_url(url)?;
-    let bytes = http_get_bounded(&url, 0, 1 << 20)?;
+    download_account_face(&ely_texture_url(url)?)
+}
+
+pub fn download_microsoft_face(url: &str) -> Option<Vec<u8>> {
+    download_account_face(&minecraft_texture_url(url)?)
+}
+
+fn download_account_face(url: &str) -> Option<Vec<u8>> {
+    let bytes = http_get_bounded(url, 0, 1 << 20)?;
     let (width, height, rgba) = crate::hud::decode_bytes(&bytes).ok()?;
     let skin = process_legacy_skin(width, height, &rgba)?;
     Some(face_layers(&skin))
 }
 
 fn face_layers(skin: &[u8]) -> Vec<u8> {
-    let mut face = Vec::with_capacity(ELY_FACE_BYTES);
+    let mut face = Vec::with_capacity(ACCOUNT_FACE_BYTES);
     for y in 8..16 {
         for x in [8, 40] {
             let start = (y * 64 + x) * 4;
@@ -1413,9 +1446,10 @@ mod tests {
             let value = STANDARD.encode(json!({"textures": textures}).to_string());
             json!({"properties": [{"name": "textures", "value": value}]})
         };
+        let ely_face_url = |profile: &_| super::face_url(profile, super::ely_texture_url);
         let skin_path = "/storage/skins/69c6740d2993e5d6f6a7fc92420efc29.png";
         assert_eq!(
-            super::ely_face_url(&profile(
+            ely_face_url(&profile(
                 json!({"SKIN": {"url": format!("http://ely.by{skin_path}")}})
             )),
             Some(Some(format!("https://ely.by{skin_path}")))
@@ -1425,7 +1459,7 @@ mod tests {
             profile(json!({})),
             profile(json!({"CAPE": {"url": format!("https://ely.by{skin_path}")}})),
         ] {
-            assert_eq!(super::ely_face_url(&valid), Some(None));
+            assert_eq!(ely_face_url(&valid), Some(None));
         }
         for invalid in [
             json!({}),
@@ -1436,8 +1470,37 @@ mod tests {
             profile(json!({"SKIN": null})),
             profile(json!({"SKIN": {"url": format!("https://example.org{skin_path}")}})),
         ] {
-            assert_eq!(super::ely_face_url(&invalid), None, "{invalid}");
+            assert_eq!(ely_face_url(&invalid), None, "{invalid}");
         }
+    }
+
+    #[test]
+    fn microsoft_avatar_uses_the_public_minecraft_texture() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        use serde_json::json;
+
+        let face = |textures| {
+            let value = STANDARD.encode(json!({"textures": textures}).to_string());
+            super::face_url(
+                &json!({"properties": [{"name": "textures", "value": value}]}),
+                super::minecraft_texture_url,
+            )
+        };
+        let path = "textures.minecraft.net/texture/292009a4925b58f02c77dadc3ecef07ea4c7472f64e0fdc32ce5522489362680";
+        assert_eq!(
+            face(json!({"SKIN": {"url": format!("http://{path}")}})),
+            Some(Some(format!("https://{path}")))
+        );
+        assert_eq!(
+            face(json!({"CAPE": {"url": format!("http://{path}")}})),
+            Some(None)
+        );
+        assert_eq!(
+            face(
+                json!({"SKIN": {"url": "https://ely.by/storage/skins/69c6740d2993e5d6f6a7fc92420efc29.png"}})
+            ),
+            None
+        );
     }
 
     #[test]

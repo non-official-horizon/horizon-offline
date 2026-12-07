@@ -127,7 +127,19 @@ impl Game<'_> {
         self.settings.clumps_guest =
             self.options.split_guest || (self.remote.is_some() && self.integrated.is_none());
         let minecart_improvements = self.minecart_improvements();
+        let game_dir = Self::game_dir();
+        let servers_file = horizon_client::multiplayer::servers_file(&game_dir.join("saves"));
+        let current = self
+            .remote
+            .as_ref()
+            .and_then(|r| r.command_endpoint.clone());
+        let server_tree = self
+            .remote
+            .as_ref()
+            .filter(|r| r.command_endpoint.is_some() && r.chat_tree_received)
+            .map(|r| r.chat_tree.clone());
         let ui = &mut self.ui.options;
+        ui.configure_command_profiles(game_dir, servers_file, current, server_tree);
         ui.open_at(!from_title && self.title.is_none(), page);
         ui.minecart_improvements = minecart_improvements;
         let root = self.options.resources.clone();

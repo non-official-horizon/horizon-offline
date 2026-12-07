@@ -944,5 +944,10 @@
   "horizon.recipe_transfer.missing": "Çatışmayan maddələr",
   "horizon.recipe_transfer.no_room": "İnventar doludur",
   "horizon.recipe_transfer.unavailable": "Resept bu menyuya uyğun deyil",
-  "horizon.recipe_transfer.unsupported": "Server məlum resept tələb edir"
+  "horizon.recipe_transfer.unsupported": "Server məlum resept tələb edir",
+  "horizon.hacks.xray.tooltip": "Yaxınlıqdakı filizləri divarlar vasitəsilə vurğulayır.",
+  "horizon.hacks.keybind.enable": "Klaviaturanı aktivləşdirin: %s",
+  "horizon.hacks.keybind.assign": "Açar: %s",
+  "horizon.hacks.keybind.capture": "Bir düyməni basın",
+  "horizon.hacks.keybind.reserved": "Bu düymə modul menyusunu açır."
 }

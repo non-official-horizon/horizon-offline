@@ -954,5 +954,11 @@
   "horizon.recipe_transfer.missing": "Barang Hilang",
   "horizon.recipe_transfer.no_room": "Persediaan penuh",
   "horizon.recipe_transfer.unavailable": "Resep tidak cocok dengan menu ini",
-  "horizon.recipe_transfer.unsupported": "Server memerlukan resep yang diketahui"
+  "horizon.recipe_transfer.unsupported": "Server memerlukan resep yang diketahui",
+  "horizon.hacks.xray": "Sinar-X",
+  "horizon.hacks.xray.tooltip": "Menyorot bijih terdekat melalui dinding.",
+  "horizon.hacks.keybind.enable": "Aktifkan pengikatan tombol: %s",
+  "horizon.hacks.keybind.assign": "Kunci: %s",
+  "horizon.hacks.keybind.capture": "Tekan sebuah tombol",
+  "horizon.hacks.keybind.reserved": "Kunci ini membuka menu modul."
 }

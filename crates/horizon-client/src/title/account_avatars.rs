@@ -1,6 +1,10 @@
-//! Ely.by account previews shared by the startup, title and pause menus.
+//! Online account previews shared by the startup, title and pause menus.
 
-use crate::skins::{ELY_FACE_BYTES, download_ely_face, ely_texture_url, fetch_ely_face_url};
+use crate::skins::{
+    ACCOUNT_FACE_BYTES, download_ely_face, download_microsoft_face, ely_texture_url,
+    fetch_ely_face_url, fetch_microsoft_face_url, minecraft_texture_url,
+};
+use horizon_account_manager::sign_in::Provider;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet, VecDeque},
@@ -16,11 +20,14 @@ use std::{
 };
 use winit::window::Window;
 
-const FRESH_FOR: Duration = Duration::from_secs(5 * 60);
-const RETRY_AFTER: Duration = Duration::from_secs(60);
+const ELY_FRESH_FOR: Duration = Duration::from_secs(5 * 60);
+const ELY_RETRY_AFTER: Duration = Duration::from_secs(60);
+const MICROSOFT_REFRESH_INTERVAL: Duration = Duration::from_secs(30);
 const MAX_DOWNLOADS: usize = 4;
 const MAX_RECORD_BYTES: u64 = 4096;
 const CACHE_VERSION: u8 = 1;
+
+type Profile = (Provider, u128);
 
 #[derive(Clone, Debug)]
 pub struct AccountAvatars {
@@ -30,7 +37,7 @@ pub struct AccountAvatars {
 
 #[derive(Debug, Default)]
 struct Shared {
-    faces: Mutex<HashMap<u128, View>>,
+    faces: Mutex<HashMap<Profile, View>>,
     window: Mutex<Weak<Window>>,
 }
 
@@ -46,22 +53,30 @@ impl AccountAvatars {
         let shared = Arc::new(Shared::default());
         let (send, receive) = mpsc::channel();
         let send = Arc::new(send);
-        let mut worker = Worker::new(
-            player_dir.join(".horizon-cache").join("ely-avatars"),
-            shared.clone(),
-        );
+        let mut worker = Worker::new(player_dir.join(".horizon-cache"), shared.clone());
         let weak_send = Arc::downgrade(&send);
         std::thread::Builder::new()
-            .name("Ely.by avatar cache".into())
+            .name("Account avatar cache".into())
             .spawn(move || {
-                worker.run(receive, weak_send, |id, previous, checked_at| {
-                    refresh(
-                        previous,
-                        checked_at,
-                        || fetch_ely_face_url(id),
-                        download_ely_face,
-                    )
-                });
+                worker.run(
+                    receive,
+                    weak_send,
+                    |(provider, id), previous, checked_at| {
+                        refresh(
+                            provider,
+                            previous,
+                            checked_at,
+                            || match provider {
+                                Provider::Ely => fetch_ely_face_url(id),
+                                Provider::Microsoft => fetch_microsoft_face_url(id),
+                            },
+                            |url| match provider {
+                                Provider::Ely => download_ely_face(url),
+                                Provider::Microsoft => download_microsoft_face(url),
+                            },
+                        )
+                    },
+                );
             })
             .ok()?;
         Some(Self { shared, send })
@@ -71,12 +86,12 @@ impl AccountAvatars {
         *self.shared.window.lock().unwrap() = Arc::downgrade(window);
     }
 
-    /// The startup caller puts the active Ely.by account first, if any.
-    pub fn sync_accounts(&self, ids: Vec<u128>, signed_in: Option<u128>) {
+    /// The startup caller puts the active online account first, if any.
+    pub fn sync_accounts(&self, ids: Vec<Profile>, signed_in: Option<Profile>) {
         let _ = self.send.send(Message::Accounts { ids, signed_in });
     }
 
-    pub(super) fn face(&self, id: u128) -> Option<Arc<[u8]>> {
+    pub(super) fn face(&self, id: Profile) -> Option<Arc<[u8]>> {
         let (face, due) = {
             let mut faces = self.shared.faces.lock().unwrap();
             let view = faces.get_mut(&id)?;
@@ -95,12 +110,12 @@ impl AccountAvatars {
 
 enum Message {
     Accounts {
-        ids: Vec<u128>,
-        signed_in: Option<u128>,
+        ids: Vec<Profile>,
+        signed_in: Option<Profile>,
     },
-    Visible(u128),
+    Visible(Profile),
     Fetched {
-        id: u128,
+        id: Profile,
         generation: u64,
         record: Option<Record>,
     },
@@ -109,8 +124,8 @@ enum Message {
 struct Worker {
     root: PathBuf,
     shared: Arc<Shared>,
-    entries: HashMap<u128, Entry>,
-    pending: VecDeque<u128>,
+    entries: HashMap<Profile, Entry>,
+    pending: VecDeque<Profile>,
     loading: usize,
     generation: u64,
 }
@@ -138,7 +153,7 @@ impl Worker {
         &mut self,
         receive: Receiver<Message>,
         send: Weak<Sender<Message>>,
-        fetch: impl Fn(u128, Option<Record>, u64) -> Option<Record> + Clone + Send + 'static,
+        fetch: impl Fn(Profile, Option<Record>, u64) -> Option<Record> + Clone + Send + 'static,
     ) {
         while let Ok(message) = receive.recv() {
             self.handle(message);
@@ -180,7 +195,7 @@ impl Worker {
         }
     }
 
-    fn sync_accounts(&mut self, ids: Vec<u128>, signed_in: Option<u128>) {
+    fn sync_accounts(&mut self, ids: Vec<Profile>, signed_in: Option<Profile>) {
         let kept: HashSet<_> = ids.iter().copied().collect();
         let removed: Vec<_> = self
             .entries
@@ -192,9 +207,9 @@ impl Worker {
         for id in removed {
             self.entries.remove(&id);
             self.shared.faces.lock().unwrap().remove(&id);
-            if self.root.is_dir() {
-                let _ =
-                    with_cache_lock(&self.root, || fs::remove_file(record_path(&self.root, id)));
+            let root = cache_dir(&self.root, id.0);
+            if root.is_dir() {
+                let _ = with_cache_lock(&root, || fs::remove_file(record_path(&self.root, id)));
             }
         }
 
@@ -203,11 +218,11 @@ impl Worker {
             if self.entries.contains_key(&id) {
                 continue;
             }
-            let record = read_record(&record_path(&self.root, id));
+            let record = read_record(&self.root, id);
             let now = Instant::now();
-            let wait = record
-                .as_ref()
-                .map_or(Duration::ZERO, |record| record.fresh_for(unix_millis()));
+            let wait = record.as_ref().map_or(Duration::ZERO, |record| {
+                record.fresh_for(id.0, unix_millis())
+            });
             self.generation += 1;
             self.entries.insert(
                 id,
@@ -228,7 +243,7 @@ impl Worker {
         }
     }
 
-    fn enqueue(&mut self, id: u128, prioritize: bool) {
+    fn enqueue(&mut self, id: Profile, prioritize: bool) {
         if self.entries[&id].loading {
             return;
         }
@@ -248,7 +263,7 @@ impl Worker {
     fn start_downloads(
         &mut self,
         send: &Arc<Sender<Message>>,
-        fetch: impl Fn(u128, Option<Record>, u64) -> Option<Record> + Clone + Send + 'static,
+        fetch: impl Fn(Profile, Option<Record>, u64) -> Option<Record> + Clone + Send + 'static,
     ) {
         while self.loading < MAX_DOWNLOADS {
             let Some(id) = self.pending.pop_front() else {
@@ -260,7 +275,7 @@ impl Worker {
             let reply = send.clone();
             let fetch = fetch.clone();
             let spawned = std::thread::Builder::new()
-                .name("Ely.by avatar download".into())
+                .name("Account avatar download".into())
                 .spawn(move || {
                     // Order competing results by when their profile check began,
                     // even if an older skin download takes longer to finish.
@@ -281,23 +296,26 @@ impl Worker {
         }
     }
 
-    fn finish(&mut self, id: u128, record: Option<Record>) {
+    fn finish(&mut self, id: Profile, record: Option<Record>) {
         let entry = self.entries.get_mut(&id).unwrap();
         entry.loading = false;
         let wait = if let Some(record) = record {
             let now = unix_millis();
             let saved = store_record(&self.root, id, &record, now).unwrap_or(record);
-            let wait = saved.fresh_for(now);
+            let wait = saved.fresh_for(id.0, now);
             entry.record = Some(saved);
             wait
         } else {
-            RETRY_AFTER
+            match id.0 {
+                Provider::Ely => ELY_RETRY_AFTER,
+                Provider::Microsoft => MICROSOFT_REFRESH_INTERVAL,
+            }
         };
         entry.ready_at = Instant::now() + wait;
         self.publish(id);
     }
 
-    fn publish(&self, id: u128) {
+    fn publish(&self, id: Profile) {
         let entry = &self.entries[&id];
         let pixels = entry
             .record
@@ -335,26 +353,35 @@ enum Image {
 }
 
 impl Record {
-    fn fresh_for(&self, now: u64) -> Duration {
+    fn fresh_for(&self, provider: Provider, now: u64) -> Duration {
+        let lifetime = match provider {
+            Provider::Ely => ELY_FRESH_FOR,
+            Provider::Microsoft => MICROSOFT_REFRESH_INTERVAL,
+        };
         now.checked_sub(self.checked_at)
             .map_or(Duration::ZERO, |age| {
-                FRESH_FOR.saturating_sub(Duration::from_millis(age))
+                lifetime.saturating_sub(Duration::from_millis(age))
             })
     }
 
-    fn valid(&self) -> bool {
+    fn valid(&self, provider: Provider) -> bool {
         self.version == CACHE_VERSION
             && self.checked_at != 0
             && match &self.image {
                 Image::NoSkin => true,
                 Image::Skin { url, rgba } => {
-                    rgba.len() == ELY_FACE_BYTES && ely_texture_url(url).as_ref() == Some(url)
+                    let normalized = match provider {
+                        Provider::Ely => ely_texture_url(url),
+                        Provider::Microsoft => minecraft_texture_url(url),
+                    };
+                    rgba.len() == ACCOUNT_FACE_BYTES && normalized.as_ref() == Some(url)
                 }
             }
     }
 }
 
 fn refresh(
+    provider: Provider,
     previous: Option<Record>,
     checked_at: u64,
     profile: impl FnOnce() -> Option<Option<String>>,
@@ -375,7 +402,7 @@ fn refresh(
         checked_at,
         image,
     };
-    record.valid().then_some(record)
+    record.valid(provider).then_some(record)
 }
 
 fn unix_millis() -> u64 {
@@ -384,13 +411,20 @@ fn unix_millis() -> u64 {
         .map_or(1, |elapsed| elapsed.as_millis() as u64)
 }
 
-fn record_path(root: &Path, id: u128) -> PathBuf {
-    root.join(format!("{id:032x}.json"))
+fn cache_dir(root: &Path, provider: Provider) -> PathBuf {
+    root.join(match provider {
+        Provider::Ely => "ely-avatars",
+        Provider::Microsoft => "microsoft-avatars",
+    })
 }
 
-fn read_record(path: &Path) -> Option<Record> {
+fn record_path(root: &Path, (provider, id): Profile) -> PathBuf {
+    cache_dir(root, provider).join(format!("{id:032x}.json"))
+}
+
+fn read_record(root: &Path, profile: Profile) -> Option<Record> {
     let mut bytes = Vec::new();
-    File::open(path)
+    File::open(record_path(root, profile))
         .ok()?
         .take(MAX_RECORD_BYTES + 1)
         .read_to_end(&mut bytes)
@@ -399,7 +433,7 @@ fn read_record(path: &Path) -> Option<Record> {
         return None;
     }
     let record: Record = serde_json::from_slice(&bytes).ok()?;
-    record.valid().then_some(record)
+    record.valid(profile.0).then_some(record)
 }
 
 fn with_cache_lock<T>(root: &Path, operation: impl FnOnce() -> io::Result<T>) -> io::Result<T> {
@@ -418,18 +452,20 @@ fn with_cache_lock<T>(root: &Path, operation: impl FnOnce() -> io::Result<T>) ->
 
 /// If another client already checked this account more recently, use its result
 /// both on disk and in memory.
-fn store_record(root: &Path, id: u128, record: &Record, now: u64) -> io::Result<Record> {
+fn store_record(root: &Path, profile: Profile, record: &Record, now: u64) -> io::Result<Record> {
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
-    with_cache_lock(root, || {
-        let path = record_path(root, id);
-        if let Some(saved) = read_record(&path)
+    let (provider, id) = profile;
+    let dir = cache_dir(root, provider);
+    with_cache_lock(&dir, || {
+        let path = record_path(root, profile);
+        if let Some(saved) = read_record(root, profile)
             && (record.checked_at..=now).contains(&saved.checked_at)
         {
             return Ok(saved);
         }
         let unique = NEXT_TEMP.fetch_add(1, Ordering::Relaxed);
-        let temporary = root.join(format!(
+        let temporary = dir.join(format!(
             ".{id:032x}-{}-{now}-{unique}.tmp",
             std::process::id()
         ));
@@ -495,13 +531,15 @@ mod tests {
     #[test]
     fn refresh_only_downloads_new_images_and_keeps_the_last_valid_face_on_error() {
         let root = Scratch::new();
+        let id = (Provider::Ely, 7);
         let shared = Arc::new(Shared::default());
         let mut worker = Worker::new(root.0.clone(), shared.clone());
-        worker.sync_accounts(vec![7], None);
-        worker.finish(7, Some(skin(100, 10, 20)));
+        worker.sync_accounts(vec![id], None);
+        worker.finish(id, Some(skin(100, 10, 20)));
 
-        let previous = worker.entries[&7].record.clone();
+        let previous = worker.entries[&id].record.clone();
         let same = refresh(
+            Provider::Ely,
             previous.clone(),
             200,
             || Some(Some(skin_url(10))),
@@ -511,18 +549,25 @@ mod tests {
         )
         .unwrap();
         assert_eq!(same.checked_at, 200);
-        worker.finish(7, Some(same));
+        worker.finish(id, Some(same));
 
-        let failed = refresh(previous.clone(), 300, || Some(Some(skin_url(11))), |_| None);
+        let failed = refresh(
+            Provider::Ely,
+            previous.clone(),
+            300,
+            || Some(Some(skin_url(11))),
+            |_| None,
+        );
         let before = Instant::now();
-        worker.finish(7, failed);
-        assert!(worker.entries[&7].ready_at >= before + Duration::from_secs(60));
+        worker.finish(id, failed);
+        assert!(worker.entries[&id].ready_at >= before + Duration::from_secs(60));
         assert_eq!(
-            shared.faces.lock().unwrap()[&7].pixels.as_deref(),
+            shared.faces.lock().unwrap()[&id].pixels.as_deref(),
             Some(&[20; 512][..])
         );
-        let saved = read_record(&record_path(&root.0, 7)).unwrap();
+        let saved = read_record(&root.0, id).unwrap();
         let updated = refresh(
+            Provider::Ely,
             Some(saved),
             400,
             || Some(Some(skin_url(11))),
@@ -531,13 +576,14 @@ mod tests {
                 Some(vec![35; 512])
             },
         );
-        worker.finish(7, updated);
+        worker.finish(id, updated);
         assert_eq!(
-            shared.faces.lock().unwrap()[&7].pixels.as_deref(),
+            shared.faces.lock().unwrap()[&id].pixels.as_deref(),
             Some(&[35; 512][..])
         );
 
         let no_skin = refresh(
+            Provider::Ely,
             previous,
             500,
             || Some(None),
@@ -545,9 +591,9 @@ mod tests {
                 panic!("a profile without a skin should not download a texture");
             },
         );
-        worker.finish(7, no_skin);
-        assert!(shared.faces.lock().unwrap()[&7].pixels.is_none());
-        let saved = read_record(&record_path(&root.0, 7)).unwrap();
+        worker.finish(id, no_skin);
+        assert!(shared.faces.lock().unwrap()[&id].pixels.is_none());
+        let saved = read_record(&root.0, id).unwrap();
         assert!(matches!(saved.image, Image::NoSkin));
     }
 
@@ -555,35 +601,77 @@ mod tests {
     fn restarts_hydrate_valid_faces_and_only_queue_entries_that_need_a_check() {
         let root = Scratch::new();
         let now = unix_millis();
+        let ely = |id| (Provider::Ely, id);
         for (id, checked_at) in [(1, now), (2, now - 600_000), (3, now + 600_000)] {
-            store_record(&root.0, id, &skin(checked_at, id, id as u8), now).unwrap();
+            store_record(&root.0, ely(id), &skin(checked_at, id, id as u8), now).unwrap();
         }
-        let no_skin = refresh(None, now, || Some(None), |_| unreachable!()).unwrap();
-        store_record(&root.0, 7, &no_skin, now).unwrap();
-        fs::write(record_path(&root.0, 4), b"{").unwrap();
-        fs::write(record_path(&root.0, 5), vec![b' '; 4097]).unwrap();
+        let no_skin = refresh(Provider::Ely, None, now, || Some(None), |_| unreachable!()).unwrap();
+        store_record(&root.0, ely(7), &no_skin, now).unwrap();
+        fs::write(record_path(&root.0, ely(4)), b"{").unwrap();
+        fs::write(record_path(&root.0, ely(5)), vec![b' '; 4097]).unwrap();
 
         let shared = Arc::new(Shared::default());
         let mut worker = Worker::new(root.0.clone(), shared.clone());
-        worker.sync_accounts(vec![2, 1, 3, 4, 5, 6, 7], None);
-        worker.sync_accounts(vec![2, 1, 3, 4, 5, 6, 7], None);
-        assert_eq!(worker.pending, VecDeque::from([2, 3, 4, 5, 6]));
+        let ids = [2, 1, 3, 4, 5, 6, 7].map(ely).to_vec();
+        worker.sync_accounts(ids.clone(), None);
+        worker.sync_accounts(ids, None);
+        assert_eq!(worker.pending, VecDeque::from([2, 3, 4, 5, 6].map(ely)));
         let faces = shared.faces.lock().unwrap();
         for id in 1..=3 {
-            assert_eq!(faces[&id].pixels.as_deref(), Some(&[id as u8; 512][..]));
+            assert_eq!(
+                faces[&ely(id)].pixels.as_deref(),
+                Some(&[id as u8; 512][..])
+            );
         }
         for id in 4..=7 {
-            assert!(faces[&id].pixels.is_none());
+            assert!(faces[&ely(id)].pixels.is_none());
         }
+    }
+
+    #[test]
+    fn microsoft_and_ely_faces_with_the_same_uuid_are_cached_separately() {
+        let root = Scratch::new();
+        let now = unix_millis();
+        let ely = (Provider::Ely, 1);
+        let microsoft = (Provider::Microsoft, 1);
+        let shared = Arc::new(Shared::default());
+        let mut worker = Worker::new(root.0.clone(), shared.clone());
+        worker.sync_accounts(vec![ely, microsoft], Some(microsoft));
+        assert_eq!(worker.pending.front(), Some(&microsoft));
+        let checked_at = now - 31_000;
+        worker.finish(ely, Some(skin(checked_at, 1, 20)));
+        let record = refresh(
+            Provider::Microsoft,
+            None,
+            checked_at,
+            || Some(Some("https://textures.minecraft.net/texture/abc123".into())),
+            |_| Some(vec![40; 512]),
+        );
+        worker.finish(microsoft, record);
+
+        let mut restarted = Worker::new(root.0.clone(), shared.clone());
+        restarted.sync_accounts(vec![ely, microsoft], None);
+        assert_eq!(restarted.pending, VecDeque::from([microsoft]));
+        assert_eq!(
+            shared.faces.lock().unwrap()[&microsoft].pixels.as_deref(),
+            Some(&[40; 512][..])
+        );
+        restarted.sync_accounts(vec![ely], None);
+        assert!(read_record(&root.0, microsoft).is_none());
+        assert_eq!(
+            shared.faces.lock().unwrap()[&ely].pixels.as_deref(),
+            Some(&[20; 512][..])
+        );
+        assert!(read_record(&root.0, ely).is_some());
     }
 
     #[test]
     fn storage_failure_preserves_the_saved_face_and_publishes_the_new_one_in_memory() {
         let root = Scratch::new();
         let now = unix_millis();
-        let id = 1;
+        let id = (Provider::Ely, 1);
         store_record(&root.0, id, &skin(now - 10, 1, 20), now).unwrap();
-        let lock = root.0.join("write.lock");
+        let lock = cache_dir(&root.0, Provider::Ely).join("write.lock");
         fs::remove_file(&lock).unwrap();
         fs::create_dir(&lock).unwrap();
         let shared = Arc::new(Shared::default());
@@ -594,23 +682,17 @@ mod tests {
             shared.faces.lock().unwrap()[&id].pixels.as_deref(),
             Some(&[40; 512][..])
         );
-        assert_eq!(
-            read_record(&record_path(&root.0, id)).unwrap().checked_at,
-            now - 10
-        );
+        assert_eq!(read_record(&root.0, id).unwrap().checked_at, now - 10);
     }
 
     #[test]
     fn old_results_cannot_replace_a_newer_record_or_revive_a_removed_account() {
         let root = Scratch::new();
-        let id = 18;
+        let id = (Provider::Ely, 18);
         store_record(&root.0, id, &skin(200, 2, 42), 210).unwrap();
         let kept = store_record(&root.0, id, &skin(100, 1, 10), 220).unwrap();
         assert_eq!(kept.checked_at, 200);
-        assert_eq!(
-            read_record(&record_path(&root.0, id)).unwrap().checked_at,
-            200
-        );
+        assert_eq!(read_record(&root.0, id).unwrap().checked_at, 200);
 
         let shared = Arc::new(Shared::default());
         let mut worker = Worker::new(root.0.clone(), shared.clone());
@@ -641,14 +723,14 @@ mod tests {
         let permits = Arc::new(Mutex::new(permits));
         let mut worker = Worker::new(root.0.clone(), Arc::default());
         let job = std::thread::spawn(move || {
-            worker.run(receive, weak_send, move |id, _, checked_at| {
+            worker.run(receive, weak_send, move |(_, id), _, checked_at| {
                 started.send(id).unwrap();
                 permits.lock().unwrap().recv().ok()?;
                 Some(skin(checked_at, id, id as u8))
             });
         });
         send.send(Message::Accounts {
-            ids: vec![9, 1, 2, 3, 4, 5],
+            ids: [9, 1, 2, 3, 4, 5].map(|id| (Provider::Ely, id)).to_vec(),
             signed_in: None,
         })
         .unwrap();
@@ -667,7 +749,7 @@ mod tests {
         drop(send);
         job.join().unwrap();
         for id in [9, 1, 2, 3, 4, 5] {
-            assert!(read_record(&record_path(&root.0, id)).is_some());
+            assert!(read_record(&root.0, (Provider::Ely, id)).is_some());
         }
     }
 }

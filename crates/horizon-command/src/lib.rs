@@ -8,6 +8,7 @@ pub mod args;
 pub mod block;
 pub mod codec;
 pub mod component;
+pub mod custom;
 pub mod item;
 pub mod network;
 pub mod packrat;
@@ -777,6 +778,14 @@ const MAX_PARSE_DEPTH: usize = 128;
 #[derive(Clone, Debug)]
 pub struct Dispatcher {
     pub nodes: Vec<Node>,
+    custom: CustomSuggestions,
+}
+
+#[derive(Clone, Debug, Default)]
+struct CustomSuggestions {
+    enabled: bool,
+    hidden: std::collections::HashSet<String>,
+    rules: std::collections::HashMap<(usize, usize), (custom::Mode, Vec<String>)>,
 }
 impl Default for Dispatcher {
     fn default() -> Self {
@@ -786,6 +795,7 @@ impl Default for Dispatcher {
 impl Dispatcher {
     pub fn new() -> Self {
         Self {
+            custom: CustomSuggestions::default(),
             nodes: vec![Node {
                 kind: NodeKind::Root,
                 children: Vec::new(),
@@ -1089,6 +1099,47 @@ impl Dispatcher {
     ) -> (Range, Vec<Suggestion>, bool) {
         self.suggestions_within(parse, cursor, reg, reg.permission)
     }
+
+    pub fn hides_root_suggestion(&self, input: &str, range: Range, text: &str) -> bool {
+        if self.custom.hidden.is_empty() || !input.starts_with('/') {
+            return false;
+        }
+        let root_end = input.find(' ').unwrap_or(input.len());
+        if range.0 > root_end {
+            return false;
+        }
+        let completed = format!("{}{}{}", &input[..range.0], text, &input[range.1..]);
+        completed.strip_prefix('/').is_some_and(|command| {
+            self.custom
+                .hidden
+                .contains(command.split(' ').next().unwrap_or_default())
+        })
+    }
+
+    pub fn has_custom_suggestions(&self) -> bool {
+        self.custom.enabled
+    }
+
+    /// An append rule at this cursor can display its local matches before the server replies.
+    pub fn appends_suggestions_at(
+        &self,
+        parse: &ParseResults,
+        cursor: usize,
+        reg: &Registries,
+    ) -> bool {
+        if self.custom.rules.is_empty() {
+            return false;
+        }
+        let (parent, _, context) = parse.context.suggestion_context(cursor);
+        std::ptr::eq(context, &parse.context)
+            && self.nodes[parent].children.iter().any(|&child| {
+                self.nodes[child].permission <= reg.permission
+                    && matches!(
+                        self.custom.rules.get(&(parent, child)),
+                        Some((custom::Mode::Append, _))
+                    )
+            })
+    }
     fn suggestions_within(
         &self,
         parse: &ParseResults,
@@ -1101,15 +1152,42 @@ impl Dispatcher {
         let truncated = &parse.input[..cursor.min(parse.input.len())];
         let mut all = Vec::new();
         let mut ask = false;
+        let direct = std::ptr::eq(context, &parse.context);
+        let ambiguous = direct
+            && !self.custom.rules.is_empty()
+            && self.nodes[parent]
+                .children
+                .iter()
+                .filter(|&&child| {
+                    self.nodes[child].permission <= permission
+                        && matches!(self.nodes[child].suggests, Some(Suggests::AskServer))
+                })
+                .take(2)
+                .count()
+                > 1;
         for &child in &self.nodes[parent].children {
             if self.nodes[child].permission > permission {
                 continue;
             }
-            ask |= matches!(self.nodes[child].suggests, Some(Suggests::AskServer));
+            let remote = matches!(self.nodes[child].suggests, Some(Suggests::AskServer));
+            let rule = direct
+                .then(|| self.custom.rules.get(&(parent, child)))
+                .flatten()
+                .filter(|(mode, _)| !(*mode == custom::Mode::Replace && remote && ambiguous));
             let mut builder = SuggestionsBuilder::new(truncated, start);
+            if let Some((mode, values)) = rule {
+                builder.suggest_matching(values.iter().map(String::as_str));
+                if *mode == custom::Mode::Replace {
+                    all.extend(builder.out);
+                    continue;
+                }
+            }
+            ask |= remote;
             match &self.nodes[child].kind {
                 NodeKind::Literal(l) => {
-                    if l.to_lowercase().starts_with(&builder.remaining_lower()) {
+                    if !(parent == 0 && direct && self.custom.hidden.contains(l))
+                        && l.to_lowercase().starts_with(&builder.remaining_lower())
+                    {
                         builder.suggest(l.clone());
                     }
                 }

@@ -8,5 +8,7 @@
   "horizon.hacks.expanded": "Kategori terboekak",
   "horizon.hacks.collapsed": "Kategori tertoetoep",
   "horizon.hacks.animations": "Animasi menoe modoel",
-  "horizon.hacks.animations.tooltip": "Animasikan menoe modoel saat diboeka atau ditoetoep."
+  "horizon.hacks.animations.tooltip": "Animasikan menoe modoel saat diboeka atau ditoetoep.",
+  "horizon.hacks.xray": "Sinar-X",
+  "horizon.hacks.xray.tooltip": "Menyorot bijih terdekat melalui dinding."
 }

@@ -852,5 +852,10 @@
   "horizon.recipe_transfer.missing": "Nedostajuće stavke",
   "horizon.recipe_transfer.no_room": "Inventar pun",
   "horizon.recipe_transfer.unavailable": "Recept se ne uklapa u ovaj meni",
-  "horizon.recipe_transfer.unsupported": "Server zahteva poznat recept"
+  "horizon.recipe_transfer.unsupported": "Server zahteva poznat recept",
+  "horizon.hacks.xray.tooltip": "Ističe obližnje rude kroz zidove.",
+  "horizon.hacks.keybind.enable": "Omogući spajanje tipki: %s",
+  "horizon.hacks.keybind.assign": "Ključ: %s",
+  "horizon.hacks.keybind.capture": "Pritisnite tipku",
+  "horizon.hacks.keybind.reserved": "Ovaj taster otvara meni modula."
 }

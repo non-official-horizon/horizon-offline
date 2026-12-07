@@ -920,5 +920,11 @@
   "horizon.recipe_transfer.missing": "Saknade föremål",
   "horizon.recipe_transfer.no_room": "Inventering fullt",
   "horizon.recipe_transfer.unavailable": "Receptet passar inte den här menyn",
-  "horizon.recipe_transfer.unsupported": "Servern kräver ett känt recept"
+  "horizon.recipe_transfer.unsupported": "Servern kräver ett känt recept",
+  "horizon.hacks.xray": "Röntgen",
+  "horizon.hacks.xray.tooltip": "Markerar närliggande malmer genom väggar.",
+  "horizon.hacks.keybind.enable": "Aktivera tangentbindning: %s",
+  "horizon.hacks.keybind.assign": "Nyckel: %s",
+  "horizon.hacks.keybind.capture": "Tryck på en tangent",
+  "horizon.hacks.keybind.reserved": "Denna tangent öppnar modulmenyn."
 }

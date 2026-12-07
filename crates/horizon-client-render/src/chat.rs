@@ -1237,9 +1237,12 @@ pub struct ChatScreen {
 /// Local completions waiting for the server's reply to request `id`.
 struct Awaiting {
     id: i32,
+    input: String,
     /// The command up to the cursor, as sent.
     truncated: String,
     local: Vec<Suggestion>,
+    append: bool,
+    root: bool,
 }
 /// `ClientSuggestionProvider.pendingSuggestionsId`: one counter for the
 /// connection, so a reply to an older request never matches.
@@ -1442,6 +1445,14 @@ impl ChatScreen {
         self.update_command_info(m, c);
         self.is_draft = false;
     }
+
+    pub fn refresh_commands(&mut self, m: &Measure, c: &Commands) {
+        self.parse = None;
+        self.awaiting = None;
+        self.request = None;
+        self.pending = None;
+        self.update_command_info(m, c);
+    }
     /// Ctrl+A/C/V/X in the input box.
     pub fn shortcut(
         &mut self,
@@ -1493,6 +1504,9 @@ impl ChatScreen {
         if !self.keep_suggestions {
             self.input.suggestion = None;
             self.suggestions = None;
+            self.pending = None;
+            self.request = None;
+            self.awaiting = None;
         }
         self.usage.clear();
         let cursor = self.input.cursor;
@@ -1519,12 +1533,21 @@ impl ChatScreen {
                     let id = SUGGESTION_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
                     let truncated = command[..cursor_b].to_owned();
                     self.request = Some((id, truncated.clone()));
+                    let append = c
+                        .dispatcher
+                        .appends_suggestions_at(parse, cursor_b, c.registries);
+                    self.pending = (append && !list.is_empty()).then(|| (range.0, list.clone()));
                     self.awaiting = Some(Awaiting {
                         id,
+                        root: cursor_b <= command.find(' ').unwrap_or(command.len()),
+                        input: command,
                         truncated,
                         local: list,
+                        append,
                     });
-                    self.pending = None;
+                    if self.pending.is_some() {
+                        self.update_usage_info(m, c);
+                    }
                 } else {
                     self.awaiting = None;
                     self.pending = Some((range.0, list));
@@ -1575,26 +1598,59 @@ impl ChatScreen {
             return;
         };
         let input = &awaiting.truncated;
-        let byte = |units: usize| {
+        if awaiting.input != self.input.value
+            || self
+                .input
+                .value
+                .get(..byte_at(&self.input.value, self.input.cursor))
+                != Some(input.as_str())
+        {
+            return;
+        }
+        let byte = |units: usize| -> Option<usize> {
             let mut n = 0;
-            input
-                .char_indices()
-                .find(|(_, ch)| {
-                    let past = n >= units;
-                    n += ch.len_utf16();
-                    past
-                })
-                .map_or(input.len(), |(i, _)| i)
+            for (i, ch) in input.char_indices() {
+                if n >= units {
+                    return (n == units).then_some(i);
+                }
+                n += ch.len_utf16();
+            }
+            (n == units).then_some(input.len())
         };
-        let range = (byte(range.0), byte(range.0 + range.1));
+        let (Some(start), Some(end)) = (byte(range.0), byte(range.0.saturating_add(range.1)))
+        else {
+            return;
+        };
+        let range = (start, end);
         let mut all = awaiting.local;
-        all.extend(list.into_iter().map(|(text, tooltip)| Suggestion {
-            range,
-            text,
-            tooltip,
-            int_value: None,
-        }));
-        let (range, list) = merge_suggestions(input, all);
+        all.extend(
+            list.into_iter()
+                .filter(|(text, _)| {
+                    !awaiting.root || !c.dispatcher.hides_root_suggestion(input, range, text)
+                })
+                .map(|(text, tooltip)| Suggestion {
+                    range,
+                    text,
+                    tooltip,
+                    int_value: None,
+                }),
+        );
+        let (range, mut list) = merge_suggestions(input, all);
+        if awaiting.append {
+            let mut seen = std::collections::HashMap::<String, usize>::new();
+            let mut unique: Vec<Suggestion> = Vec::new();
+            for suggestion in list {
+                if let Some(&i) = seen.get(&suggestion.text) {
+                    if suggestion.tooltip.is_some() {
+                        unique[i].tooltip = suggestion.tooltip;
+                    }
+                } else {
+                    seen.insert(suggestion.text.clone(), unique.len());
+                    unique.push(suggestion);
+                }
+            }
+            list = unique;
+        }
         self.pending = Some((range.0, list));
         self.update_usage_info(m, c);
     }
@@ -1762,6 +1818,8 @@ impl ChatScreen {
     fn use_suggestion(&mut self, m: &Measure, c: &Commands, l: &mut SuggestionList) {
         let s = l.list[l.current].clone();
         self.keep_suggestions = true;
+        self.awaiting = None;
+        self.request = None;
         let value = s.apply(&l.original);
         self.suggestions = Some(l.clone());
         self.input.set_value(m, &value);
@@ -1921,7 +1979,11 @@ impl ChatScreen {
             self.suggestions = Some(l);
         }
         if self.input.contains(x, y) {
-            self.input.click(m, x, false);
+            if c.dispatcher.has_custom_suggestions() {
+                self.edit_input(m, c, |input| input.click(m, x, false));
+            } else {
+                self.input.click(m, x, false);
+            }
             return true;
         }
         false

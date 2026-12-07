@@ -885,5 +885,11 @@
   "horizon.recipe_transfer.missing": "Vermësst Elementer",
   "horizon.recipe_transfer.no_room": "Inventaire voll",
   "horizon.recipe_transfer.unavailable": "D'Rezept passt net an dësem Menü",
-  "horizon.recipe_transfer.unsupported": "Server erfuerdert e bekannte Rezept"
+  "horizon.recipe_transfer.unsupported": "Server erfuerdert e bekannte Rezept",
+  "horizon.hacks.xray": "Röntgen",
+  "horizon.hacks.xray.tooltip": "Highlights Emgéigend Äerz duerch Maueren.",
+  "horizon.hacks.keybind.enable": "Aktivéiert keybind: %s",
+  "horizon.hacks.keybind.assign": "Schlëssel: %s",
+  "horizon.hacks.keybind.capture": "Press e Schlëssel",
+  "horizon.hacks.keybind.reserved": "Dëse Schlëssel mécht de Modulmenü op."
 }

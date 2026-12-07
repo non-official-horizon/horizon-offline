@@ -921,5 +921,11 @@
   "horizon.recipe_transfer.missing": "Manglende elementer",
   "horizon.recipe_transfer.no_room": "Inventar fullt",
   "horizon.recipe_transfer.unavailable": "Oppskriften passer ikke til denne menyen",
-  "horizon.recipe_transfer.unsupported": "Server krever en kjent oppskrift"
+  "horizon.recipe_transfer.unsupported": "Server krever en kjent oppskrift",
+  "horizon.hacks.xray": "Røntgen",
+  "horizon.hacks.xray.tooltip": "Fremhever nærliggende malmer gjennom vegger.",
+  "horizon.hacks.keybind.enable": "Aktiver tastebinding: %s",
+  "horizon.hacks.keybind.assign": "Nøkkel: %s",
+  "horizon.hacks.keybind.capture": "Trykk på en tast",
+  "horizon.hacks.keybind.reserved": "Denne tasten åpner modulmenyen."
 }

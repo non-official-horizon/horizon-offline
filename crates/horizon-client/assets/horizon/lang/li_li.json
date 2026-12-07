@@ -877,5 +877,11 @@
   "horizon.recipe_transfer.missing": "Ontbrekende items",
   "horizon.recipe_transfer.no_room": "Veurraod vol",
   "horizon.recipe_transfer.unavailable": "Recept past neet in dit menu",
-  "horizon.recipe_transfer.unsupported": "Server heet un bekind recept nuudig"
+  "horizon.recipe_transfer.unsupported": "Server heet un bekind recept nuudig",
+  "horizon.hacks.xray": "Röntgenfoto",
+  "horizon.hacks.xray.tooltip": "Highlights in de buurt erts door mör.",
+  "horizon.hacks.keybind.enable": "Toetsbinding insjakele: %s",
+  "horizon.hacks.keybind.assign": "Sleutel: %s",
+  "horizon.hacks.keybind.capture": "Druk op un toets",
+  "horizon.hacks.keybind.reserved": "Deze toets opent ut modulemenu."
 }

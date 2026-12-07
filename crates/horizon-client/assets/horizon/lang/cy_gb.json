@@ -936,5 +936,11 @@
   "horizon.recipe_transfer.missing": "Eitemau Coll",
   "horizon.recipe_transfer.no_room": "Stocrestr yn llawn",
   "horizon.recipe_transfer.unavailable": "Nid yw rysáit yn cyd-fynd â'r ddewislen hon",
-  "horizon.recipe_transfer.unsupported": "Mae angen rysáit hysbys ar y gweinydd"
+  "horizon.recipe_transfer.unsupported": "Mae angen rysáit hysbys ar y gweinydd",
+  "horizon.hacks.xray": "Pelydr-X",
+  "horizon.hacks.xray.tooltip": "Amlygu mwynau cyfagos trwy waliau.",
+  "horizon.hacks.keybind.enable": "Galluogi bysellrwymiad: %s",
+  "horizon.hacks.keybind.assign": "Allwedd: %s",
+  "horizon.hacks.keybind.capture": "Pwyswch allwedd",
+  "horizon.hacks.keybind.reserved": "Mae'r allwedd hon yn agor dewislen y modiwl."
 }

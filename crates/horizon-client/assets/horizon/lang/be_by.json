@@ -969,5 +969,11 @@
   "horizon.recipe_transfer.missing": "Адсутныя элементы",
   "horizon.recipe_transfer.no_room": "Інвентар поўны",
   "horizon.recipe_transfer.unavailable": "Рэцэпт не падыходзіць для гэтага меню",
-  "horizon.recipe_transfer.unsupported": "Для сервера патрабуецца вядомы рэцэпт"
+  "horizon.recipe_transfer.unsupported": "Для сервера патрабуецца вядомы рэцэпт",
+  "horizon.hacks.xray": "Рэнтгенаўскі",
+  "horizon.hacks.xray.tooltip": "Высвечвае бліжэйшыя руды праз сцены.",
+  "horizon.hacks.keybind.enable": "Уключыць прывязку клавіш: %s",
+  "horizon.hacks.keybind.assign": "Ключ: %s",
+  "horizon.hacks.keybind.capture": "Націсніце клавішу",
+  "horizon.hacks.keybind.reserved": "Гэтая клавіша адкрывае меню модуля."
 }

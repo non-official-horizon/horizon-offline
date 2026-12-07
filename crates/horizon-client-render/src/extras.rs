@@ -63,6 +63,76 @@ impl Corner {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub enum HackModule {
+    AutoSprint,
+    InventoryWalk,
+    Xray,
+}
+
+impl HackModule {
+    pub const ALL: [Self; 3] = [Self::AutoSprint, Self::InventoryWalk, Self::Xray];
+
+    fn keybind_setting(self) -> &'static str {
+        match self {
+            Self::AutoSprint => "autoSprintKeybind",
+            Self::InventoryWalk => "inventoryWalkKeybind",
+            Self::Xray => "xrayKeybind",
+        }
+    }
+
+    pub fn labels(self) -> (&'static str, &'static str) {
+        match self {
+            Self::AutoSprint => (
+                "horizon.hacks.auto_sprint",
+                "horizon.hacks.auto_sprint.tooltip",
+            ),
+            Self::InventoryWalk => (
+                "horizon.hacks.inventory_walk",
+                "horizon.hacks.inventory_walk.tooltip",
+            ),
+            Self::Xray => ("horizon.hacks.xray", "horizon.hacks.xray.tooltip"),
+        }
+    }
+
+    pub fn enabled(self, extras: &Extras) -> bool {
+        match self {
+            Self::AutoSprint => extras.auto_sprint,
+            Self::InventoryWalk => extras.inventory_walk,
+            Self::Xray => extras.xray,
+        }
+    }
+
+    pub fn toggle(self, extras: &mut Extras) {
+        let state = match self {
+            Self::AutoSprint => &mut extras.auto_sprint,
+            Self::InventoryWalk => &mut extras.inventory_walk,
+            Self::Xray => &mut extras.xray,
+        };
+        *state = !*state;
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct HackKeybind {
+    pub enabled: bool,
+    pub key: Option<String>,
+}
+
+impl HackKeybind {
+    fn parse(value: &str) -> Option<Self> {
+        let (enabled, key) = value.split_once(',')?;
+        let enabled = enabled.parse().ok()?;
+        let key = if key.is_empty() {
+            None
+        } else {
+            crate::keybinds::key_code(key)?;
+            Some(key.to_owned())
+        };
+        Some(Self { enabled, key })
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Extras {
     /// The Select Resource Packs screen's Add button, which browses
@@ -136,6 +206,8 @@ pub struct Extras {
     pub hacks_menu_key: String,
     pub auto_sprint: bool,
     pub inventory_walk: bool,
+    pub xray: bool,
+    pub hack_keybinds: [HackKeybind; HackModule::ALL.len()],
     pub hacks_menu_animations: bool,
     /// A new chat line slides in from the left while it fades in (`Chat::layout`).
     pub chat_animation: bool,
@@ -236,6 +308,8 @@ impl Default for Extras {
                 .into(),
             auto_sprint: false,
             inventory_walk: false,
+            xray: false,
+            hack_keybinds: Default::default(),
             hacks_menu_animations: true,
             chat_animation: false,
             chat_indicator: true,
@@ -266,6 +340,14 @@ fn bool_text(v: bool) -> &'static str {
     if v { "true" } else { "false" }
 }
 impl Extras {
+    pub fn hack_keybind(&self, module: HackModule) -> &HackKeybind {
+        &self.hack_keybinds[module as usize]
+    }
+
+    pub fn hack_keybind_mut(&mut self, module: HackModule) -> &mut HackKeybind {
+        &mut self.hack_keybinds[module as usize]
+    }
+
     /// How much of other players' cosmetics shows: the player's choice, else all of it for an
     /// account that owns a cosmetic and none for any other (a vanilla game).
     pub fn effective_others(&self) -> horizon_cosmetics::prefs::Others {
@@ -350,6 +432,7 @@ impl Extras {
                 }
                 "autoSprint" => e.auto_sprint = value == "true",
                 "inventoryWalk" => e.inventory_walk = value == "true",
+                "xray" => e.xray = value == "true",
                 "hacksMenuAnimations" => e.hacks_menu_animations = value != "false",
                 "chatAnimation" => e.chat_animation = flag(e.chat_animation),
                 "chatIndicator" => e.chat_indicator = flag(e.chat_indicator),
@@ -386,7 +469,16 @@ impl Extras {
                 horizon_cosmetics::prefs::LISTED => e.horizon_listed = flag(e.horizon_listed),
                 SKIN_LAYERS_KEY => e.three_d_skin_layers = flag(e.three_d_skin_layers),
                 key => {
-                    e.pvp.parse_line(key, value);
+                    if let Some(module) = HackModule::ALL
+                        .into_iter()
+                        .find(|module| module.keybind_setting() == key)
+                    {
+                        if let Some(binding) = HackKeybind::parse(value) {
+                            *e.hack_keybind_mut(module) = binding;
+                        }
+                    } else {
+                        e.pvp.parse_line(key, value);
+                    }
                 }
             }
         }
@@ -461,6 +553,18 @@ impl Extras {
         text.push_str(&format!("hacksMenuKey:{}\n", self.hacks_menu_key));
         text.push_str(&format!("autoSprint:{}\n", self.auto_sprint));
         text.push_str(&format!("inventoryWalk:{}\n", self.inventory_walk));
+        text.push_str(&format!("xray:{}\n", self.xray));
+        for module in HackModule::ALL {
+            let binding = self.hack_keybind(module);
+            if binding.enabled || binding.key.is_some() {
+                text.push_str(&format!(
+                    "{}:{},{}\n",
+                    module.keybind_setting(),
+                    binding.enabled,
+                    binding.key.as_deref().unwrap_or_default()
+                ));
+            }
+        }
         text.push_str(&format!(
             "hacksMenuAnimations:{}\n",
             self.hacks_menu_animations
@@ -1050,6 +1154,30 @@ impl Item {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn module_keybinds_keep_disabled_keys_and_round_trip_independently() {
+        let extras = Extras::parse(
+            "autoSprintKeybind:false,key.keyboard.r\n\
+             inventoryWalkKeybind:true,\n\
+             xrayKeybind:true,key.keyboard.right.shift",
+        );
+        let sprint = extras.hack_keybind(HackModule::AutoSprint);
+        assert!(!sprint.enabled);
+        assert_eq!(sprint.key.as_deref(), Some("key.keyboard.r"));
+        let inventory = extras.hack_keybind(HackModule::InventoryWalk);
+        assert!(inventory.enabled);
+        assert!(inventory.key.is_none());
+        let xray = extras.hack_keybind(HackModule::Xray);
+        assert!(xray.enabled);
+        assert_eq!(xray.key.as_deref(), Some("key.keyboard.right.shift"));
+        assert_eq!(Extras::parse(&extras.serialize()), extras);
+        assert_eq!(
+            Extras::parse("autoSprintKeybind:true,key.mouse.left")
+                .hack_keybind(HackModule::AutoSprint),
+            &HackKeybind::default()
+        );
+    }
 
     #[test]
     fn other_players_cosmetics_cycle_three_ways_and_read_the_old_switch() {

@@ -962,5 +962,11 @@
   "horizon.recipe_transfer.missing": "Жоқ элементтер",
   "horizon.recipe_transfer.no_room": "Инвентарь толы",
   "horizon.recipe_transfer.unavailable": "Рецепт бұл мәзірге сәйкес келмейді",
-  "horizon.recipe_transfer.unsupported": "Серверге белгілі рецепт қажет"
+  "horizon.recipe_transfer.unsupported": "Серверге белгілі рецепт қажет",
+  "horizon.hacks.xray": "Рентген",
+  "horizon.hacks.xray.tooltip": "Қабырғалар арқылы жақын маңдағы кендерді ерекшелейді.",
+  "horizon.hacks.keybind.enable": "Пернетақтаны қосу: %s",
+  "horizon.hacks.keybind.assign": "Кілт: %s",
+  "horizon.hacks.keybind.capture": "Пернені басыңыз",
+  "horizon.hacks.keybind.reserved": "Бұл перне модуль мәзірін ашады."
 }

@@ -938,5 +938,11 @@
   "horizon.recipe_transfer.missing": "Trūkst preces",
   "horizon.recipe_transfer.no_room": "Inventārs pilns",
   "horizon.recipe_transfer.unavailable": "Recepte neatbilst šai izvēlnei",
-  "horizon.recipe_transfer.unsupported": "Serverim nepieciešama zināma recepte"
+  "horizon.recipe_transfer.unsupported": "Serverim nepieciešama zināma recepte",
+  "horizon.hacks.xray": "Rentgens",
+  "horizon.hacks.xray.tooltip": "Caur sienām izceļ tuvumā esošās rūdas.",
+  "horizon.hacks.keybind.enable": "Iespējot taustiņu piesaisti: %s",
+  "horizon.hacks.keybind.assign": "Atslēga: %s",
+  "horizon.hacks.keybind.capture": "Nospiediet taustiņu",
+  "horizon.hacks.keybind.reserved": "Šis taustiņš atver moduļa izvēlni."
 }

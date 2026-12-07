@@ -1322,6 +1322,7 @@ pub enum Page {
     Controller,
     PadBinds,
     Extras,
+    CustomCommands,
     /// PvP & HUD (`pvp`): the extras a PvP player sets, on their own page.
     Pvp,
     /// CreditsAndAttributionScreen.
@@ -1641,6 +1642,7 @@ pub struct OptionsUi {
     pub controller: crate::controller_ui::ControllerUi,
     /// Horizon Extras, on the settings shell.
     extras: shell::Shell<crate::extras_ui::ExtrasScreen>,
+    custom_commands: crate::custom_commands_ui::Editor,
     pub shader: crate::shader_ui::ShaderUi,
     pub split_profiles: crate::split_profiles::SplitProfiles,
     /// HDR calibration while its page is open.
@@ -1720,6 +1722,7 @@ impl Default for OptionsUi {
             graphics: Default::default(),
             controller: Default::default(),
             extras: Default::default(),
+            custom_commands: Default::default(),
             shader: Default::default(),
             split_profiles: Default::default(),
             calibration: None,
@@ -2022,6 +2025,17 @@ fn pairs(opts: &[Opt]) -> Vec<Row> {
         .collect()
 }
 impl OptionsUi {
+    pub fn configure_command_profiles(
+        &mut self,
+        game_dir: std::path::PathBuf,
+        servers_file: std::path::PathBuf,
+        current: Option<horizon_command::custom::Endpoint>,
+        server_tree: Option<horizon_command::Dispatcher>,
+    ) {
+        self.custom_commands
+            .configure(game_dir, servers_file, current, server_tree);
+    }
+
     /// No widget keeps the highlight a click gave it; a focus the keyboard
     /// moved stays.
     pub fn clear_click_focus(&mut self) {
@@ -2221,12 +2235,14 @@ impl OptionsUi {
     fn shell(&self) -> Option<&dyn shell::Hosted> {
         match self.page() {
             Page::Extras => Some(&self.extras),
+            Page::CustomCommands => Some(&self.custom_commands),
             _ => None,
         }
     }
     fn shell_mut(&mut self) -> Option<&mut dyn shell::Hosted> {
         match self.page() {
             Page::Extras => Some(&mut self.extras),
+            Page::CustomCommands => Some(&mut self.custom_commands),
             _ => None,
         }
     }
@@ -2385,6 +2401,7 @@ impl OptionsUi {
             }
             Page::Controller | Page::PadBinds => "horizon.pages.controller",
             Page::Extras => "horizon.pages.extras",
+            Page::CustomCommands => crate::custom_commands_ui::TITLE,
             Page::Pvp => "horizon.pages.pvp",
             Page::Credits => "credits_and_attribution.screen.title",
             Page::Horizon => "horizon.pages.settings",
@@ -2705,6 +2722,10 @@ impl OptionsUi {
                     Row::Buttons(
                         open("horizon.pages.open.extras", Page::Extras),
                         Some(open("horizon.pages.open.pvp", Page::Pvp)),
+                    ),
+                    Row::Buttons(
+                        open(crate::custom_commands_ui::TITLE, Page::CustomCommands),
+                        None,
                     ),
                     Row::Buttons(
                         open(
@@ -4044,6 +4065,14 @@ impl OptionsUi {
                 return self.bind_mouse(s, button);
             }
             let shift = self.shift;
+            if self.page() == Page::CustomCommands
+                && !right
+                && self
+                    .custom_commands
+                    .point_field(atlas, (x, y), size.0, drag, shift)
+            {
+                return Vec::new();
+            }
             let outputs = self.shell_mut().map_or_else(Vec::new, |shell| {
                 shell.click(s, (x, y), size, drag, right, shift)
             });

@@ -985,5 +985,11 @@
   "horizon.recipe_transfer.missing": "รายการที่ขาดหายไป",
   "horizon.recipe_transfer.no_room": "สินค้าคงคลังเต็ม",
   "horizon.recipe_transfer.unavailable": "สูตรไม่เหมาะกับเมนูนี้",
-  "horizon.recipe_transfer.unsupported": "เซิร์ฟเวอร์ต้องการสูตรที่ทราบ"
+  "horizon.recipe_transfer.unsupported": "เซิร์ฟเวอร์ต้องการสูตรที่ทราบ",
+  "horizon.hacks.xray": "เอ็กซ์เรย์",
+  "horizon.hacks.xray.tooltip": "ไฮไลท์แร่ที่อยู่ใกล้เคียงผ่านกำแพง",
+  "horizon.hacks.keybind.enable": "เปิดใช้งานการผูกปุ่ม: %s",
+  "horizon.hacks.keybind.assign": "คีย์: %s",
+  "horizon.hacks.keybind.capture": "กดปุ่ม",
+  "horizon.hacks.keybind.reserved": "ปุ่มนี้จะเปิดเมนูโมดูล"
 }

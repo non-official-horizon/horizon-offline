@@ -909,5 +909,11 @@
   "horizon.recipe_transfer.missing": "Жок нерселер",
   "horizon.recipe_transfer.no_room": "Инвентаризация толду",
   "horizon.recipe_transfer.unavailable": "Рецепт бул менюга туура келбейт",
-  "horizon.recipe_transfer.unsupported": "Сервер белгилүү рецептти талап кылат"
+  "horizon.recipe_transfer.unsupported": "Сервер белгилүү рецептти талап кылат",
+  "horizon.hacks.xray": "Рентген",
+  "horizon.hacks.xray.tooltip": "Дубалдар аркылуу жакын жердеги кендерди баса белгилейт.",
+  "horizon.hacks.keybind.enable": "Клавиатураны иштетүү: %s",
+  "horizon.hacks.keybind.assign": "Ачкыч: %s",
+  "horizon.hacks.keybind.capture": "баскычты басыңыз",
+  "horizon.hacks.keybind.reserved": "Бул баскыч модулдун менюсун ачат."
 }

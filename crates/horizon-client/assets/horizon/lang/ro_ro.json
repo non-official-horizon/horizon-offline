@@ -925,5 +925,11 @@
   "horizon.recipe_transfer.missing": "Elemente lipsă",
   "horizon.recipe_transfer.no_room": "Inventarul plin",
   "horizon.recipe_transfer.unavailable": "Rețeta nu se potrivește cu acest meniu",
-  "horizon.recipe_transfer.unsupported": "Serverul necesită o rețetă cunoscută"
+  "horizon.recipe_transfer.unsupported": "Serverul necesită o rețetă cunoscută",
+  "horizon.hacks.xray": "cu raze X",
+  "horizon.hacks.xray.tooltip": "Evidențiază minereurile din apropiere prin pereți.",
+  "horizon.hacks.keybind.enable": "Activați combinarea tastelor: %s",
+  "horizon.hacks.keybind.assign": "Cheie: %s",
+  "horizon.hacks.keybind.capture": "Apăsați o tastă",
+  "horizon.hacks.keybind.reserved": "Această tastă deschide meniul modulului."
 }

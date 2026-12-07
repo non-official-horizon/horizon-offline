@@ -55,6 +55,75 @@ fn accepted_suggestions_report_utf16_ranges_and_tab_cycles() {
 }
 
 #[test]
+fn profile_append_merges_utf16_replies_without_clobbering_an_applied_completion() {
+    use crate::command::{ArgType, Dispatcher, Suggests, custom::Profile};
+    use winit::keyboard::KeyCode as K;
+
+    let font = font();
+    let m = Measure(&font);
+    let registries = Registries::default();
+    let mut server = Dispatcher::new();
+    let pick = server.literal(0, "pick");
+    let player = server.argument(pick, "player", ArgType::Str);
+    let destination = server.argument(player, "destination", ArgType::Word);
+    server.suggests(destination, Suggests::AskServer);
+    let profile: Profile = serde_json::from_str(
+        r#"{
+        "version": 1,
+        "suggestions": [{
+            "path": "/pick <player> <destination>",
+            "mode": "append",
+            "values": ["shop"]
+        }]
+    }"#,
+    )
+    .unwrap();
+    let tree = profile.compile(server);
+    let commands = Commands {
+        dispatcher: &tree,
+        registries: &registries,
+    };
+    let mut screen = ChatScreen::new(&m, &commands, "", false, 0, 640, 360, full());
+    let partial = "/pick \"😀\" s";
+    let input = format!("{partial} trailing");
+    let enter = |screen: &mut ChatScreen| {
+        screen.suggest_command(&m, &commands, &input);
+        screen.edit_input(&m, &commands, |field| {
+            field.set_cursor_and_highlight(&m, partial.chars().count());
+        });
+        let (id, sent) = screen
+            .take_request()
+            .expect("append asks the server as well");
+        assert_eq!(sent, partial);
+        id
+    };
+
+    let id = enter(&mut screen);
+    assert_eq!(screen.pending.as_ref().unwrap().1[0].text, "shop");
+    screen.server_suggestions(
+        &m,
+        &commands,
+        id,
+        (10, 2),
+        vec![
+            (" shop".into(), Some("Server tooltip".into())),
+            (" spawn".into(), None),
+        ],
+    );
+    let merged = &screen.pending.as_ref().unwrap().1;
+    assert_eq!(merged.len(), 2);
+    assert_eq!(merged[0].tooltip.as_deref(), Some("Server tooltip"));
+    assert_eq!(merged[0].apply(&input), "/pick \"😀\" shop trailing");
+
+    let late = enter(&mut screen);
+    screen.key(&m, &commands, &[], K::Tab, false, false);
+    assert_eq!(screen.value(), "/pick \"😀\" shop trailing");
+    screen.server_suggestions(&m, &commands, late, (11, 1), vec![("spawn".into(), None)]);
+    assert_eq!(screen.suggestions.as_ref().unwrap().list.len(), 1);
+    assert_eq!(screen.value(), "/pick \"😀\" shop trailing");
+}
+
+#[test]
 fn clicked_suggestion_reports_the_actual_length_limited_input() {
     use winit::keyboard::KeyCode as K;
     let font = font();

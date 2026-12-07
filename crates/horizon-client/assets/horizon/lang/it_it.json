@@ -972,5 +972,11 @@
   "horizon.recipe_transfer.missing": "Articoli mancanti",
   "horizon.recipe_transfer.no_room": "Inventario pieno",
   "horizon.recipe_transfer.unavailable": "La ricetta non si adatta a questo menu",
-  "horizon.recipe_transfer.unsupported": "Il server richiede una ricetta nota"
+  "horizon.recipe_transfer.unsupported": "Il server richiede una ricetta nota",
+  "horizon.hacks.xray": "Raggi X",
+  "horizon.hacks.xray.tooltip": "Evidenzia i minerali vicini attraverso i muri.",
+  "horizon.hacks.keybind.enable": "Abilita combinazione di tasti: %s",
+  "horizon.hacks.keybind.assign": "Chiave: %s",
+  "horizon.hacks.keybind.capture": "Premere un tasto",
+  "horizon.hacks.keybind.reserved": "Questo tasto apre il menu del modulo."
 }

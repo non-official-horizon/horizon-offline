@@ -953,5 +953,11 @@
   "horizon.recipe_transfer.missing": "Trūkstamų daiktų",
   "horizon.recipe_transfer.no_room": "Inventorius pilnas",
   "horizon.recipe_transfer.unavailable": "Receptas netinka šiam meniu",
-  "horizon.recipe_transfer.unsupported": "Serveriui reikalingas žinomas receptas"
+  "horizon.recipe_transfer.unsupported": "Serveriui reikalingas žinomas receptas",
+  "horizon.hacks.xray": "Rentgeno spinduliai",
+  "horizon.hacks.xray.tooltip": "Per sienas išryškina netoliese esančias rūdas.",
+  "horizon.hacks.keybind.enable": "Įgalinti klaviatūros ryšį: %s",
+  "horizon.hacks.keybind.assign": "Raktas: %s",
+  "horizon.hacks.keybind.capture": "Paspauskite klavišą",
+  "horizon.hacks.keybind.reserved": "Šis klavišas atidaro modulio meniu."
 }

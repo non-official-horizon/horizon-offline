@@ -948,5 +948,11 @@
   "horizon.recipe_transfer.missing": "Vantar hluti",
   "horizon.recipe_transfer.no_room": "Birgðir fullt",
   "horizon.recipe_transfer.unavailable": "Uppskrift passar ekki við þennan matseðil",
-  "horizon.recipe_transfer.unsupported": "Þjónninn krefst þekktrar uppskriftar"
+  "horizon.recipe_transfer.unsupported": "Þjónninn krefst þekktrar uppskriftar",
+  "horizon.hacks.xray": "Röntgengeisli",
+  "horizon.hacks.xray.tooltip": "Hápunktur nærliggjandi málmgrýti í gegnum veggi.",
+  "horizon.hacks.keybind.enable": "Virkja lyklabinding: %s",
+  "horizon.hacks.keybind.assign": "Lykill: %s",
+  "horizon.hacks.keybind.capture": "Ýttu á takka",
+  "horizon.hacks.keybind.reserved": "Þessi lykill opnar einingavalmyndina."
 }

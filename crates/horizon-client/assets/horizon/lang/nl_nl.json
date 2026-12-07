@@ -956,5 +956,11 @@
   "horizon.recipe_transfer.missing": "Ontbrekende items",
   "horizon.recipe_transfer.no_room": "Inventaris vol",
   "horizon.recipe_transfer.unavailable": "Recept past niet in dit menu",
-  "horizon.recipe_transfer.unsupported": "Server vereist een bekend recept"
+  "horizon.recipe_transfer.unsupported": "Server vereist een bekend recept",
+  "horizon.hacks.xray": "Röntgenfoto",
+  "horizon.hacks.xray.tooltip": "Markeert nabijgelegen ertsen door muren heen.",
+  "horizon.hacks.keybind.enable": "Keybind inschakelen: %s",
+  "horizon.hacks.keybind.assign": "Legenda: %s",
+  "horizon.hacks.keybind.capture": "Druk op een toets",
+  "horizon.hacks.keybind.reserved": "Deze toets opent het modulemenu."
 }

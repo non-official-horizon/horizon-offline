@@ -963,5 +963,11 @@
   "horizon.recipe_transfer.missing": "Éléments manquants",
   "horizon.recipe_transfer.no_room": "Inventaire plein",
   "horizon.recipe_transfer.unavailable": "La recette ne correspond pas à ce menu",
-  "horizon.recipe_transfer.unsupported": "Le serveur nécessite une recette connue"
+  "horizon.recipe_transfer.unsupported": "Le serveur nécessite une recette connue",
+  "horizon.hacks.xray": "Radiographie",
+  "horizon.hacks.xray.tooltip": "Met en évidence les minerais à proximité à travers les murs.",
+  "horizon.hacks.keybind.enable": "Activer le raccourci clavier : %s",
+  "horizon.hacks.keybind.assign": "Clé : %s",
+  "horizon.hacks.keybind.capture": "Appuyez sur une touche",
+  "horizon.hacks.keybind.reserved": "Cette touche ouvre le menu du module."
 }

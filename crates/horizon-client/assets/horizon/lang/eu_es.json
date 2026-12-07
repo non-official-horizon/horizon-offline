@@ -952,5 +952,11 @@
   "horizon.recipe_transfer.missing": "Falta diren elementuak",
   "horizon.recipe_transfer.no_room": "Inbentarioa beteta",
   "horizon.recipe_transfer.unavailable": "Errezeta ez dator menu honetara",
-  "horizon.recipe_transfer.unsupported": "Zerbitzariak errezeta ezagun bat behar du"
+  "horizon.recipe_transfer.unsupported": "Zerbitzariak errezeta ezagun bat behar du",
+  "horizon.hacks.xray": "X izpiak",
+  "horizon.hacks.xray.tooltip": "Inguruko mineralak nabarmentzen ditu hormen bidez.",
+  "horizon.hacks.keybind.enable": "Gaitu tekla-lotura: %s",
+  "horizon.hacks.keybind.assign": "Gakoa: %s",
+  "horizon.hacks.keybind.capture": "Sakatu tekla bat",
+  "horizon.hacks.keybind.reserved": "Tekla honek moduluaren menua irekitzen du."
 }

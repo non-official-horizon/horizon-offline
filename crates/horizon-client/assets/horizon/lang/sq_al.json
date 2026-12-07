@@ -945,5 +945,11 @@
   "horizon.recipe_transfer.missing": "Artikuj që mungojnë",
   "horizon.recipe_transfer.no_room": "Inventari i plotë",
   "horizon.recipe_transfer.unavailable": "Receta nuk i përshtatet kësaj menuje",
-  "horizon.recipe_transfer.unsupported": "Serveri kërkon një recetë të njohur"
+  "horizon.recipe_transfer.unsupported": "Serveri kërkon një recetë të njohur",
+  "horizon.hacks.xray": "Rrezet X",
+  "horizon.hacks.xray.tooltip": "Thekson xehet e afërta përmes mureve.",
+  "horizon.hacks.keybind.enable": "Aktivizo lidhjen e tastierës: %s",
+  "horizon.hacks.keybind.assign": "Çelësi: %s",
+  "horizon.hacks.keybind.capture": "Shtypni një çelës",
+  "horizon.hacks.keybind.reserved": "Ky çelës hap menynë e modulit."
 }

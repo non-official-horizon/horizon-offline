@@ -1,5 +1,5 @@
-//! Native mods' world primitives (`native_world_primitives`): asked once a frame, tessellated
-//! here camera-relative into quads from the shared atlas and gizmo lines, and drawn by the
+//! World primitives from the game and native mods, tessellated each frame
+//! camera-relative into quads from the shared atlas and gizmo lines, and drawn by the
 //! renderer's own pipelines (`gfx::world_primitives`) after the entities, before the hand.
 
 use super::Game;
@@ -41,6 +41,7 @@ impl Game<'_> {
     ) -> PrimitiveGeometry {
         let mut primitives = WorldPrimitives::default();
         self.native_world_primitives(alpha as f32, camera.to_array(), &mut primitives);
+        self.xray_primitives(camera, &mut primitives);
         let mut out = PrimitiveGeometry::default();
         if primitives.is_empty() {
             return out;

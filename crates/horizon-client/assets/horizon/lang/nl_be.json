@@ -918,5 +918,11 @@
   "horizon.graphics.entities": "Entiteiten",
   "horizon.graphics.clumps": "Voegt items en XP samen",
   "horizon.graphics.clumps.tooltip": "Voegt nabijgelegen overeenkomende itemstapels en XP-bollen samen, en verwijdert de vertraging bij het ophalen van XP in de werelden die je host.",
-  "horizon.graphics.clumps.host_only": "Alleen de host kan deze instelling wijzigen."
+  "horizon.graphics.clumps.host_only": "Alleen de host kan deze instelling wijzigen.",
+  "horizon.hacks.xray": "Röntgenfoto",
+  "horizon.hacks.xray.tooltip": "Markeert nabijgelegen ertsen door muren heen.",
+  "horizon.hacks.keybind.enable": "Keybind inschakelen: %s",
+  "horizon.hacks.keybind.assign": "Legenda: %s",
+  "horizon.hacks.keybind.capture": "Druk op een toets",
+  "horizon.hacks.keybind.reserved": "Deze toets opent het modulemenu."
 }

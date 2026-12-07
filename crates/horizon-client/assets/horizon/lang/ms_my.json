@@ -941,5 +941,10 @@
   "horizon.recipe_transfer.missing": "Barang Hilang",
   "horizon.recipe_transfer.no_room": "Inventori penuh",
   "horizon.recipe_transfer.unavailable": "Resipi tidak sesuai dengan menu ini",
-  "horizon.recipe_transfer.unsupported": "Pelayan memerlukan resipi yang diketahui"
+  "horizon.recipe_transfer.unsupported": "Pelayan memerlukan resipi yang diketahui",
+  "horizon.hacks.xray.tooltip": "Serlahkan bijih berhampiran melalui dinding.",
+  "horizon.hacks.keybind.enable": "Dayakan ikatan kekunci: %s",
+  "horizon.hacks.keybind.assign": "Kunci: %s",
+  "horizon.hacks.keybind.capture": "Tekan kekunci",
+  "horizon.hacks.keybind.reserved": "Kekunci ini membuka menu modul."
 }

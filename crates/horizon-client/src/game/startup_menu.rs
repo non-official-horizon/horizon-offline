@@ -516,6 +516,11 @@ impl Loading {
     }
 
     fn open_menu_options(&mut self, page: Page) {
+        let game_dir = Game::game_dir();
+        let servers_file = horizon_client::multiplayer::servers_file(&game_dir.join("saves"));
+        self.menu
+            .options
+            .configure_command_profiles(game_dir, servers_file, None, None);
         self.menu.options.open_at(false, page);
         self.menu.options.languages = horizon_client::lang::available(&[&self.menu.root]);
         self.menu.options.pack_infos = packs::pack_infos(&self.vanilla_root, &[]);
@@ -852,6 +857,7 @@ impl Loading {
             || self.menu.win.is_some()
             || (self.menu.options_open
                 && (options.selected_key.is_some() || options.selected_pad_action.is_some()))
+            || (self.menu.options_open && options.page() == Page::CustomCommands)
         {
             return false;
         }

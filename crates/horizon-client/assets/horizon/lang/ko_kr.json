@@ -969,5 +969,11 @@
   "horizon.recipe_transfer.missing": "누락된 품목",
   "horizon.recipe_transfer.no_room": "인벤토리가 가득 찼습니다.",
   "horizon.recipe_transfer.unavailable": "레시피가 이 메뉴에 맞지 않습니다",
-  "horizon.recipe_transfer.unsupported": "서버에 알려진 레시피가 필요합니다."
+  "horizon.recipe_transfer.unsupported": "서버에 알려진 레시피가 필요합니다.",
+  "horizon.hacks.xray": "엑스레이",
+  "horizon.hacks.xray.tooltip": "벽을 통해 인근 광석을 강조 표시합니다.",
+  "horizon.hacks.keybind.enable": "키 바인딩 활성화: %s",
+  "horizon.hacks.keybind.assign": "키: %s",
+  "horizon.hacks.keybind.capture": "키를 누르세요",
+  "horizon.hacks.keybind.reserved": "이 키는 모듈 메뉴를 엽니다."
 }

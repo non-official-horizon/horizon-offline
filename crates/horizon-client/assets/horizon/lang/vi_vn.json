@@ -965,5 +965,11 @@
   "horizon.recipe_transfer.missing": "Đồ bị thiếu",
   "horizon.recipe_transfer.no_room": "Hàng tồn kho đầy",
   "horizon.recipe_transfer.unavailable": "Công thức không phù hợp với thực đơn này",
-  "horizon.recipe_transfer.unsupported": "Máy chủ yêu cầu một công thức đã biết"
+  "horizon.recipe_transfer.unsupported": "Máy chủ yêu cầu một công thức đã biết",
+  "horizon.hacks.xray": "tia X",
+  "horizon.hacks.xray.tooltip": "Làm nổi bật quặng gần đó thông qua các bức tường.",
+  "horizon.hacks.keybind.enable": "Kích hoạt liên kết phím: %s",
+  "horizon.hacks.keybind.assign": "Chìa khóa: %s",
+  "horizon.hacks.keybind.capture": "Nhấn một phím",
+  "horizon.hacks.keybind.reserved": "Phím này mở menu mô-đun."
 }

@@ -822,5 +822,10 @@
   "horizon.pad.notice.connected.press": "Druk om it te brûken",
   "horizon.recipe_transfer.no_room": "Ynventarisaasje fol",
   "horizon.recipe_transfer.unavailable": "It resept past net yn dit menu",
-  "horizon.recipe_transfer.unsupported": "Tsjinner fereasket in bekend resept"
+  "horizon.recipe_transfer.unsupported": "Tsjinner fereasket in bekend resept",
+  "horizon.hacks.xray.tooltip": "Hichtepunten tichtby ertsen troch muorren.",
+  "horizon.hacks.keybind.enable": "Keybind ynskeakelje: %s",
+  "horizon.hacks.keybind.assign": "Kaai: %s",
+  "horizon.hacks.keybind.capture": "Druk op in kaai",
+  "horizon.hacks.keybind.reserved": "Dizze kaai iepenet it modulemenu."
 }

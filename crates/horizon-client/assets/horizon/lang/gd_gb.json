@@ -938,5 +938,11 @@
   "horizon.recipe_transfer.missing": "Nithean a dhìth",
   "horizon.recipe_transfer.no_room": "Clàr-stuthan làn",
   "horizon.recipe_transfer.unavailable": "Chan eil reasabaidh a’ freagairt air a’ chlàr seo",
-  "horizon.recipe_transfer.unsupported": "Feumaidh am frithealaiche reasabaidh aithnichte"
+  "horizon.recipe_transfer.unsupported": "Feumaidh am frithealaiche reasabaidh aithnichte",
+  "horizon.hacks.xray": "X-ghathan",
+  "horizon.hacks.xray.tooltip": "A’ nochdadh mèinnean faisg air làimh tro bhallachan.",
+  "horizon.hacks.keybind.enable": "Dèan comas air meur-chlàr: %s",
+  "horizon.hacks.keybind.assign": "Iuchair: %s",
+  "horizon.hacks.keybind.capture": "Brùth iuchair",
+  "horizon.hacks.keybind.reserved": "Bidh an iuchair seo a’ fosgladh clàr a’ mhodal."
 }

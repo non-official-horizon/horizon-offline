@@ -924,5 +924,11 @@
   "horizon.recipe_transfer.missing": "Oggetti mancanti",
   "horizon.recipe_transfer.no_room": "Inventario pien",
   "horizon.recipe_transfer.unavailable": "Ła riseta no ła va ben in sto menù",
-  "horizon.recipe_transfer.unsupported": "El server el ga bisogno de na riceta conosùa"
+  "horizon.recipe_transfer.unsupported": "El server el ga bisogno de na riceta conosùa",
+  "horizon.hacks.xray": "Raggi X",
+  "horizon.hacks.xray.tooltip": "El evidensa i minerałi vissini atraverso i muri.",
+  "horizon.hacks.keybind.enable": "Abilità el keybind: %s",
+  "horizon.hacks.keybind.assign": "Chiave: %s",
+  "horizon.hacks.keybind.capture": "Premi un tasto",
+  "horizon.hacks.keybind.reserved": "Sto tasto el verze el menù del moduło."
 }

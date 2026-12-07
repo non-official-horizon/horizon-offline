@@ -981,5 +981,11 @@
   "horizon.recipe_transfer.missing": "丢失物品",
   "horizon.recipe_transfer.no_room": "库存已满",
   "horizon.recipe_transfer.unavailable": "食谱不适合此菜单",
-  "horizon.recipe_transfer.unsupported": "服务器需要已知的配方"
+  "horizon.recipe_transfer.unsupported": "服务器需要已知的配方",
+  "horizon.hacks.xray": "X射线",
+  "horizon.hacks.xray.tooltip": "透过墙壁突出显示附近的矿石。",
+  "horizon.hacks.keybind.enable": "启用按键绑定：%s",
+  "horizon.hacks.keybind.assign": "钥匙：%s",
+  "horizon.hacks.keybind.capture": "按一个键",
+  "horizon.hacks.keybind.reserved": "该键打开模块菜单。"
 }

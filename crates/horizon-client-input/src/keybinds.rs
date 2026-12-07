@@ -81,7 +81,7 @@ pub const HACKS_MENU: &str = "horizon.hacks.key";
 pub const HORIZON_MAPPINGS: &[(&str, &str, &str)] = &[
     // The emote wheel (docs/cosmetics.md), on a key vanilla leaves free.
     ("key.emote", "key.keyboard.b", "multiplayer"),
-    (HACKS_MENU, "key.keyboard.tab", "misc"),
+    (HACKS_MENU, "key.keyboard.right.shift", "misc"),
 ];
 /// Every mapping the game binds: vanilla's in `Options.keyMappings` order, then Horizon's.
 pub fn all_mappings() -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str)> {
@@ -633,6 +633,13 @@ mod tests {
     #[test]
     fn the_module_shortcut_does_not_translate_into_the_player_list() {
         let mut keys = KeyBinds::default();
+        assert_eq!(
+            keys.mapping_for("key.keyboard.right.shift"),
+            Some(HACKS_MENU)
+        );
+        assert!(keys.conflicts("key.playerlist").is_empty());
+        assert_eq!(keys.translate(KeyCode::Tab), Some(Ok(KeyCode::Tab)));
+        keys.set(HACKS_MENU, "key.keyboard.tab");
         assert_eq!(keys.conflicts(HACKS_MENU), ["key.playerlist"]);
         keys.set(HACKS_MENU, "key.keyboard.r");
         assert!(keys.conflicts("key.playerlist").is_empty());

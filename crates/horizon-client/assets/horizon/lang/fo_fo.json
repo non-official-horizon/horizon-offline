@@ -953,5 +953,11 @@
   "horizon.recipe_transfer.missing": "Manglandi lutir",
   "horizon.recipe_transfer.no_room": "Goymsla fult",
   "horizon.recipe_transfer.unavailable": "Uppskriftin passar ikki til hesa matskránna",
-  "horizon.recipe_transfer.unsupported": "Servari krevur eina kenda uppskrift"
+  "horizon.recipe_transfer.unsupported": "Servari krevur eina kenda uppskrift",
+  "horizon.hacks.xray": "Røntgen",
+  "horizon.hacks.xray.tooltip": "Varpar ljós á nærliggjandi malm gjøgnum veggir.",
+  "horizon.hacks.keybind.enable": "Virkja lyklabinding: %s",
+  "horizon.hacks.keybind.assign": "Lykil: %s",
+  "horizon.hacks.keybind.capture": "Trýst á ein knøtt",
+  "horizon.hacks.keybind.reserved": "Hesin knøtturin letur modulvalmyndina upp."
 }

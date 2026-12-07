@@ -921,5 +921,11 @@
   "horizon.recipe_transfer.missing": "Váilevaš ávdnasat",
   "horizon.recipe_transfer.no_room": "Inventeren lea dievva",
   "horizon.recipe_transfer.unavailable": "Resepta ii heive dán meny",
-  "horizon.recipe_transfer.unsupported": "Bálvaleaddji gáibida dovddus rávvagiid"
+  "horizon.recipe_transfer.unsupported": "Bálvaleaddji gáibida dovddus rávvagiid",
+  "horizon.hacks.xray": "Röntgen",
+  "horizon.hacks.xray.tooltip": "Deattuha lagaš ruvkkiid seinniid bokte.",
+  "horizon.hacks.keybind.enable": "Aktivere tastabihtá: %s",
+  "horizon.hacks.keybind.assign": "Nubbi: %s",
+  "horizon.hacks.keybind.capture": "Deaddilat nuppi",
+  "horizon.hacks.keybind.reserved": "Dát čujuhus rahpá modula meny."
 }

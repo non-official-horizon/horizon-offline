@@ -969,5 +969,10 @@
   "horizon.recipe_transfer.missing": "פעלנדיק יטעמס",
   "horizon.recipe_transfer.no_room": "ינוואַנטאָרי פול",
   "horizon.recipe_transfer.unavailable": "רעצעפּט טוט נישט פּאַסיק דעם מעניו",
-  "horizon.recipe_transfer.unsupported": "סערווירער ריקווייערז אַ באקאנט רעצעפּט"
+  "horizon.recipe_transfer.unsupported": "סערווירער ריקווייערז אַ באקאנט רעצעפּט",
+  "horizon.hacks.xray.tooltip": "כיילייץ נירביי אָרז דורך ווענט.",
+  "horizon.hacks.keybind.enable": "געבן שליסל בינד: %s",
+  "horizon.hacks.keybind.assign": "שליסל: %s",
+  "horizon.hacks.keybind.capture": "דרוק אַ שליסל",
+  "horizon.hacks.keybind.reserved": "דעם שליסל אָפּענס די מאָדולע מעניו."
 }

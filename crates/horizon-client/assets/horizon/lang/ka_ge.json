@@ -957,5 +957,11 @@
   "horizon.recipe_transfer.missing": "ნივთები აკლია",
   "horizon.recipe_transfer.no_room": "ინვენტარი სავსეა",
   "horizon.recipe_transfer.unavailable": "რეცეპტი არ შეესაბამება ამ მენიუს",
-  "horizon.recipe_transfer.unsupported": "სერვერი მოითხოვს ცნობილ რეცეპტს"
+  "horizon.recipe_transfer.unsupported": "სერვერი მოითხოვს ცნობილ რეცეპტს",
+  "horizon.hacks.xray": "რენტგენი",
+  "horizon.hacks.xray.tooltip": "ხაზს უსვამს მიმდებარე მადნებს კედლების მეშვეობით.",
+  "horizon.hacks.keybind.enable": "კლავიატურის ჩართვა: %s",
+  "horizon.hacks.keybind.assign": "გასაღები: %s",
+  "horizon.hacks.keybind.capture": "დააჭირეთ ღილაკს",
+  "horizon.hacks.keybind.reserved": "ეს ღილაკი ხსნის მოდულის მენიუს."
 }

@@ -8,5 +8,7 @@
   "horizon.hacks.expanded": "Flokken er open",
   "horizon.hacks.collapsed": "Flokken er attlaten",
   "horizon.hacks.animations": "Rørsler for modulskråi",
-  "horizon.hacks.animations.tooltip": "Lat modulskråi røra seg når ho vert opna eller attlaten."
+  "horizon.hacks.animations.tooltip": "Lat modulskråi røra seg når ho vert opna eller attlaten.",
+  "horizon.hacks.xray": "Røntgen",
+  "horizon.hacks.xray.tooltip": "Fremhever nærliggende malmer gjennom vegger."
 }

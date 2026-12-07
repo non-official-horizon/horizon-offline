@@ -819,5 +819,10 @@
   "horizon.recipe_transfer.missing": "Absentis Items",
   "horizon.recipe_transfer.no_room": "Inventarium plena",
   "horizon.recipe_transfer.unavailable": "Recipe hoc non convenit menu",
-  "horizon.recipe_transfer.unsupported": "Servo notum requirit consequat"
+  "horizon.recipe_transfer.unsupported": "Servo notum requirit consequat",
+  "horizon.hacks.xray.tooltip": "Fodinis prope muros volutpat.",
+  "horizon.hacks.keybind.enable": "Admitte keybind: %s",
+  "horizon.hacks.keybind.assign": "Clavis: %s",
+  "horizon.hacks.keybind.capture": "Preme clavis",
+  "horizon.hacks.keybind.reserved": "Haec clavis menu moduli aperit."
 }

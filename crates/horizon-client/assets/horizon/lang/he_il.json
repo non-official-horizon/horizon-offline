@@ -964,5 +964,11 @@
   "horizon.recipe_transfer.missing": "פריטים חסרים",
   "horizon.recipe_transfer.no_room": "מלאי מלא",
   "horizon.recipe_transfer.unavailable": "המתכון לא מתאים לתפריט הזה",
-  "horizon.recipe_transfer.unsupported": "השרת דורש מתכון ידוע"
+  "horizon.recipe_transfer.unsupported": "השרת דורש מתכון ידוע",
+  "horizon.hacks.xray": "רנטגן",
+  "horizon.hacks.xray.tooltip": "מדגיש עפרות סמוכות דרך קירות.",
+  "horizon.hacks.keybind.enable": "אפשר חיבור מפתחות: %s",
+  "horizon.hacks.keybind.assign": "מפתח: %s",
+  "horizon.hacks.keybind.capture": "הקש על מקש",
+  "horizon.hacks.keybind.reserved": "מקש זה פותח את תפריט המודול."
 }

@@ -949,5 +949,11 @@
   "horizon.recipe_transfer.missing": "Puuduvad esemed",
   "horizon.recipe_transfer.no_room": "Varu täis",
   "horizon.recipe_transfer.unavailable": "Retsept ei sobi sellesse menüüsse",
-  "horizon.recipe_transfer.unsupported": "Server nõuab teadaolevat retsepti"
+  "horizon.recipe_transfer.unsupported": "Server nõuab teadaolevat retsepti",
+  "horizon.hacks.xray": "Röntgenikiirgus",
+  "horizon.hacks.xray.tooltip": "Tõstab läbi seinte esile lähedalasuvad maagid.",
+  "horizon.hacks.keybind.enable": "Klahviside lubamine: %s",
+  "horizon.hacks.keybind.assign": "Võti: %s",
+  "horizon.hacks.keybind.capture": "Vajutage klahvi",
+  "horizon.hacks.keybind.reserved": "See klahv avab mooduli menüü."
 }

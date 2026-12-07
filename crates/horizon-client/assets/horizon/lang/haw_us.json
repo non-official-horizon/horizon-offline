@@ -929,5 +929,10 @@
   "horizon.recipe_transfer.missing": "Nā mea i nalowale",
   "horizon.recipe_transfer.no_room": "Ua piha ka waihona",
   "horizon.recipe_transfer.unavailable": "ʻAʻole kūpono ka papa ʻaina i kēia papa kuhikuhi",
-  "horizon.recipe_transfer.unsupported": "Pono ke kikowaena i kahi meaʻai i ʻike ʻia"
+  "horizon.recipe_transfer.unsupported": "Pono ke kikowaena i kahi meaʻai i ʻike ʻia",
+  "horizon.hacks.xray.tooltip": "Hōʻikeʻike i nā ores kokoke ma nā paia.",
+  "horizon.hacks.keybind.enable": "E ho'ā i ke kī kī: %s",
+  "horizon.hacks.keybind.assign": "Ki: %s",
+  "horizon.hacks.keybind.capture": "E kaomi i kahi kī",
+  "horizon.hacks.keybind.reserved": "Wehe kēia kī i ka papa kuhikuhi module."
 }

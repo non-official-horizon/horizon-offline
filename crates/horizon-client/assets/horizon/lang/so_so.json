@@ -925,5 +925,10 @@
   "horizon.recipe_transfer.missing": "Walxaha maqan",
   "horizon.recipe_transfer.no_room": "Alaabta oo buuxda",
   "horizon.recipe_transfer.unavailable": "Cunto karintu kuma habboona liiskan",
-  "horizon.recipe_transfer.unsupported": "Server-ku wuxuu u baahan yahay cunto karinta la yaqaan"
+  "horizon.recipe_transfer.unsupported": "Server-ku wuxuu u baahan yahay cunto karinta la yaqaan",
+  "horizon.hacks.xray.tooltip": "Muujinta macdanaha dhow ee gidaarada.",
+  "horizon.hacks.keybind.enable": "Daar furaha furaha: %s",
+  "horizon.hacks.keybind.assign": "Furaha: %s",
+  "horizon.hacks.keybind.capture": "Riix furaha",
+  "horizon.hacks.keybind.reserved": "Furahani waxa uu furayaa liiska moduleka."
 }

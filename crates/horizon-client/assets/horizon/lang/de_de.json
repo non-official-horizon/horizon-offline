@@ -967,5 +967,11 @@
   "horizon.recipe_transfer.missing": "Fehlende Artikel",
   "horizon.recipe_transfer.no_room": "Inventar voll",
   "horizon.recipe_transfer.unavailable": "Das Rezept passt nicht in dieses Menü",
-  "horizon.recipe_transfer.unsupported": "Der Server erfordert ein bekanntes Rezept"
+  "horizon.recipe_transfer.unsupported": "Der Server erfordert ein bekanntes Rezept",
+  "horizon.hacks.xray": "Röntgen",
+  "horizon.hacks.xray.tooltip": "Hebt Erze in der Nähe durch Wände hervor.",
+  "horizon.hacks.keybind.enable": "Tastenkombination aktivieren: %s",
+  "horizon.hacks.keybind.assign": "Schlüssel: %s",
+  "horizon.hacks.keybind.capture": "Drücken Sie eine Taste",
+  "horizon.hacks.keybind.reserved": "Diese Taste öffnet das Modulmenü."
 }

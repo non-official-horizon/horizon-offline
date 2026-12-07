@@ -967,5 +967,11 @@
   "horizon.recipe_transfer.missing": "Ҫухалнӑ япаласем",
   "horizon.recipe_transfer.no_room": "Инвентарь тулли",
   "horizon.recipe_transfer.unavailable": "Рецепт ҫак менюна юрӑхсӑр",
-  "horizon.recipe_transfer.unsupported": "Сервер валли паллӑ рецепт кирлӗ"
+  "horizon.recipe_transfer.unsupported": "Сервер валли паллӑ рецепт кирлӗ",
+  "horizon.hacks.xray": "Рентген",
+  "horizon.hacks.xray.tooltip": "Стенасем витӗр ҫывӑхри рудасене палӑртать.",
+  "horizon.hacks.keybind.enable": "Клавиатурӑна ҫыхӑнтармалла: %s",
+  "horizon.hacks.keybind.assign": "Ключ: %s",
+  "horizon.hacks.keybind.capture": "Клавишӑна пусмалла",
+  "horizon.hacks.keybind.reserved": "Ку клавиша модуль менюне уҫать."
 }

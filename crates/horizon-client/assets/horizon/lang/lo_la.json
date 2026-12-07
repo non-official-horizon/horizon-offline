@@ -945,5 +945,10 @@
   "horizon.recipe_transfer.missing": "ລາຍການທີ່ຂາດຫາຍໄປ",
   "horizon.recipe_transfer.no_room": "ສິນຄ້າຄົງຄັງເຕັມ",
   "horizon.recipe_transfer.unavailable": "ສູດບໍ່ເຫມາະສົມກັບເມນູນີ້",
-  "horizon.recipe_transfer.unsupported": "ເຊີບເວີຕ້ອງການສູດທີ່ຮູ້ຈັກ"
+  "horizon.recipe_transfer.unsupported": "ເຊີບເວີຕ້ອງການສູດທີ່ຮູ້ຈັກ",
+  "horizon.hacks.xray.tooltip": "ໄຮໄລ້ແຮ່ທີ່ຢູ່ໃກ້ຄຽງຜ່ານຝາ.",
+  "horizon.hacks.keybind.enable": "ເປີດໃຊ້ keybind: %s",
+  "horizon.hacks.keybind.assign": "ກະແຈ: %s",
+  "horizon.hacks.keybind.capture": "ກົດປຸ່ມ",
+  "horizon.hacks.keybind.reserved": "ປຸ່ມນີ້ເປີດເມນູໂມດູນ."
 }

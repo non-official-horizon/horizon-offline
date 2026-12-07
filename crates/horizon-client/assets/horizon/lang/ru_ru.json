@@ -962,5 +962,11 @@
   "horizon.recipe_transfer.missing": "Отсутствующие предметы",
   "horizon.recipe_transfer.no_room": "Инвентарь полон",
   "horizon.recipe_transfer.unavailable": "Рецепт не подходит к этому меню",
-  "horizon.recipe_transfer.unsupported": "Серверу требуется известный рецепт"
+  "horizon.recipe_transfer.unsupported": "Серверу требуется известный рецепт",
+  "horizon.hacks.xray": "рентген",
+  "horizon.hacks.xray.tooltip": "Подсвечивает близлежащие руды сквозь стены.",
+  "horizon.hacks.keybind.enable": "Включить привязку клавиш: %s",
+  "horizon.hacks.keybind.assign": "Ключ: %s",
+  "horizon.hacks.keybind.capture": "Нажмите клавишу",
+  "horizon.hacks.keybind.reserved": "Эта клавиша открывает меню модуля."
 }

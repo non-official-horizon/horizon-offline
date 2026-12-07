@@ -876,5 +876,10 @@
   "horizon.graphics.entities": "Entitas",
   "horizon.graphics.clumps": "Clumps Item lan XP bebarengan",
   "horizon.graphics.clumps.tooltip": "Nggabungake tumpukan item sing cocog lan orb XP, lan mbusak wektu tundha XP ing jagad sing sampeyan tuan rumah.",
-  "horizon.graphics.clumps.host_only": "Mung host sing bisa ngganti setelan iki."
+  "horizon.graphics.clumps.host_only": "Mung host sing bisa ngganti setelan iki.",
+  "horizon.hacks.xray.tooltip": "Sorot bijih sing cedhak liwat tembok.",
+  "horizon.hacks.keybind.enable": "Aktifake keybind: %s",
+  "horizon.hacks.keybind.assign": "Tombol: %s",
+  "horizon.hacks.keybind.capture": "Pencet tombol",
+  "horizon.hacks.keybind.reserved": "Tombol iki mbukak menu modul."
 }

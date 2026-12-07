@@ -935,5 +935,10 @@
   "horizon.recipe_transfer.missing": "Ihe na-efu efu",
   "horizon.recipe_transfer.no_room": "Ngwaahịa juru",
   "horizon.recipe_transfer.unavailable": "Ntụziaka adabaghị na menu a",
-  "horizon.recipe_transfer.unsupported": "Ihe nkesa chọrọ uzommeputa amara"
+  "horizon.recipe_transfer.unsupported": "Ihe nkesa chọrọ uzommeputa amara",
+  "horizon.hacks.xray.tooltip": "Na-egosipụta ọla ndị dị nso site na mgbidi.",
+  "horizon.hacks.keybind.enable": "Kwado eriri igodo: %s",
+  "horizon.hacks.keybind.assign": "igodo: %s",
+  "horizon.hacks.keybind.capture": "Pịa igodo",
+  "horizon.hacks.keybind.reserved": "Igodo a na-emepe menu modul."
 }

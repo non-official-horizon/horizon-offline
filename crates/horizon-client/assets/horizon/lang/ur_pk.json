@@ -999,5 +999,11 @@
   "horizon.recipe_transfer.missing": "غائب آئٹمز",
   "horizon.recipe_transfer.no_room": "انوینٹری بھری ہوئی ہے۔",
   "horizon.recipe_transfer.unavailable": "نسخہ اس مینو میں فٹ نہیں ہے۔",
-  "horizon.recipe_transfer.unsupported": "سرور کو معلوم نسخہ درکار ہے۔"
+  "horizon.recipe_transfer.unsupported": "سرور کو معلوم نسخہ درکار ہے۔",
+  "horizon.hacks.xray": "ایکس رے",
+  "horizon.hacks.xray.tooltip": "دیواروں کے ذریعے قریبی کچ دھاتوں کو نمایاں کرتا ہے۔",
+  "horizon.hacks.keybind.enable": "کی بائنڈ کو فعال کریں: %s",
+  "horizon.hacks.keybind.assign": "کلید: %s",
+  "horizon.hacks.keybind.capture": "ایک کلید دبائیں۔",
+  "horizon.hacks.keybind.reserved": "یہ کلید ماڈیول مینو کو کھولتی ہے۔"
 }

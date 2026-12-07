@@ -942,5 +942,11 @@
   "horizon.recipe_transfer.missing": "Puuttuvat kohteet",
   "horizon.recipe_transfer.no_room": "Varasto täynnä",
   "horizon.recipe_transfer.unavailable": "Resepti ei sovi tähän valikkoon",
-  "horizon.recipe_transfer.unsupported": "Palvelin vaatii tunnetun reseptin"
+  "horizon.recipe_transfer.unsupported": "Palvelin vaatii tunnetun reseptin",
+  "horizon.hacks.xray": "Röntgen",
+  "horizon.hacks.xray.tooltip": "Korostaa lähellä olevia malmeja seinien läpi.",
+  "horizon.hacks.keybind.enable": "Ota näppäinyhdistelmä käyttöön: %s",
+  "horizon.hacks.keybind.assign": "Avain: %s",
+  "horizon.hacks.keybind.capture": "Paina näppäintä",
+  "horizon.hacks.keybind.reserved": "Tämä näppäin avaa moduulivalikon."
 }

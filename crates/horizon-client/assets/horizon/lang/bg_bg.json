@@ -963,5 +963,11 @@
   "horizon.recipe_transfer.missing": "Липсващи елементи",
   "horizon.recipe_transfer.no_room": "Инвентарът е пълен",
   "horizon.recipe_transfer.unavailable": "Рецептата не отговаря на това меню",
-  "horizon.recipe_transfer.unsupported": "Сървърът изисква известна рецепта"
+  "horizon.recipe_transfer.unsupported": "Сървърът изисква известна рецепта",
+  "horizon.hacks.xray": "Рентгенова снимка",
+  "horizon.hacks.xray.tooltip": "Осветява близките руди през стени.",
+  "horizon.hacks.keybind.enable": "Активиране на свързването на клавиши: %s",
+  "horizon.hacks.keybind.assign": "Ключ: %s",
+  "horizon.hacks.keybind.capture": "Натиснете клавиш",
+  "horizon.hacks.keybind.reserved": "Този клавиш отваря менюто на модула."
 }

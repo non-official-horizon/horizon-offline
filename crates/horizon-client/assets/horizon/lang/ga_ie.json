@@ -943,5 +943,11 @@
   "horizon.recipe_transfer.missing": "Míreanna ar Iarraidh",
   "horizon.recipe_transfer.no_room": "Fardal iomlán",
   "horizon.recipe_transfer.unavailable": "Ní oireann an t-oideas don roghchlár seo",
-  "horizon.recipe_transfer.unsupported": "Teastaíonn oideas aitheanta ón bhfreastalaí"
+  "horizon.recipe_transfer.unsupported": "Teastaíonn oideas aitheanta ón bhfreastalaí",
+  "horizon.hacks.xray": "X-gha",
+  "horizon.hacks.xray.tooltip": "Aibhsíonn mianta in aice láimhe trí bhallaí.",
+  "horizon.hacks.keybind.enable": "Cumasaigh eochaircheangal: %s",
+  "horizon.hacks.keybind.assign": "Eochair: %s",
+  "horizon.hacks.keybind.capture": "Brúigh eochair",
+  "horizon.hacks.keybind.reserved": "Osclaíonn an eochair seo roghchlár an mhodúil."
 }

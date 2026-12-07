@@ -987,5 +987,11 @@
   "horizon.recipe_transfer.missing": "不足しているアイテム",
   "horizon.recipe_transfer.no_room": "在庫がいっぱいです",
   "horizon.recipe_transfer.unavailable": "レシピはこのメニューには当てはまりません",
-  "horizon.recipe_transfer.unsupported": "サーバーには既知のレシピが必要です"
+  "horizon.recipe_transfer.unsupported": "サーバーには既知のレシピが必要です",
+  "horizon.hacks.xray": "X線",
+  "horizon.hacks.xray.tooltip": "壁を通して近くの鉱石を強調表示します。",
+  "horizon.hacks.keybind.enable": "キーバインドを有効にする: %s",
+  "horizon.hacks.keybind.assign": "キー: %s",
+  "horizon.hacks.keybind.capture": "キーを押してください",
+  "horizon.hacks.keybind.reserved": "このキーはモジュール メニューを開きます。"
 }

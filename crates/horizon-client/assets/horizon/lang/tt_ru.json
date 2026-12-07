@@ -967,5 +967,11 @@
   "horizon.recipe_transfer.missing": "Ingитмәгән әйберләр",
   "horizon.recipe_transfer.no_room": "Инвентаризация тулы",
   "horizon.recipe_transfer.unavailable": "Рецепт бу менюга туры килми",
-  "horizon.recipe_transfer.unsupported": "Сервер билгеле рецепт таләп итә"
+  "horizon.recipe_transfer.unsupported": "Сервер билгеле рецепт таләп итә",
+  "horizon.hacks.xray": "Рентген",
+  "horizon.hacks.xray.tooltip": "Дивар аша якындагы рудаларны аерып күрсәтәләр.",
+  "horizon.hacks.keybind.enable": "Клавиатураны кушу: %s",
+  "horizon.hacks.keybind.assign": "Ачкыч: %s",
+  "horizon.hacks.keybind.capture": "Ачкычка басыгыз",
+  "horizon.hacks.keybind.reserved": "Бу ачкыч модуль менюсын ача."
 }

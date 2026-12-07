@@ -8,5 +8,7 @@
   "horizon.hacks.expanded": "Раздѣлъ открытъ",
   "horizon.hacks.collapsed": "Раздѣлъ закрытъ",
   "horizon.hacks.animations": "Анимаціи меню модулей",
-  "horizon.hacks.animations.tooltip": "Анимировать меню модулей при открытіи или закрытіи."
+  "horizon.hacks.animations.tooltip": "Анимировать меню модулей при открытіи или закрытіи.",
+  "horizon.hacks.xray": "рентген",
+  "horizon.hacks.xray.tooltip": "Подсвечивает близлежащие руды сквозь стены."
 }

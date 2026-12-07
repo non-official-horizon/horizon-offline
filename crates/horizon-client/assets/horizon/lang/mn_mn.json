@@ -963,5 +963,11 @@
   "horizon.recipe_transfer.missing": "Дутуу зүйлс",
   "horizon.recipe_transfer.no_room": "Бараа материал дүүрэн",
   "horizon.recipe_transfer.unavailable": "Жор нь энэ цэсэнд тохирохгүй байна",
-  "horizon.recipe_transfer.unsupported": "Сервер нь мэдэгдэж буй жор шаарддаг"
+  "horizon.recipe_transfer.unsupported": "Сервер нь мэдэгдэж буй жор шаарддаг",
+  "horizon.hacks.xray": "Рентген туяа",
+  "horizon.hacks.xray.tooltip": "Ойролцоох хүдрийг ханан дундуур тодруулна.",
+  "horizon.hacks.keybind.enable": "Товчлуурын холболтыг идэвхжүүлэх: %s",
+  "horizon.hacks.keybind.assign": "Түлхүүр: %s",
+  "horizon.hacks.keybind.capture": "Товчлуур дарна уу",
+  "horizon.hacks.keybind.reserved": "Энэ товчлуур нь модулийн цэсийг нээнэ."
 }

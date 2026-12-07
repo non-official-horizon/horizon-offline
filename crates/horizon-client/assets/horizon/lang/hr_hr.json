@@ -945,5 +945,11 @@
   "horizon.recipe_transfer.missing": "Stavke koje nedostaju",
   "horizon.recipe_transfer.no_room": "Inventar pun",
   "horizon.recipe_transfer.unavailable": "Recept ne odgovara ovom jelovniku",
-  "horizon.recipe_transfer.unsupported": "Poslužitelj zahtijeva poznati recept"
+  "horizon.recipe_transfer.unsupported": "Poslužitelj zahtijeva poznati recept",
+  "horizon.hacks.xray": "X-zraka",
+  "horizon.hacks.xray.tooltip": "Ističe obližnje rude kroz zidove.",
+  "horizon.hacks.keybind.enable": "Uključi tipkovnicu: %s",
+  "horizon.hacks.keybind.assign": "Ključ: %s",
+  "horizon.hacks.keybind.capture": "Pritisnite tipku",
+  "horizon.hacks.keybind.reserved": "Ova tipka otvara izbornik modula."
 }

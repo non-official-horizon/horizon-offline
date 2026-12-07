@@ -951,5 +951,11 @@
   "horizon.recipe_transfer.missing": "Ontbrekende items",
   "horizon.recipe_transfer.no_room": "Voorraad vol",
   "horizon.recipe_transfer.unavailable": "Resep pas nie by hierdie spyskaart nie",
-  "horizon.recipe_transfer.unsupported": "Bediener vereis 'n bekende resep"
+  "horizon.recipe_transfer.unsupported": "Bediener vereis 'n bekende resep",
+  "horizon.hacks.xray": "X-straal",
+  "horizon.hacks.xray.tooltip": "Lig nabygeleë ertse deur mure uit.",
+  "horizon.hacks.keybind.enable": "Aktiveer sleutelbinding: %s",
+  "horizon.hacks.keybind.assign": "Sleutel: %s",
+  "horizon.hacks.keybind.capture": "Druk 'n sleutel",
+  "horizon.hacks.keybind.reserved": "Hierdie sleutel maak die module-kieslys oop."
 }

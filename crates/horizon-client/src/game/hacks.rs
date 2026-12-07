@@ -1,13 +1,16 @@
 //! The live, non-pausing module menu. The client owns all input and rendering.
+mod xray;
+
 use super::{Game, Screen, Source};
 use horizon_client::{
-    extras::Extras,
+    extras::HackModule as Module,
     hud::{HudAtlas, HudBatch},
     keybinds::{self, HACKS_MENU},
     lang,
     text::Text,
     ui,
     widgets::{self, Narratable, ScreenInfo},
+    world_primitives::WorldPrimitives,
 };
 use horizon_theme::{DARK, ease_out_cubic};
 use std::{collections::HashSet, time::Instant};
@@ -17,44 +20,6 @@ use winit::{
 };
 
 type Rect = [f32; 4];
-
-#[derive(Clone, Copy)]
-enum Module {
-    AutoSprint,
-    InventoryWalk,
-}
-
-impl Module {
-    const ALL: [Self; 2] = [Self::AutoSprint, Self::InventoryWalk];
-
-    fn labels(self) -> (&'static str, &'static str) {
-        match self {
-            Self::AutoSprint => (
-                "horizon.hacks.auto_sprint",
-                "horizon.hacks.auto_sprint.tooltip",
-            ),
-            Self::InventoryWalk => (
-                "horizon.hacks.inventory_walk",
-                "horizon.hacks.inventory_walk.tooltip",
-            ),
-        }
-    }
-
-    fn enabled(self, extras: &Extras) -> bool {
-        match self {
-            Self::AutoSprint => extras.auto_sprint,
-            Self::InventoryWalk => extras.inventory_walk,
-        }
-    }
-
-    fn toggle(self, extras: &mut Extras) {
-        let setting = match self {
-            Self::AutoSprint => &mut extras.auto_sprint,
-            Self::InventoryWalk => &mut extras.inventory_walk,
-        };
-        *setting = !*setting;
-    }
-}
 
 const TARGET_COUNT: usize = 1 + Module::ALL.len();
 
@@ -75,6 +40,21 @@ pub(super) struct Menu {
     consumed: HashSet<KeyCode>,
     scroll: f32,
     scroll_limit: f32,
+    xray: xray::Xray,
+    keybind_editor: Option<KeybindEditor>,
+}
+
+struct KeybindEditor {
+    module: Module,
+    capture: KeyCapture,
+    targets: [Option<Rect>; 3],
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeyCapture {
+    Idle,
+    Waiting,
+    ReservedKey,
 }
 
 #[derive(Default)]
@@ -108,6 +88,20 @@ impl Transition {
 }
 
 impl Game<'_> {
+    pub(super) fn xray_primitives(
+        &mut self,
+        camera: glam::DVec3,
+        primitives: &mut WorldPrimitives,
+    ) {
+        if self.settings.extras.xray && self.player.is_some() && self.hacks_remote_ready() {
+            self.hacks_menu
+                .xray
+                .draw(&self.world, self.pack.assets.registry, camera, primitives);
+        } else {
+            self.hacks_menu.xray.clear();
+        }
+    }
+
     pub(super) fn hacks_player_available(&self) -> bool {
         self.keyboard_mouse
             && !self.options.split_guest
@@ -173,8 +167,7 @@ impl Game<'_> {
         let panel = &mut self.hacks_menu.panel;
         panel.set(!panel.on, now, duration);
         if !panel.on {
-            self.hacks_menu.targets = [None; TARGET_COUNT];
-            self.pad_clear_focus();
+            self.edit_module_keybind(None);
             self.update_hacks_menu(now);
         }
     }
@@ -192,8 +185,7 @@ impl Game<'_> {
                     .value(now, self.hacks_panel_duration())
                     <= 0.0)
         {
-            self.hacks_menu.targets = [None; TARGET_COUNT];
-            self.pad_clear_focus();
+            self.edit_module_keybind(None);
             self.screen = Screen::Playing;
             if available {
                 self.capture(true);
@@ -214,8 +206,7 @@ impl Game<'_> {
         if self.screen == Screen::Hacks {
             self.keys.clear();
             self.screen = Screen::Playing;
-            self.hacks_menu.targets = [None; TARGET_COUNT];
-            self.pad_clear_focus();
+            self.edit_module_keybind(None);
         }
     }
 
@@ -225,6 +216,22 @@ impl Game<'_> {
 
     pub(super) fn hacks_consumed_key(&self, key: KeyCode) -> bool {
         self.hacks_menu.consumed.contains(&key)
+    }
+
+    fn edit_module_keybind(&mut self, module: Option<Module>) {
+        self.hacks_menu.keybind_editor = module.map(|module| KeybindEditor {
+            module,
+            capture: KeyCapture::Idle,
+            targets: [None; 3],
+        });
+        self.hacks_menu.targets = [None; TARGET_COUNT];
+        self.pad_clear_focus();
+    }
+
+    fn save_module_options(&self) {
+        if let Some(dir) = Self::options_path().parent() {
+            self.settings.save_extras(dir);
+        }
     }
 
     /// Resolve the menu's physical key before the shared vanilla mappings.
@@ -252,7 +259,32 @@ impl Game<'_> {
         if repeat {
             return self.hacks_consumed_key(key) || was_open;
         }
-        let binding = keybinds::key_name(key) == Some(self.settings.keys.get(HACKS_MENU));
+        let name = keybinds::key_name(key);
+        let binding = name == Some(self.settings.keys.get(HACKS_MENU));
+        if self.screen == Screen::Hacks
+            && let Some(editor) = self.hacks_menu.keybind_editor.as_mut()
+        {
+            if editor.capture != KeyCapture::Idle {
+                self.hacks_menu.consumed.insert(key);
+                if key == KeyCode::Escape {
+                    editor.capture = KeyCapture::Idle;
+                } else if binding {
+                    editor.capture = KeyCapture::ReservedKey;
+                } else if let Some(name) = name {
+                    self.settings.extras.hack_keybind_mut(editor.module).key =
+                        Some(name.to_owned());
+                    editor.capture = KeyCapture::Idle;
+                    self.save_module_options();
+                }
+                return true;
+            }
+            if key == KeyCode::Escape || binding {
+                self.hacks_menu.consumed.insert(key);
+                self.edit_module_keybind(None);
+                return true;
+            }
+            return false;
+        }
         if self.screen == Screen::Hacks && key == KeyCode::Escape {
             self.hacks_menu.consumed.insert(key);
             self.close_hacks_menu();
@@ -267,10 +299,37 @@ impl Game<'_> {
             return true;
         }
         if self.screen == Screen::Hacks {
+            if (key == KeyCode::ContextMenu || key == KeyCode::F10 && self.has_shift_down())
+                && let Some(module) = self.pad_focus_rect().and_then(|focus| {
+                    self.hacks_menu.targets[1..]
+                        .iter()
+                        .position(|row| row.is_some_and(|row| focused(Some(focus), row)))
+                        .map(|index| Module::ALL[index])
+                })
+            {
+                self.hacks_menu.consumed.insert(key);
+                self.edit_module_keybind(Some(module));
+                return true;
+            }
             if self.map_hacks_movement(key, true, source) {
                 return true;
             }
             self.hacks_menu.consumed.insert(key);
+        } else if self.screen == Screen::Playing
+            && let Some(name) = name
+            && self.hacks_player_available()
+        {
+            let mut changed = false;
+            for module in Module::ALL {
+                let bind = self.settings.extras.hack_keybind(module);
+                if bind.enabled && bind.key.as_deref() == Some(name) {
+                    module.toggle(&mut self.settings.extras);
+                    changed = true;
+                }
+            }
+            if changed {
+                self.save_module_options();
+            }
         }
         false
     }
@@ -306,28 +365,61 @@ impl Game<'_> {
                         self.keys.release(&key, Source::Keyboard);
                     }
                 }
-                if (*state, *button) == (ElementState::Pressed, MouseButton::Left)
-                    && let Some(index) = self.hacks_menu.targets.iter().position(|target| {
+                if *state == ElementState::Pressed {
+                    let at = |target: &Option<Rect>| {
                         target.is_some_and(|[x, y, w, h]| ui::hovered(self.cursor, x, y, w, h))
-                    })
-                {
-                    self.audio.play_button_click();
-                    if index == 0 {
-                        let duration = self.hacks_duration(0.14);
-                        let row = &mut self.hacks_menu.row;
-                        row.set(!row.on, Instant::now(), duration);
-                        self.hacks_menu.targets[1..].fill(None);
-                    } else {
-                        Module::ALL[index - 1].toggle(&mut self.settings.extras);
-                        if let Some(dir) = Self::options_path().parent() {
-                            self.settings.save_extras(dir);
+                    };
+                    if let Some(editor) = &mut self.hacks_menu.keybind_editor {
+                        if *button == MouseButton::Left {
+                            match editor.targets.iter().position(at) {
+                                Some(0) => {
+                                    let bind = self.settings.extras.hack_keybind_mut(editor.module);
+                                    bind.enabled = !bind.enabled;
+                                    editor.capture = KeyCapture::Idle;
+                                    editor.targets[1] = None;
+                                    self.audio.play_button_click();
+                                    self.save_module_options();
+                                }
+                                Some(1) => {
+                                    editor.capture = KeyCapture::Waiting;
+                                    self.audio.play_button_click();
+                                }
+                                Some(2) => {
+                                    self.audio.play_button_click();
+                                    self.edit_module_keybind(None);
+                                }
+                                _ => {}
+                            }
+                        }
+                    } else if let Some(index) = self.hacks_menu.targets.iter().position(at) {
+                        match (*button, index) {
+                            (MouseButton::Left, 0) => {
+                                self.audio.play_button_click();
+                                let duration = self.hacks_duration(0.14);
+                                let row = &mut self.hacks_menu.row;
+                                row.set(!row.on, Instant::now(), duration);
+                                self.hacks_menu.targets[1..].fill(None);
+                            }
+                            (MouseButton::Left, index) => {
+                                self.audio.play_button_click();
+                                Module::ALL[index - 1].toggle(&mut self.settings.extras);
+                                self.save_module_options();
+                            }
+                            (MouseButton::Right, index) if index > 0 => {
+                                self.audio.play_button_click();
+                                self.edit_module_keybind(Some(Module::ALL[index - 1]));
+                            }
+                            _ => {}
                         }
                     }
                 }
                 true
             }
             WindowEvent::MouseWheel { delta, .. } => {
-                if self.hacks_menu.panel.on && self.hacks_menu.scroll_limit > 0.0 {
+                if self.hacks_menu.keybind_editor.is_none()
+                    && self.hacks_menu.panel.on
+                    && self.hacks_menu.scroll_limit > 0.0
+                {
                     let units = match delta {
                         MouseScrollDelta::LineDelta(_, y) => *y * 16.0,
                         MouseScrollDelta::PixelDelta(position) => position.y as f32,
@@ -340,6 +432,9 @@ impl Game<'_> {
             }
             WindowEvent::Resized(_) => {
                 self.hacks_menu.targets = [None; TARGET_COUNT];
+                if let Some(editor) = &mut self.hacks_menu.keybind_editor {
+                    editor.targets = [None; 3];
+                }
                 false
             }
             WindowEvent::KeyboardInput { event, .. } => event.state == ElementState::Pressed,
@@ -360,10 +455,11 @@ impl Game<'_> {
         let reveal = self.hacks_menu.row.value(now, self.hacks_duration(0.14));
         let hover_duration = self.hacks_duration(0.10);
         let accent_duration = self.hacks_duration(0.12);
-        let interactive = self.hacks_menu.panel.on && opacity >= 0.7;
+        let interactive =
+            self.hacks_menu.keybind_editor.is_none() && self.hacks_menu.panel.on && opacity >= 0.7;
         let focus = self.pad_focus_rect();
         let atlas = &self.gui.atlas;
-        let category = lang::get("key.category.minecraft.movement");
+        let category = lang::get("horizon.hacks.key");
         let labels = Module::ALL.map(|module| lang::get(module.labels().0));
         let on = lang::get("options.on");
         let off = lang::get("options.off");
@@ -382,7 +478,7 @@ impl Game<'_> {
         };
         let help = Text::translate("horizon.hacks.close", &[keys]).plain();
         widgets::cover_frame();
-        widgets::begin_screen(|| ScreenInfo::new("hacks", lang::get("horizon.hacks.key")));
+        widgets::begin_screen(|| ScreenInfo::new("hacks", category.clone()));
         batch.fill(
             atlas,
             0.0,
@@ -578,6 +674,90 @@ impl Game<'_> {
             details(batch, atlas, &tooltip, [x, next_y, w], rtl, opacity);
         }
         batch.clip_since(start_panel, x, 0.0, x + w, batch.height);
+        self.draw_module_keybind(batch, focus);
+    }
+
+    fn draw_module_keybind(&mut self, batch: &mut HudBatch, focus: Option<Rect>) {
+        let Some(editor) = self.hacks_menu.keybind_editor.as_mut() else {
+            return;
+        };
+        let atlas = &self.gui.atlas;
+        let bind = self.settings.extras.hack_keybind(editor.module);
+        let title = lang::get(editor.module.labels().0);
+        let status = lang::get(if bind.enabled {
+            "options.on"
+        } else {
+            "options.off"
+        });
+        let toggle = Text::tr("horizon.hacks.keybind.enable", &[&status]);
+        let key = match editor.capture {
+            KeyCapture::Idle => Text::translate(
+                "horizon.hacks.keybind.assign",
+                &[keybinds::display_name(
+                    bind.key.as_deref().unwrap_or("key.keyboard.unknown"),
+                )],
+            ),
+            KeyCapture::Waiting => Text::tr("horizon.hacks.keybind.capture", &[]),
+            KeyCapture::ReservedKey => Text::tr("horizon.hacks.keybind.reserved", &[]),
+        };
+        let buttons = [toggle, key, Text::tr("gui.done", &[])];
+        let (screen_width, screen_height) = (batch.width, batch.height);
+        let width = (screen_width - 8.0).min(250.0);
+        editor.targets = [None; 3];
+        if width <= 16.0 || screen_height < 56.0 {
+            return;
+        }
+        let title_lines = lines(atlas, &title, width - 12.0);
+        let title_height = (title_lines.len().max(1) as f32 * 9.0 + 8.0).min(screen_height - 46.0);
+        let row_height = ((screen_height - title_height - 16.0) / 3.0).min(20.0);
+        let height = title_height + 3.0 * row_height + 12.0;
+        let x = ((screen_width - width) * 0.5).round();
+        let y = ((screen_height - height) * 0.5).round();
+        plate(
+            batch,
+            atlas,
+            [0.0, 0.0, screen_width, screen_height],
+            color(DARK.page, 0.55),
+        );
+        plate(
+            batch,
+            atlas,
+            [x, y, width, height],
+            color(DARK.surface, 1.0),
+        );
+        outline(batch, atlas, [x, y, width, height], color(DARK.accent, 0.8));
+        draw_lines(
+            batch,
+            atlas,
+            &title_lines,
+            [x + 6.0, y, width - 12.0, title_height],
+            lang::bidirectional(),
+            color(DARK.ink, 1.0),
+        );
+        for (i, label) in buttons.iter().enumerate() {
+            let active = i != 1 || bind.enabled;
+            let rect = [
+                x + 6.0,
+                y + title_height + i as f32 * (row_height + 2.0),
+                width - 12.0,
+                row_height,
+            ];
+            editor.targets[i] = active.then_some(rect);
+            let [x, y, w, h] = rect;
+            let has_focus = focused(focus, rect);
+            ui::button_as(
+                batch,
+                atlas,
+                x,
+                y,
+                w,
+                h,
+                label,
+                active,
+                ui::hovered(self.cursor, x, y, w, h) || has_focus,
+                |rect| Narratable::button(label.plain(), rect, active).focused(has_focus),
+            );
+        }
     }
 }
 

@@ -947,5 +947,11 @@
   "horizon.recipe_transfer.missing": "Բացակայող իրեր",
   "horizon.recipe_transfer.no_room": "Գույքագրումը լի է",
   "horizon.recipe_transfer.unavailable": "Բաղադրատոմսը չի համապատասխանում այս մենյուին",
-  "horizon.recipe_transfer.unsupported": "Սերվերը պահանջում է հայտնի բաղադրատոմս"
+  "horizon.recipe_transfer.unsupported": "Սերվերը պահանջում է հայտնի բաղադրատոմս",
+  "horizon.hacks.xray": "Ռենտգեն",
+  "horizon.hacks.xray.tooltip": "Կարևորում է մոտակա հանքաքարերը պատերի միջով:",
+  "horizon.hacks.keybind.enable": "Միացնել ստեղնաշարը՝ %s",
+  "horizon.hacks.keybind.assign": "Բանալի՝ %s",
+  "horizon.hacks.keybind.capture": "Սեղմեք մի ստեղն",
+  "horizon.hacks.keybind.reserved": "Այս ստեղնը բացում է մոդուլի ընտրացանկը:"
 }

@@ -519,5 +519,7 @@
   "horizon.graphics.entities": "Entiteti",
   "horizon.graphics.clumps": "Spajanje predmeta i iskustva",
   "horizon.graphics.clumps.tooltip": "Spaja obli?nje gomile istih predmeta i kugle iskustva. Uklanja ?ekanje izme?u prikupljanja iskustva u svetovima koje hostuje?.",
-  "horizon.graphics.clumps.host_only": "Samo doma?in mo?e da promeni ovo pode?avanje."
+  "horizon.graphics.clumps.host_only": "Samo doma?in mo?e da promeni ovo pode?avanje.",
+  "horizon.hacks.xray": "Кс-Раи",
+  "horizon.hacks.xray.tooltip": "Истиче оближње руде кроз зидове."
 }

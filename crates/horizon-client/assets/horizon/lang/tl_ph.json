@@ -850,5 +850,10 @@
   "horizon.graphics.entities": "Mga nilalang",
   "horizon.graphics.clumps": "Pinagsasama-sama ang Mga Item at XP",
   "horizon.graphics.clumps.tooltip": "Pinagsasama-sama ang malapit na tumutugmang mga stack ng item at XP orbs, at inaalis ang pagkaantala sa pagkuha ng XP sa mga mundong hino-host mo.",
-  "horizon.graphics.clumps.host_only": "Ang host lang ang makakapagpabago ng setting na ito."
+  "horizon.graphics.clumps.host_only": "Ang host lang ang makakapagpabago ng setting na ito.",
+  "horizon.hacks.xray.tooltip": "Itina-highlight ang mga kalapit na ores sa pamamagitan ng mga dingding.",
+  "horizon.hacks.keybind.enable": "Paganahin ang keybind: %s",
+  "horizon.hacks.keybind.assign": "Susi: %s",
+  "horizon.hacks.keybind.capture": "Pindutin ang isang key",
+  "horizon.hacks.keybind.reserved": "Binubuksan ng key na ito ang menu ng module."
 }

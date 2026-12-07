@@ -196,6 +196,38 @@ culling active, the summary also includes `async_occlusion_culling`: cache hits
 and misses, worker time, queued and skipped queries, budget limits, and entity
 vertices culled.
 
+### Commands by server
+
+Open **Options → Horizon Settings → Commands by Server** from the title or
+pause menu. Pick a saved server or enter an address to add commands, hide
+commands from the completion list, or append or replace an argument's
+suggestions. You can edit a profile without connecting. Save, then connect
+or reconnect for the changes to take effect.
+
+The editor uses the same JSON files you can edit by hand in
+`<game-dir>/custom-commands/`. For example, save this as `play.example.net.25565.json`:
+
+```json
+{
+  "version": 1,
+  "alias": ["mc.example.net"],
+  "add": [{"command": "warp", "arguments": [
+    {"name": "destination", "type": "word", "suggestions": ["spawn", "shop"]}
+  ]}],
+  "hide": ["/plugins"],
+  "suggestions": [{"path": "/server <server>", "mode": "append", "values": ["survival"]}]
+}
+```
+
+Aliases share the same profile and inherit its port unless they specify their
+own. An exact address profile takes precedence. IPv6 files use `~ipv6-`
+followed by the address as 32 lowercase hexadecimal digits, then `.PORT.json`.
+For server arguments, use the exact names from the server's command tree.
+`replace` with an empty list suppresses the argument's suggestions. Added
+commands can fill gaps in an incomplete server tree; rules for absent paths
+are otherwise skipped. Profiles affect chat completion only. Enter sends
+the resulting command as usual, and the server still decides what it accepts.
+
 ### Discord Rich Presence
 
 While Discord runs on the same computer, the player's Discord profile shows
