@@ -11,16 +11,12 @@ use horizon_protocol::servers::{self, ServerEntry};
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicU64, Ordering},
-    },
+    sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
 
-/// Bumped for each batch of server pings: a reply (or icon) of an older batch
-/// is dropped once the list or the proxy changed.
-static PING_BATCH: AtomicU64 = AtomicU64::new(0);
+/// Serializes starting a batch with publishing status and favicon updates.
+static PING_BATCH: Mutex<u64> = Mutex::new(0);
 
 const SERVER_NAME: crate::clipboard::FieldId = ("server.name", 0);
 const SERVER_ADDRESS: crate::clipboard::FieldId = ("server.address", 0);
@@ -259,7 +255,9 @@ fn favicon_bytes(json: &serde_json::Value) -> Option<Vec<u8>> {
     crate::skins::base64_decode(&base64)
 }
 fn ping_all(servers: &[ServerEntry], pings: &Pings, icons: &Icons, file: &Path) {
-    let batch = PING_BATCH.fetch_add(1, Ordering::Relaxed) + 1;
+    let mut active_batch = PING_BATCH.lock().unwrap();
+    *active_batch = active_batch.wrapping_add(1);
+    let batch = *active_batch;
     let proxy = crate::proxy::current();
     for s in servers {
         let address = s.ip.clone();
@@ -303,18 +301,21 @@ fn ping_all(servers: &[ServerEntry], pings: &Pings, icons: &Icons, file: &Path) 
                         // A new favicon replaces the saved one (an invalid one
                         // clears it) and servers.dat is saved again. An older
                         // batch's reply changes neither.
-                        if PING_BATCH.load(Ordering::Relaxed) == batch
-                            && let Some(png) = favicon_bytes(&json)
-                        {
+                        if let Some(png) = favicon_bytes(&json) {
                             let encoded = crate::lan::base64(&png);
                             let pixels = icon_pixels(&png);
-                            match &pixels {
-                                Some(p) => icons.lock().unwrap().insert(address.clone(), p.clone()),
-                                None => icons.lock().unwrap().remove(&address),
-                            };
-                            let icon = pixels.map(|_| encoded);
-                            if icon != saved {
-                                save_icon(&file, &address, icon);
+                            let active_batch = PING_BATCH.lock().unwrap();
+                            if *active_batch == batch {
+                                match &pixels {
+                                    Some(p) => {
+                                        icons.lock().unwrap().insert(address.clone(), p.clone())
+                                    }
+                                    None => icons.lock().unwrap().remove(&address),
+                                };
+                                let icon = pixels.map(|_| encoded);
+                                if icon != saved {
+                                    save_icon(&file, &address, icon);
+                                }
                             }
                         }
                         // OnlineServerEntry: SUCCESSFUL only for this game's protocol.
@@ -362,7 +363,8 @@ fn ping_all(servers: &[ServerEntry], pings: &Pings, icons: &Icons, file: &Path) 
                         Err(_) => Ping::Failed(e),
                     },
                 };
-                if PING_BATCH.load(Ordering::Relaxed) == batch {
+                let active_batch = PING_BATCH.lock().unwrap();
+                if *active_batch == batch {
                     pings.lock().unwrap().insert(address, result);
                 }
             });

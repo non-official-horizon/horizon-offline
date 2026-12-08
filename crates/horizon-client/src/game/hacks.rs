@@ -26,9 +26,8 @@ type Rect = [f32; 4];
 const TARGET_COUNT: usize = 1 + Module::ALL.len();
 /// Cursor travel (GUI pixels) that turns a header press into a drag.
 const DRAG_THRESHOLD: f32 = 3.0;
-/// X-Ray's height field: one signed 32-bit integer at most.
+/// X-Ray's height field.
 const HEIGHT_FIELD: (&str, usize) = ("hacks.xray.height", 0);
-const HEIGHT_MAX_CHARS: usize = 11;
 
 fn movement_key(key: KeyCode) -> bool {
     matches!(
@@ -280,7 +279,7 @@ impl Game<'_> {
             module,
             capture: KeyCapture::Idle,
             targets: EditorTargets::default(),
-            height: (module == Module::Xray).then(|| HeightField {
+            height: matches!(module, Module::Xray).then(|| HeightField {
                 draft: height,
                 selection: AppendSelection::default(),
                 focused: false,
@@ -657,13 +656,10 @@ impl Game<'_> {
                         match (*button, index) {
                             (MouseButton::Left, 0) => {
                                 // The press may become a drag: the release decides.
-                                // The grab is from the panel's origin, not the
-                                // (possibly scrolled) header.
-                                let header = self.hacks_menu.targets[0].unwrap_or_default();
-                                let (mx, my) = self.cursor;
-                                let origin_y = header[1] + self.hacks_menu.scroll;
-                                self.hacks_menu.drag = Some(MenuDrag {
-                                    grab: (mx - header[0], my - origin_y),
+                                 let header = self.hacks_menu.targets[0].unwrap_or_default();
+                                 let (mx, my) = self.cursor;
+                                 self.hacks_menu.drag = Some(MenuDrag {
+                                     grab: (mx - header[0], my - header[1]),
                                     start: (mx, my),
                                     live: self.hacks_menu.pos,
                                     moved: false,
@@ -770,11 +766,22 @@ impl Game<'_> {
         }
         let category_lines = lines(atlas, &category, w - 26.0);
         let header_h = (4.0 + category_lines.len() as f32 * 9.0).max(22.0);
-        // The menu keeps its header on screen; the position is remembered as
-        // fractions of the travel the current window and scale leave.
+        let inline = inline_width <= w;
+        let module_lines = labels.each_ref().map(|label| lines(atlas, label, w - 16.0));
+        let on_lines = lines(atlas, &on, w - 16.0);
+        let off_lines = lines(atlas, &off, w - 16.0);
+        let row_heights = module_lines.each_ref().map(|label| {
+            if inline {
+                24.0
+            } else {
+                8.0 + 9.0 * (label.len() + on_lines.len().max(off_lines.len())) as f32
+            }
+        });
+        // Keep room for a full row below the fixed header at every drop position.
+        let row_space = row_heights.into_iter().fold(0.0_f32, f32::max);
         let travel = (
             (batch.width - w - 2.0 * margin).max(0.0),
-            (batch.height - header_h - margin).max(0.0),
+            (batch.height - header_h - row_space - 2.0 * margin).max(0.0),
         );
         self.hacks_menu.travel = travel;
         if let Some(drag) = self.hacks_menu.drag.as_mut() {
@@ -791,26 +798,15 @@ impl Game<'_> {
             .map(|drag| drag.live)
             .unwrap_or(self.hacks_menu.pos);
         let x = (margin + fx.unwrap_or(0.0) * travel.0).round();
-        let panel_y = (margin + fy.unwrap_or(0.0) * travel.1 - (1.0 - opacity) * 8.0).round();
-        let inline = inline_width <= w;
-        let module_lines = labels.each_ref().map(|label| lines(atlas, label, w - 16.0));
-        let on_lines = lines(atlas, &on, w - 16.0);
-        let off_lines = lines(atlas, &off, w - 16.0);
-        let row_heights = module_lines.each_ref().map(|label| {
-            if inline {
-                24.0
-            } else {
-                8.0 + 9.0 * (label.len() + on_lines.len().max(off_lines.len())) as f32
-            }
-        });
+        let y = (margin + fy.unwrap_or(0.0) * travel.1 - (1.0 - opacity) * 8.0).round();
+        let rows_top = y + header_h;
         let revealed_height = row_heights.iter().sum::<f32>() * reveal;
         self.hacks_menu.scroll_limit =
-            (panel_y + header_h + revealed_height - batch.height + margin).max(0.0);
+            (rows_top + revealed_height - batch.height + margin).max(0.0);
         self.hacks_menu.scroll = self.hacks_menu.scroll.min(self.hacks_menu.scroll_limit);
-        let y = panel_y - self.hacks_menu.scroll.round();
         if interactive && self.hacks_menu.scroll_limit > 0.0 {
             widgets::scroll_area(
-                [x, panel_y, w, (batch.height - panel_y).max(0.0)],
+                [x, rows_top, w, (batch.height - rows_top).max(0.0)],
                 self.hacks_menu.scroll,
                 self.hacks_menu.scroll_limit,
             );
@@ -872,8 +868,9 @@ impl Game<'_> {
             }
         }
 
-        let rows_top = y + header_h;
-        let mut row_y = rows_top;
+        let rows_origin = rows_top - self.hacks_menu.scroll.round();
+        let rows_end = rows_origin + revealed_height;
+        let mut row_y = rows_origin;
         let mut tooltip = None;
         let start_rows = batch.vertices.len();
         for (i, module) in Module::ALL.into_iter().enumerate() {
@@ -883,7 +880,7 @@ impl Game<'_> {
             let row_ready = interactive
                 && self.hacks_menu.row.on
                 && reveal >= 1.0
-                && row_y >= 0.0
+                && row_y >= rows_top
                 && row_y + row_h <= batch.height;
             let hot = row_ready && (has_row_focus || ui::hovered(self.cursor, x, row_y, w, row_h));
             let active = module.enabled(&self.settings.extras);
@@ -893,7 +890,7 @@ impl Game<'_> {
             let accent = &mut self.hacks_menu.accent[i];
             accent.set(active, now, accent_duration);
             let accent = accent.value(now, accent_duration);
-            if row_y >= rows_top + revealed_height {
+            if row_y >= rows_end {
                 break;
             }
             plate(batch, atlas, row, color(DARK.surface, 0.88 * opacity));
@@ -957,8 +954,8 @@ impl Game<'_> {
             }
             row_y += row_h;
         }
-        batch.clip_since(start_rows, x, rows_top, x + w, rows_top + revealed_height);
-        let help_y = rows_top + revealed_height + 4.0;
+        batch.clip_since(start_rows, x, rows_top, x + w, rows_end.max(rows_top));
+        let help_y = rows_end + 4.0;
         let next_y = details(batch, atlas, &help, [x, help_y, w], rtl, opacity);
         if let Some(tooltip) = tooltip {
             details(batch, atlas, &tooltip, [x, next_y, w], rtl, opacity);
@@ -998,10 +995,7 @@ impl Game<'_> {
                 height.draft.clone()
             };
             (
-                Text::tr(
-                    "horizon.hacks.xray.height",
-                    &[Text::literal(shown.as_str())],
-                ),
+                Text::tr("horizon.hacks.xray.height", &[&shown]),
                 height.draft.clone(),
                 height.invalid,
                 height.focused,
@@ -1121,17 +1115,10 @@ impl MenuDrag {
     }
 }
 
-/// Appends what of `text` belongs to a signed integer (digits, a leading
-/// minus) up to a 32-bit integer's length. True when the draft changed.
+/// Preserve the draft as entered so confirmation can reject invalid input.
 fn append_height(value: &mut String, text: &str) -> bool {
-    let before = value.clone();
-    for c in text.chars() {
-        let allowed = c.is_ascii_digit() || (c == '-' && value.is_empty());
-        if allowed && value.chars().count() < HEIGHT_MAX_CHARS {
-            value.push(c);
-        }
-    }
-    *value != before
+    value.push_str(text);
+    !text.is_empty()
 }
 
 fn lines(atlas: &HudAtlas, label: &str, width: f32) -> Vec<Text> {
@@ -1235,7 +1222,7 @@ fn register(label: &str, title: String, rect: Rect, focused: bool, hint: Option<
 
 #[cfg(test)]
 mod tests {
-    use super::{HEIGHT_MAX_CHARS, MenuDrag, append_height};
+    use super::{MenuDrag, append_height};
 
     fn drag() -> MenuDrag {
         MenuDrag {
@@ -1263,20 +1250,18 @@ mod tests {
         assert_eq!(drag().live_at((60.0, 55.0), (0.0, 0.0)), [None, None]);
     }
 
-    /// The height field takes a signed integer as it is typed: a lone minus,
-    /// digits after it, and no more than a 32-bit integer's length.
     #[test]
-    fn the_height_field_takes_a_signed_integer() {
+    fn the_height_field_preserves_input_for_validation() {
         let mut value = String::new();
         append_height(&mut value, "-");
         assert_eq!(value, "-");
         append_height(&mut value, "7");
         assert_eq!(value, "-7");
-        // A minus inside the number, letters and spaces do not go in.
-        append_height(&mut value, "1-2 x");
-        assert_eq!(value, "-712");
-        let mut value = String::new();
-        append_height(&mut value, "123456789012");
-        assert_eq!(value.chars().count(), HEIGHT_MAX_CHARS);
+        value.clear();
+        append_height(&mut value, "1.5");
+        assert_eq!(value, "1.5");
+        value.clear();
+        append_height(&mut value, "000000000001");
+        assert_eq!(value, "000000000001");
     }
 }
