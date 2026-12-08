@@ -1853,6 +1853,8 @@ enum Row {
     /// A line of grey text (a path).
     Note(String),
     Buttons(Widget, Option<Widget>),
+    /// A lone button, centered in its row.
+    Centered(Widget),
 }
 /// A widget's tooltip (`setTooltip`), unwrapped: drawn while hovered, and
 /// its narration's hint.
@@ -2447,6 +2449,10 @@ impl OptionsUi {
                     filtered.push(Row::Buttons(a, b));
                     continue;
                 }
+                Row::Centered(a) => {
+                    filtered.push(Row::Centered(a));
+                    continue;
+                }
                 _ => Vec::new(),
             };
             if !visible.is_empty() {
@@ -2718,43 +2724,35 @@ impl OptionsUi {
                 // screen), the controller is Controls', mods are the Options screen's.
                 let open =
                     |key: &str, page: Page| button(0.0, 0.0, 150.0, tr(key), Act::Push(page));
-                vec![
-                    Row::Buttons(
-                        open("horizon.pages.open.extras", Page::Extras),
-                        Some(open("horizon.pages.open.pvp", Page::Pvp)),
-                    ),
-                    Row::Buttons(
-                        open(crate::custom_commands_ui::TITLE, Page::CustomCommands),
-                        None,
-                    ),
-                    Row::Buttons(
-                        open(
-                            "horizon.pages.open.split_setup",
-                            if self.split_guest {
-                                Page::SplitProfiles
-                            } else {
-                                Page::SplitSetup
-                            },
-                        ),
-                        Some(open("horizon.pages.open.studio", Page::Studio)),
-                    ),
-                    // No AI hides the AI Agent page and everything AI.
-                    Row::Buttons(
-                        self.extra_button(s, crate::extras::Item::DiscordPresence),
-                        Some(if s.extras.no_ai {
-                            self.extra_button(s, crate::extras::Item::NoAi)
+                let mut buttons = vec![
+                    open("horizon.pages.open.extras", Page::Extras),
+                    open("horizon.pages.open.pvp", Page::Pvp),
+                    open(crate::custom_commands_ui::TITLE, Page::CustomCommands),
+                    open(
+                        "horizon.pages.open.split_setup",
+                        if self.split_guest {
+                            Page::SplitProfiles
                         } else {
-                            open("horizon.pages.open.agent", Page::Agent)
-                        }),
+                            Page::SplitSetup
+                        },
                     ),
-                ]
-                .into_iter()
-                .chain(
-                    (!s.extras.no_ai).then(|| {
-                        Row::Buttons(self.extra_button(s, crate::extras::Item::NoAi), None)
-                    }),
-                )
-                .collect()
+                    open("horizon.pages.open.studio", Page::Studio),
+                    self.extra_button(s, crate::extras::Item::DiscordPresence),
+                ];
+                // No AI hides the AI Agent page and everything AI.
+                if !s.extras.no_ai {
+                    buttons.push(open("horizon.pages.open.agent", Page::Agent));
+                }
+                buttons.push(self.extra_button(s, crate::extras::Item::NoAi));
+                let mut buttons = buttons.into_iter();
+                let mut rows = Vec::new();
+                while let Some(a) = buttons.next() {
+                    match buttons.next() {
+                        Some(b) => rows.push(Row::Buttons(a, Some(b))),
+                        None => rows.push(Row::Centered(a)),
+                    }
+                }
+                rows
             }
             Page::Agent => {
                 let mut rows = vec![Row::Buttons(
@@ -3488,6 +3486,12 @@ impl OptionsUi {
                                 b.y = y + 2.0;
                                 out.push(b);
                             }
+                            y += 25.0;
+                        }
+                        Row::Centered(mut a) => {
+                            a.x = cx - 75.0;
+                            a.y = y + 2.0;
+                            out.push(a);
                             y += 25.0;
                         }
                     }
@@ -7451,6 +7455,7 @@ mod tests {
                 .iter()
                 .flat_map(|r| match r {
                     Row::Buttons(a, b) => std::iter::once(a).chain(b.as_ref()).collect(),
+                    Row::Centered(a) => vec![a],
                     _ => Vec::new(),
                 })
                 .collect();

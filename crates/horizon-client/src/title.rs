@@ -400,6 +400,8 @@ pub enum Action {
         address: String,
         lan: bool,
     },
+    /// The Proxy panel saved these settings.
+    Proxy(crate::proxy::ProxyConfig),
     /// Create World's Data Packs screen on the new world's pack folder.
     DataPacks {
         dir: PathBuf,
@@ -3555,7 +3557,9 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
         } else if matches!(
             self.mode,
             Mode::Multiplayer(
-                crate::multiplayer::Screen::Edit { .. } | crate::multiplayer::Screen::Friend { .. }
+                crate::multiplayer::Screen::Edit { .. }
+                | crate::multiplayer::Screen::Friend { .. }
+                | crate::multiplayer::Screen::Proxy { .. }
             )
         ) {
             // A press on a text field takes the focus from the button.
@@ -3667,6 +3671,7 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 crate::multiplayer::Outcome::Connect { address, lan } => {
                     Action::Connect { address, lan }
                 }
+                crate::multiplayer::Outcome::Proxy(config) => Action::Proxy(config),
                 crate::multiplayer::Outcome::None => Action::None,
             },
             (Mode::Main, Some(5)) => {
@@ -4584,6 +4589,12 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             address.clone_from(&self.last_server);
         }
         outcome
+    }
+    /// The server list pings again, with the settings just saved.
+    pub fn reping(&mut self) {
+        if let Mode::Multiplayer(screen) = &mut self.mode {
+            screen.reping(&self.saves);
+        }
     }
     /// A left press on the game rules (they need the atlas for text): whether
     /// it lands on a button, for its sound.

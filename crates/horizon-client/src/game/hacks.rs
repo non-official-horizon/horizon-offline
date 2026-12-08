@@ -4,6 +4,7 @@ mod xray;
 
 use super::{Game, Screen, Source};
 use horizon_client::{
+    clipboard::AppendSelection,
     extras::HackModule as Module,
     hud::{HudAtlas, HudBatch},
     keybinds::{self, HACKS_MENU},
@@ -16,13 +17,18 @@ use horizon_client::{
 use horizon_theme::{DARK, ease_out_cubic};
 use std::{collections::HashSet, time::Instant};
 use winit::{
-    event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
-    keyboard::KeyCode,
+    event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent},
+    keyboard::{KeyCode, PhysicalKey},
 };
 
 type Rect = [f32; 4];
 
 const TARGET_COUNT: usize = 1 + Module::ALL.len();
+/// Cursor travel (GUI pixels) that turns a header press into a drag.
+const DRAG_THRESHOLD: f32 = 3.0;
+/// X-Ray's height field: one signed 32-bit integer at most.
+const HEIGHT_FIELD: (&str, usize) = ("hacks.xray.height", 0);
+const HEIGHT_MAX_CHARS: usize = 11;
 
 fn movement_key(key: KeyCode) -> bool {
     matches!(
@@ -41,14 +47,48 @@ pub(super) struct Menu {
     consumed: HashSet<KeyCode>,
     scroll: f32,
     scroll_limit: f32,
+    /// The confirmed position as fractions of the panel's travel.
+    pos: [Option<f32>; 2],
+    /// The panel's travel in the last frame (window minus panel and margin).
+    travel: (f32, f32),
+    drag: Option<MenuDrag>,
     xray: xray::Xray,
     keybind_editor: Option<KeybindEditor>,
+}
+
+/// A header press on its way to a click or a drag: where the cursor took the
+/// header, where the press was, and the travel the panel had last frame.
+struct MenuDrag {
+    /// Cursor offset from the header's origin.
+    grab: (f32, f32),
+    start: (f32, f32),
+    /// The fractions of the travel the drag is at now.
+    live: [Option<f32>; 2],
+    moved: bool,
 }
 
 struct KeybindEditor {
     module: Module,
     capture: KeyCapture,
-    targets: [Option<Rect>; 3],
+    targets: EditorTargets,
+    /// X-Ray's height limit field.
+    height: Option<HeightField>,
+}
+
+#[derive(Default)]
+struct EditorTargets {
+    toggle: Option<Rect>,
+    key: Option<Rect>,
+    height: Option<Rect>,
+    clear: Option<Rect>,
+    done: Option<Rect>,
+}
+
+struct HeightField {
+    draft: String,
+    selection: AppendSelection,
+    focused: bool,
+    invalid: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -95,9 +135,14 @@ impl Game<'_> {
         primitives: &mut WorldPrimitives,
     ) {
         if self.settings.extras.xray && self.player.is_some() && self.hacks_remote_ready() {
-            self.hacks_menu
-                .xray
-                .draw(&self.world, self.pack.assets.registry, camera, primitives);
+            let height_limit = self.settings.extras.xray_height;
+            self.hacks_menu.xray.draw(
+                &self.world,
+                self.pack.assets.registry,
+                camera,
+                height_limit,
+                primitives,
+            );
         } else {
             self.hacks_menu.xray.clear();
         }
@@ -156,6 +201,8 @@ impl Game<'_> {
             self.hacks_menu.targets = [None; TARGET_COUNT];
             self.hacks_menu.scroll = 0.0;
             self.hacks_menu.scroll_limit = 0.0;
+            self.hacks_menu.pos = self.settings.extras.hacks_menu_pos;
+            self.hacks_menu.drag = None;
             self.screen = Screen::Hacks;
             self.keys.retain(movement_key);
             self.left = false;
@@ -168,6 +215,7 @@ impl Game<'_> {
         let panel = &mut self.hacks_menu.panel;
         panel.set(!panel.on, now, duration);
         if !panel.on {
+            self.hacks_menu.drag = None;
             self.edit_module_keybind(None);
             self.update_hacks_menu(now);
         }
@@ -186,6 +234,7 @@ impl Game<'_> {
                     .value(now, self.hacks_panel_duration())
                     <= 0.0)
         {
+            self.hacks_menu.drag = None;
             self.edit_module_keybind(None);
             self.screen = Screen::Playing;
             if available {
@@ -204,6 +253,7 @@ impl Game<'_> {
 
     pub(super) fn hacks_lost_focus(&mut self) {
         self.release_hacks_keys();
+        self.hacks_menu.drag = None;
         if self.screen == Screen::Hacks {
             self.keys.clear();
             self.screen = Screen::Playing;
@@ -220,13 +270,119 @@ impl Game<'_> {
     }
 
     fn edit_module_keybind(&mut self, module: Option<Module>) {
+        let height = self
+            .settings
+            .extras
+            .xray_height
+            .map(|height| height.to_string())
+            .unwrap_or_default();
         self.hacks_menu.keybind_editor = module.map(|module| KeybindEditor {
             module,
             capture: KeyCapture::Idle,
-            targets: [None; 3],
+            targets: EditorTargets::default(),
+            height: (module == Module::Xray).then(|| HeightField {
+                draft: height,
+                selection: AppendSelection::default(),
+                focused: false,
+                invalid: false,
+            }),
         });
         self.hacks_menu.targets = [None; TARGET_COUNT];
+        self.hacks_menu.drag = None;
         self.pad_clear_focus();
+    }
+
+    /// Applies X-Ray's height draft: false, keeping the last valid limit,
+    /// when it is not a whole number.
+    fn apply_height(&mut self) -> bool {
+        let Some(height) = self
+            .hacks_menu
+            .keybind_editor
+            .as_ref()
+            .and_then(|editor| editor.height.as_ref())
+        else {
+            return true;
+        };
+        let draft = height.draft.trim();
+        // An empty field is no limit, as the default is.
+        let parsed = if draft.is_empty() {
+            Ok(None)
+        } else {
+            draft.parse::<i32>().map(Some)
+        };
+        match parsed {
+            Ok(value) => {
+                if let Some(height) = self
+                    .hacks_menu
+                    .keybind_editor
+                    .as_mut()
+                    .and_then(|editor| editor.height.as_mut())
+                {
+                    height.invalid = false;
+                }
+                self.settings.extras.xray_height = value;
+                self.save_module_options();
+                true
+            }
+            Err(_) => {
+                if let Some(height) = self
+                    .hacks_menu
+                    .keybind_editor
+                    .as_mut()
+                    .and_then(|editor| editor.height.as_mut())
+                {
+                    height.invalid = true;
+                }
+                false
+            }
+        }
+    }
+
+    /// Keys in X-Ray's height field while it has the focus: text, paste and
+    /// editing. Every one is consumed so no shortcut fires and no key is
+    /// reassigned.
+    fn height_field_key(
+        &mut self,
+        key: KeyCode,
+        text: Option<&str>,
+        shortcut: Option<horizon_client::clipboard::EditShortcut>,
+    ) -> bool {
+        {
+            let Some(height) = self
+                .hacks_menu
+                .keybind_editor
+                .as_mut()
+                .and_then(|editor| editor.height.as_mut())
+            else {
+                return false;
+            };
+            height.invalid = false;
+            match key {
+                KeyCode::Escape => height.focused = false,
+                KeyCode::Backspace => {
+                    if !height.selection.take(HEIGHT_FIELD, &mut height.draft) {
+                        let _ = height.draft.pop();
+                    }
+                }
+                KeyCode::Delete => height.draft.clear(),
+                _ => {
+                    if let Some(shortcut) = shortcut {
+                        height.selection.apply(
+                            HEIGHT_FIELD,
+                            &mut height.draft,
+                            shortcut,
+                            &mut self.clipboard,
+                            append_height,
+                        );
+                    } else if let Some(text) = text {
+                        let text: String = text.chars().filter(|c| !c.is_control()).collect();
+                        append_height(&mut height.draft, &text);
+                    }
+                }
+            }
+        }
+        self.hacks_menu.consumed.insert(key);
+        true
     }
 
     fn save_module_options(&self) {
@@ -236,11 +392,40 @@ impl Game<'_> {
     }
 
     /// Resolve the menu's physical key before the shared vanilla mappings.
-    pub(super) fn hacks_keyboard(
+    pub(super) fn hacks_keyboard(&mut self, event: &KeyEvent, source: Source) -> bool {
+        let PhysicalKey::Code(key) = event.physical_key else {
+            return false;
+        };
+        let shortcut = self.edit_shortcut(event);
+        let text = event.text.clone();
+        self.hacks_key(
+            key,
+            event.state == ElementState::Pressed,
+            event.repeat,
+            text.as_deref(),
+            shortcut,
+            source,
+        )
+    }
+
+    /// The control socket's key: no text or edit shortcut comes with it.
+    pub(super) fn hacks_agent_key(
         &mut self,
         key: KeyCode,
         pressed: bool,
         repeat: bool,
+        source: Source,
+    ) -> bool {
+        self.hacks_key(key, pressed, repeat, None, None, source)
+    }
+
+    fn hacks_key(
+        &mut self,
+        key: KeyCode,
+        pressed: bool,
+        repeat: bool,
+        text: Option<&str>,
+        shortcut: Option<horizon_client::clipboard::EditShortcut>,
         source: Source,
     ) -> bool {
         let was_open = self.screen == Screen::Hacks;
@@ -256,6 +441,18 @@ impl Game<'_> {
                 return self.screen == Screen::Hacks && movement;
             }
             return false;
+        }
+        // The height field takes its keys, repeats too, before any shortcut.
+        if self.screen == Screen::Hacks
+            && self
+                .hacks_menu
+                .keybind_editor
+                .as_ref()
+                .and_then(|editor| editor.height.as_ref())
+                .is_some_and(|height| height.focused)
+            && self.height_field_key(key, text, shortcut)
+        {
+            return true;
         }
         if repeat {
             return self.hacks_consumed_key(key) || was_open;
@@ -366,28 +563,92 @@ impl Game<'_> {
                         self.keys.release(&key, Source::Keyboard);
                     }
                 }
+                // A header press ends on release: a click toggles the list, a
+                // drag keeps where it was dropped.
+                if *state == ElementState::Released
+                    && *button == MouseButton::Left
+                    && let Some(drag) = self.hacks_menu.drag.take()
+                {
+                    let (mx, my) = self.cursor;
+                    let moved = drag.moved
+                        || (mx - drag.start.0).abs() > DRAG_THRESHOLD
+                        || (my - drag.start.1).abs() > DRAG_THRESHOLD;
+                    if moved {
+                        let live = drag.live_at(self.cursor, self.hacks_menu.travel);
+                        self.hacks_menu.pos = live;
+                        self.settings.extras.hacks_menu_pos = live;
+                        self.save_module_options();
+                    } else {
+                        self.audio.play_button_click();
+                        let duration = self.hacks_duration(0.14);
+                        let row = &mut self.hacks_menu.row;
+                        row.set(!row.on, Instant::now(), duration);
+                        self.hacks_menu.targets[1..].fill(None);
+                    }
+                    return true;
+                }
                 if *state == ElementState::Pressed {
                     let at = |target: &Option<Rect>| {
                         target.is_some_and(|[x, y, w, h]| ui::hovered(self.cursor, x, y, w, h))
                     };
                     if let Some(editor) = &mut self.hacks_menu.keybind_editor {
                         if *button == MouseButton::Left {
-                            match editor.targets.iter().position(at) {
+                            let targets = &editor.targets;
+                            let hit = if at(&targets.toggle) {
+                                Some(0)
+                            } else if at(&targets.key) {
+                                Some(1)
+                            } else if at(&targets.height) {
+                                Some(2)
+                            } else if at(&targets.clear) {
+                                Some(3)
+                            } else if at(&targets.done) {
+                                Some(4)
+                            } else {
+                                None
+                            };
+                            match hit {
                                 Some(0) => {
-                                    let bind = self.settings.extras.hack_keybind_mut(editor.module);
+                                    let bind =
+                                        self.settings.extras.hack_keybind_mut(editor.module);
                                     bind.enabled = !bind.enabled;
                                     editor.capture = KeyCapture::Idle;
-                                    editor.targets[1] = None;
+                                    if let Some(height) = &mut editor.height {
+                                        height.focused = false;
+                                    }
                                     self.audio.play_button_click();
                                     self.save_module_options();
                                 }
                                 Some(1) => {
                                     editor.capture = KeyCapture::Waiting;
+                                    if let Some(height) = &mut editor.height {
+                                        height.focused = false;
+                                    }
                                     self.audio.play_button_click();
                                 }
                                 Some(2) => {
+                                    if let Some(height) = &mut editor.height {
+                                        height.focused = true;
+                                        height.invalid = false;
+                                        editor.capture = KeyCapture::Idle;
+                                    }
                                     self.audio.play_button_click();
-                                    self.edit_module_keybind(None);
+                                }
+                                Some(3) => {
+                                    if let Some(height) = &mut editor.height {
+                                        height.draft.clear();
+                                        height.selection = AppendSelection::default();
+                                        height.invalid = false;
+                                    }
+                                    self.settings.extras.xray_height = None;
+                                    self.audio.play_button_click();
+                                    self.save_module_options();
+                                }
+                                Some(4) => {
+                                    self.audio.play_button_click();
+                                    if self.apply_height() {
+                                        self.edit_module_keybind(None);
+                                    }
                                 }
                                 _ => {}
                             }
@@ -395,11 +656,18 @@ impl Game<'_> {
                     } else if let Some(index) = self.hacks_menu.targets.iter().position(at) {
                         match (*button, index) {
                             (MouseButton::Left, 0) => {
-                                self.audio.play_button_click();
-                                let duration = self.hacks_duration(0.14);
-                                let row = &mut self.hacks_menu.row;
-                                row.set(!row.on, Instant::now(), duration);
-                                self.hacks_menu.targets[1..].fill(None);
+                                // The press may become a drag: the release decides.
+                                // The grab is from the panel's origin, not the
+                                // (possibly scrolled) header.
+                                let header = self.hacks_menu.targets[0].unwrap_or_default();
+                                let (mx, my) = self.cursor;
+                                let origin_y = header[1] + self.hacks_menu.scroll;
+                                self.hacks_menu.drag = Some(MenuDrag {
+                                    grab: (mx - header[0], my - origin_y),
+                                    start: (mx, my),
+                                    live: self.hacks_menu.pos,
+                                    moved: false,
+                                });
                             }
                             (MouseButton::Left, index) => {
                                 self.audio.play_button_click();
@@ -434,7 +702,7 @@ impl Game<'_> {
             WindowEvent::Resized(_) => {
                 self.hacks_menu.targets = [None; TARGET_COUNT];
                 if let Some(editor) = &mut self.hacks_menu.keybind_editor {
-                    editor.targets = [None; 3];
+                    editor.targets = EditorTargets::default();
                 }
                 false
             }
@@ -493,16 +761,37 @@ impl Game<'_> {
         } else {
             8.0
         };
-        let panel_y = (margin - (1.0 - opacity) * 8.0).round();
         let wanted = inline_width
             .max(HudBatch::text_width(atlas, &category) + 32.0)
             .max(158.0);
-        let (x, w) = (margin, wanted.min(batch.width - 2.0 * margin));
+        let w = wanted.min(batch.width - 2.0 * margin);
         if w <= 28.0 {
             return;
         }
         let category_lines = lines(atlas, &category, w - 26.0);
         let header_h = (4.0 + category_lines.len() as f32 * 9.0).max(22.0);
+        // The menu keeps its header on screen; the position is remembered as
+        // fractions of the travel the current window and scale leave.
+        let travel = (
+            (batch.width - w - 2.0 * margin).max(0.0),
+            (batch.height - header_h - margin).max(0.0),
+        );
+        self.hacks_menu.travel = travel;
+        if let Some(drag) = self.hacks_menu.drag.as_mut() {
+            let (mx, my) = self.cursor;
+            drag.moved |= (mx - drag.start.0).abs() > DRAG_THRESHOLD
+                || (my - drag.start.1).abs() > DRAG_THRESHOLD;
+            let live = drag.live_at(self.cursor, travel);
+            drag.live = live;
+        }
+        let [fx, fy] = self
+            .hacks_menu
+            .drag
+            .as_ref()
+            .map(|drag| drag.live)
+            .unwrap_or(self.hacks_menu.pos);
+        let x = (margin + fx.unwrap_or(0.0) * travel.0).round();
+        let panel_y = (margin + fy.unwrap_or(0.0) * travel.1 - (1.0 - opacity) * 8.0).round();
         let inline = inline_width <= w;
         let module_lines = labels.each_ref().map(|label| lines(atlas, label, w - 16.0));
         let on_lines = lines(atlas, &on, w - 16.0);
@@ -521,7 +810,7 @@ impl Game<'_> {
         let y = panel_y - self.hacks_menu.scroll.round();
         if interactive && self.hacks_menu.scroll_limit > 0.0 {
             widgets::scroll_area(
-                [x, 0.0, w, batch.height],
+                [x, panel_y, w, (batch.height - panel_y).max(0.0)],
                 self.hacks_menu.scroll,
                 self.hacks_menu.scroll_limit,
             );
@@ -701,19 +990,48 @@ impl Game<'_> {
             KeyCapture::Waiting => Text::tr("horizon.hacks.keybind.capture", &[]),
             KeyCapture::ReservedKey => Text::tr("horizon.hacks.keybind.reserved", &[]),
         };
-        let buttons = [toggle, key, Text::tr("gui.done", &[])];
+        // X-Ray's height limit: a field and an explicit way back to no limit.
+        let height = editor.height.as_ref().map(|height| {
+            let shown = if height.draft.is_empty() {
+                lang::get("horizon.hacks.xray.height.none")
+            } else {
+                height.draft.clone()
+            };
+            (
+                Text::tr(
+                    "horizon.hacks.xray.height",
+                    &[Text::literal(shown.as_str())],
+                ),
+                height.draft.clone(),
+                height.invalid,
+                height.focused,
+            )
+        });
+        let mut rows = vec![(toggle, true), (key, bind.enabled)];
+        if let Some((label, ..)) = &height {
+            rows.push((label.clone(), true));
+            rows.push((Text::tr("horizon.hacks.xray.height.none", &[]), true));
+        }
+        rows.push((Text::tr("gui.done", &[]), true));
+        let done_row = rows.len() - 1;
+        let error_row = height.as_ref().is_some_and(|height| height.2);
         let (screen_width, screen_height) = (batch.width, batch.height);
         let width = (screen_width - 8.0).min(250.0);
-        editor.targets = [None; 3];
+        editor.targets = EditorTargets::default();
         if width <= 16.0 || screen_height < 56.0 {
             return;
         }
         let title_lines = lines(atlas, &title, width - 12.0);
         let title_height = (title_lines.len().max(1) as f32 * 9.0 + 8.0).min(screen_height - 46.0);
-        let row_height = ((screen_height - title_height - 16.0) / 3.0).min(20.0);
-        let height = title_height + 3.0 * row_height + 12.0;
+        let count = rows.len() + usize::from(error_row);
+        let row_height = ((screen_height - title_height - 16.0) / count as f32 - 2.0).min(20.0);
+        if row_height < 4.0 {
+            return;
+        }
+        let step = row_height + 2.0;
+        let panel_height = title_height + count as f32 * step + 8.0;
         let x = ((screen_width - width) * 0.5).round();
-        let y = ((screen_height - height) * 0.5).round();
+        let y = ((screen_height - panel_height) * 0.5).round();
         plate(
             batch,
             atlas,
@@ -723,10 +1041,15 @@ impl Game<'_> {
         plate(
             batch,
             atlas,
-            [x, y, width, height],
+            [x, y, width, panel_height],
             color(DARK.surface, 1.0),
         );
-        outline(batch, atlas, [x, y, width, height], color(DARK.accent, 0.8));
+        outline(
+            batch,
+            atlas,
+            [x, y, width, panel_height],
+            color(DARK.accent, 0.8),
+        );
         draw_lines(
             batch,
             atlas,
@@ -735,31 +1058,80 @@ impl Game<'_> {
             lang::bidirectional(),
             color(DARK.ink, 1.0),
         );
-        for (i, label) in buttons.iter().enumerate() {
-            let active = i != 1 || bind.enabled;
-            let rect = [
-                x + 6.0,
-                y + title_height + i as f32 * (row_height + 2.0),
-                width - 12.0,
-                row_height,
-            ];
-            editor.targets[i] = active.then_some(rect);
-            let [x, y, w, h] = rect;
+        let mut row_y = y + title_height;
+        for (i, (label, active)) in rows.iter().enumerate() {
+            let rect = [x + 6.0, row_y, width - 12.0, row_height];
+            let [rx, ry, rw, rh] = rect;
             let has_focus = focused(focus, rect);
-            ui::button_as(
-                batch,
-                atlas,
-                x,
-                y,
-                w,
-                h,
-                label,
-                active,
-                ui::hovered(self.cursor, x, y, w, h) || has_focus,
-                |rect| Narratable::button(label.plain(), rect, active).focused(has_focus),
-            );
+            let hover = ui::hovered(self.cursor, rx, ry, rw, rh) || has_focus;
+            let field = height.as_ref().filter(|_| i == 2);
+            if i == 0 {
+                editor.targets.toggle = active.then_some(rect);
+            } else if i == 1 {
+                editor.targets.key = active.then_some(rect);
+            } else if i == done_row {
+                editor.targets.done = Some(rect);
+            } else if let Some((_, value, ..)) = field {
+                editor.targets.height = Some(rect);
+                let message = lang::get("horizon.hacks.xray.height");
+                ui::button_as(
+                    batch, atlas, rx, ry, rw, rh, label, *active, hover,
+                    |rect| {
+                        Narratable::edit_box(message.clone(), value.clone(), rect)
+                            .focused(has_focus)
+                    },
+                );
+                if error_row {
+                    let error = Text::tr("horizon.hacks.xray.height.error", &[]);
+                    let error_rect = [x + 6.0, row_y + step, width - 12.0, row_height];
+                    batch.text_styled(
+                        atlas,
+                        &error,
+                        error_rect[0] + 2.0,
+                        error_rect[1] + (error_rect[3] - 9.0) / 2.0,
+                        color(0xFFFF5555, 1.0),
+                        false,
+                    );
+                    row_y += step;
+                }
+            } else {
+                editor.targets.clear = Some(rect);
+            }
+            if field.is_none() {
+                ui::button_as(
+                    batch, atlas, rx, ry, rw, rh, label, *active, hover,
+                    |rect| Narratable::button(label.plain(), rect, *active).focused(has_focus),
+                );
+            }
+            row_y += step;
         }
     }
+}
+
+impl MenuDrag {
+    /// The position fractions a cursor gives this drag, within `travel`.
+    fn live_at(&self, cursor: (f32, f32), travel: (f32, f32)) -> [Option<f32>; 2] {
+        let fraction = |value: f32, travel: f32| {
+            (travel > 0.0).then(|| (value.clamp(0.0, travel) / travel).clamp(0.0, 1.0))
+        };
+        [
+            fraction(cursor.0 - self.grab.0, travel.0),
+            fraction(cursor.1 - self.grab.1, travel.1),
+        ]
+    }
+}
+
+/// Appends what of `text` belongs to a signed integer (digits, a leading
+/// minus) up to a 32-bit integer's length. True when the draft changed.
+fn append_height(value: &mut String, text: &str) -> bool {
+    let before = value.clone();
+    for c in text.chars() {
+        let allowed = c.is_ascii_digit() || (c == '-' && value.is_empty());
+        if allowed && value.chars().count() < HEIGHT_MAX_CHARS {
+            value.push(c);
+        }
+    }
+    *value != before
 }
 
 fn lines(atlas: &HudAtlas, label: &str, width: f32) -> Vec<Text> {
@@ -859,4 +1231,52 @@ fn register(label: &str, title: String, rect: Rect, focused: bool, hint: Option<
         entry.hint = hint;
         entry
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{HEIGHT_MAX_CHARS, MenuDrag, append_height};
+
+    fn drag() -> MenuDrag {
+        MenuDrag {
+            grab: (10.0, 5.0),
+            start: (0.0, 0.0),
+            live: [None, None],
+            moved: false,
+        }
+    }
+
+    /// A dragged header remembers a fraction of the travel it has, so another
+    /// window size puts it in the same relative place.
+    #[test]
+    fn a_drag_position_is_a_fraction_of_the_travel() {
+        assert_eq!(
+            drag().live_at((60.0, 55.0), (100.0, 50.0)),
+            [Some(0.5), Some(1.0)]
+        );
+        // Past the travel it stays at its ends.
+        assert_eq!(
+            drag().live_at((200.0, -20.0), (100.0, 50.0)),
+            [Some(1.0), Some(0.0)]
+        );
+        // No travel on a tiny window: no choice to remember.
+        assert_eq!(drag().live_at((60.0, 55.0), (0.0, 0.0)), [None, None]);
+    }
+
+    /// The height field takes a signed integer as it is typed: a lone minus,
+    /// digits after it, and no more than a 32-bit integer's length.
+    #[test]
+    fn the_height_field_takes_a_signed_integer() {
+        let mut value = String::new();
+        append_height(&mut value, "-");
+        assert_eq!(value, "-");
+        append_height(&mut value, "7");
+        assert_eq!(value, "-7");
+        // A minus inside the number, letters and spaces do not go in.
+        append_height(&mut value, "1-2 x");
+        assert_eq!(value, "-712");
+        let mut value = String::new();
+        append_height(&mut value, "123456789012");
+        assert_eq!(value.chars().count(), HEIGHT_MAX_CHARS);
+    }
 }

@@ -425,10 +425,30 @@ impl Manager {
 
     /// Blocking. Serialize renewal with sign-in/removal across game processes.
     pub fn renew_microsoft(&mut self, uuid: u128) -> Result<Session, Error> {
+        self.renew_microsoft_token(uuid, None)
+    }
+
+    /// Replace a token the Minecraft session service rejected, even before expiry.
+    pub fn renew_rejected_microsoft(
+        &mut self,
+        uuid: u128,
+        rejected: &str,
+    ) -> Result<Session, Error> {
+        self.renew_microsoft_token(uuid, Some(rejected))
+    }
+
+    fn renew_microsoft_token(
+        &mut self,
+        uuid: u128,
+        rejected: Option<&str>,
+    ) -> Result<Session, Error> {
         let id = client_id()?;
         let _account = self.lock_account(uuid).map_err(|_| Error::Storage)?;
         let mut value = self.microsoft_credentials(uuid)?;
-        if value.expires_at > now().saturating_add(60) {
+        // Another process may have replaced the rejected token while we waited.
+        if value.expires_at > now().saturating_add(60)
+            && rejected != Some(value.access_token.as_str())
+        {
             return Ok(Session {
                 token: Zeroizing::new(value.access_token.clone()),
                 expires_at: value.expires_at,

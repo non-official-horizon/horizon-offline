@@ -2411,7 +2411,7 @@ impl Game<'_> {
                         remote.far_terrain = Some(offer);
                     }
                 }
-                Event::Reconfiguring => {
+                Event::Reconfiguring { acknowledged } => {
                     // handleConfigurationStart: the held-back chat shows, then
                     // clearClientLevel opens ServerReconfigScreen over no level.
                     self.flush_chat_queue();
@@ -2448,12 +2448,16 @@ impl Game<'_> {
                         });
                     if let Some(r) = self.remote.as_mut() {
                         r.reconfiguring = Some(ticks);
+                        r.logged_in = false;
                         r.chat_tree_received = false;
                         if let (Some(profile), Some(base)) = (&r.command_profile, custom_base) {
                             r.custom_chat_tree = Some(profile.compile(base));
                         }
                     }
                     self.refresh_custom_chat_tree();
+                    if let Some(r) = &self.remote {
+                        r.session.acknowledge_configuration(acknowledged);
+                    }
                 }
                 Event::Reconfigured(registries) => {
                     // handleConfigurationStart → clearClientLevel, and the next
@@ -2471,7 +2475,11 @@ impl Game<'_> {
                         r.players.clear();
                         r.tab_players.clear();
                         r.listed.clear();
+                        r.next_chat_index = 0;
+                        r.secure_chat = Default::default();
                         r.signatures = Default::default();
+                        r.chat_sessions.clear();
+                        r.chat_validators.clear();
                         r.custom_completions.clear();
                     }
                     self.ui.registries.custom_completions.clear();

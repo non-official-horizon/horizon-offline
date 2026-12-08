@@ -16,3 +16,5 @@
   - **`/coords share <player>`** sends your location only to that online player.
   - **`/coords share`** posts your location in world chat for everyone in the LAN session. In single-player, only you see it.
 - **Commands by Server:** Added [multiplayer command profiles](docs/native-client.md#commands-by-server) under **Options → Horizon Settings → Commands by Server**. Add commands to autocomplete, hide commands from its list, or append or replace argument suggestions. Profiles are saved as JSON in `<game-dir>/custom-commands/`, can be shared across addresses using aliases, and take effect on reconnect. The server still decides which commands and permissions it accepts.
+- **Multiplayer Proxy:** The **Proxy** button at the top right of the Multiplayer server list opens its settings: **No proxy** by default, or an HTTP, HTTPS, SOCKS4, SOCKS4a or SOCKS5 proxy with its address, port, optional credentials and, for SOCKS5, remote DNS.
+- **Fullscreen Screenshots:** **F2** saves the frame in `screenshots/` in fullscreen as in a window.

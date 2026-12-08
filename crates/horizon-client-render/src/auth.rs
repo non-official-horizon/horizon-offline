@@ -30,6 +30,7 @@ enum Provider {
     ManagedMicrosoft {
         manager: Manager,
         token: Mutex<microsoft::Session>,
+        renewal: Mutex<()>,
         retry_at: Mutex<Instant>,
     },
     Ely(horizon_account_manager::Manager),
@@ -87,6 +88,7 @@ impl AuthSession {
             provider: Provider::ManagedMicrosoft {
                 manager,
                 token: Mutex::new(session),
+                renewal: Mutex::new(()),
                 retry_at: Mutex::new(Instant::now()),
             },
         })
@@ -125,17 +127,40 @@ impl AuthSession {
 
     /// Service workers can renew a managed session before using it.
     fn service_token(&self) -> Result<Cow<'_, str>, JoinError> {
-        if let Provider::ManagedMicrosoft { manager, token, .. } = &self.provider
-            && self.expired()
-        {
-            match manager.clone().renew_microsoft(self.uuid) {
-                Ok(session) => *token.lock().unwrap() = session,
-                Err(microsoft::Error::SignInAgain) => return Err(JoinError::InvalidSession),
-                Err(_) if self.expired() => return Err(JoinError::Unavailable),
-                Err(_) => {}
-            }
+        if matches!(self.provider, Provider::ManagedMicrosoft { .. }) && self.expired() {
+            return self.renew_service_token(None);
         }
         self.microsoft_token().ok_or(JoinError::InvalidSession)
+    }
+
+    fn renew_service_token(&self, rejected: Option<&str>) -> Result<Cow<'_, str>, JoinError> {
+        let Provider::ManagedMicrosoft {
+            manager,
+            token,
+            renewal,
+            ..
+        } = &self.provider
+        else {
+            return Err(JoinError::InvalidSession);
+        };
+        // Serialize service workers without holding the token lock during HTTP.
+        let _renewal = renewal.lock().unwrap();
+        let current = self.access_token();
+        if !self.expired() && rejected != Some(current.as_ref()) {
+            return Ok(current);
+        }
+        let mut manager = manager.clone();
+        let fresh = match rejected {
+            Some(rejected) => manager.renew_rejected_microsoft(self.uuid, rejected),
+            None => manager.renew_microsoft(self.uuid),
+        }
+        .map_err(|error| match error {
+            microsoft::Error::SignInAgain => JoinError::InvalidSession,
+            _ => JoinError::Unavailable,
+        })?;
+        let access_token = fresh.token.to_string();
+        *token.lock().unwrap() = fresh;
+        Ok(Cow::Owned(access_token))
     }
 
     fn renew_in_background(self: &Arc<Self>) {
@@ -421,26 +446,32 @@ fn with_one_retry(
 }
 
 /// MinecraftServicesSessionService.joinServer: tell the session service this
-/// account is joining the server whose hash is `server_hash`. Horizon tries
-/// twice when the service doesn't answer; vanilla asks the player to.
+/// account is joining the server whose hash is `server_hash`. Retry a temporary
+/// service failure or replace a rejected managed credential once.
 pub fn join_server(session: &AuthSession, server_hash: &str) -> Result<(), JoinError> {
-    if session.is_ely() {
-        return Err(JoinError::InvalidSession);
+    let join = |token: &str| {
+        with_one_retry(
+            || join_server_once(session.uuid, token, server_hash),
+            Duration::from_millis(500),
+        )
+    };
+    let token = session.service_token()?;
+    match join(&token) {
+        Err(JoinError::InvalidSession) => {
+            let fresh = session.renew_service_token(Some(&token))?;
+            join(&fresh)
+        }
+        result => result,
     }
-    with_one_retry(
-        || join_server_once(session, server_hash),
-        Duration::from_millis(500),
-    )
 }
 
-fn join_server_once(session: &AuthSession, server_hash: &str) -> Result<(), JoinError> {
-    let token = session.service_token()?;
+fn join_server_once(uuid: u128, token: &str, server_hash: &str) -> Result<(), JoinError> {
     let doc = discovery()?;
     let url = endpoint(&doc, "session", "join").ok_or(JoinError::Unavailable)?;
     match agent()
         .post(&url)
         .set("Content-Type", "application/json; charset=utf-8")
-        .send_string(&join_request_with_token(session.uuid, &token, server_hash))
+        .send_string(&join_request_with_token(uuid, token, server_hash))
     {
         Ok(_) => Ok(()),
         Err(ureq::Error::Status(status, response)) => {

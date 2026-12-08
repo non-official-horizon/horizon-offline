@@ -12495,6 +12495,12 @@ impl Game<'_> {
             Action::Connect { address, lan } => {
                 self.connect_server_with_options(&address, &self.options.player_name(), None, lan)?
             }
+            Action::Proxy(config) => {
+                self.apply_proxy(config);
+                if let Some(title) = &mut self.title {
+                    title.reping();
+                }
+            }
             Action::DataPacks { dir, selected } => {
                 self.keys.clear();
                 self.screen = Screen::Options;
@@ -17437,14 +17443,7 @@ impl Game<'_> {
             self.hacks_lost_focus();
         }
         if let WindowEvent::KeyboardInput { event, .. } = &event {
-            if let PhysicalKey::Code(key) = event.physical_key
-                && self.hacks_keyboard(
-                    key,
-                    event.state == ElementState::Pressed,
-                    event.repeat,
-                    Source::Keyboard,
-                )
-            {
+            if self.hacks_keyboard(event, Source::Keyboard) {
                 self.last_input = Instant::now();
                 return;
             }
@@ -21346,6 +21345,8 @@ pub fn run_with() -> Result<()> {
         }
     }
     let mut early_settings = Settings::load(&Game::options_path());
+    // The network threads read the proxy from here (credentials come later).
+    horizon_client::proxy::sync(&early_settings.extras);
     // Minecraft.<init>: read the last start's flag, then mark this one as not
     // finished until onGameLoadFinished. A dedicated server has no options.txt.
     if options.execution_role.is_client() {

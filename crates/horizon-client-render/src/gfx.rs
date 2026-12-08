@@ -7662,6 +7662,7 @@ impl Renderer {
                         &self.device,
                         &image,
                         self.frame_format,
+                        size,
                         self.screenshot.is_some(),
                     )
                     .unwrap_or(image)
@@ -11225,36 +11226,46 @@ impl Renderer {
             read();
         }
         let failed = checks.and_then(GpuChecks::pop);
-        if let Some((request, buffer)) = readback {
-            // Out of memory on the way: the PNG would be black; taken again at half the size.
-            if let Some(e) = failed {
-                log::warn!(
-                    "Horizon renderer: a {}x{} screenshot failed ({e}); trying half the size",
-                    self.config.width,
-                    self.config.height
-                );
-                self.screenshot_halvings += 1;
-                self.screenshot = Some(request);
-            } else {
-                self.screenshot_halvings = 0;
-                self.screenshot_hdr = None;
-                if let Some(hdr_buffer) = hdr_readback {
-                    let hdr_path = hdr_screenshot_path(&request.path);
-                    match self.write_hdr_screenshot(&hdr_path, &hdr_buffer) {
-                        Ok(()) => {
-                            log::info!("Saved HDR screenshot to {}", hdr_path.display());
-                            self.screenshot_hdr = Some(hdr_path);
-                        }
-                        Err(e) => log::warn!(
-                            "Horizon renderer: HDR screenshot {}: {e}",
-                            hdr_path.display()
-                        ),
-                    }
+        if let Some((request, buffer, size)) = readback {
+            match failed {
+                // Out of memory on the way: the PNG would be black; taken again at half
+                // the size. Any other GPU error is final: half the size fails the same way.
+                Some(e @ wgpu::Error::OutOfMemory { .. }) => {
+                    log::warn!(
+                        "Horizon renderer: a {}x{} screenshot failed ({e}); trying half the size",
+                        self.config.width,
+                        self.config.height
+                    );
+                    self.screenshot_halvings += 1;
+                    self.screenshot = Some(request);
                 }
-                self.screenshot_result = Some(
-                    self.write_screenshot(&request, &buffer)
-                        .map_err(|e| e.to_string()),
-                );
+                Some(e) => {
+                    log::warn!("Horizon renderer: screenshot failed: {e}");
+                    self.screenshot_halvings = 0;
+                    self.screenshot_hdr = None;
+                    self.screenshot_result = Some(Err(e.to_string()));
+                }
+                None => {
+                    self.screenshot_halvings = 0;
+                    self.screenshot_hdr = None;
+                    if let Some(hdr_buffer) = hdr_readback {
+                        let hdr_path = hdr_screenshot_path(&request.path);
+                        match self.write_hdr_screenshot(&hdr_path, &hdr_buffer) {
+                            Ok(()) => {
+                                log::info!("Saved HDR screenshot to {}", hdr_path.display());
+                                self.screenshot_hdr = Some(hdr_path);
+                            }
+                            Err(e) => log::warn!(
+                                "Horizon renderer: HDR screenshot {}: {e}",
+                                hdr_path.display()
+                            ),
+                        }
+                    }
+                    self.screenshot_result = Some(
+                        self.write_screenshot(&request, &buffer, size)
+                            .map_err(|e| e.to_string()),
+                    );
+                }
             }
         }
         // The frame's own waits for the submit thread (its queue writes and passes).
@@ -11754,18 +11765,20 @@ impl Renderer {
             });
         }
     }
-    /// Take a screenshot request: queue the frame's copy, or report why the
-    /// frame cannot be read back.
+    /// Take a screenshot request: queue the frame's copy of `texture`, or
+    /// report why the frame cannot be read back. The size copied comes back
+    /// with it: a surface reconfigured mid-transition may differ from the
+    /// window's current one.
     fn take_readback(
         &mut self,
         request: ScreenshotRequest,
         encoder: &mut wgpu::CommandEncoder,
         texture: &wgpu::Texture,
-    ) -> Option<(ScreenshotRequest, wgpu::Buffer)> {
+    ) -> Option<(ScreenshotRequest, wgpu::Buffer, [u32; 2])> {
         // The copy and PNG writer both assume 8-bit pixels; a float surface would make
         // the row stride too small for the copy and abort in validation.
         if self.config.format.block_copy_size(None) == Some(4) {
-            let size = [self.config.width, self.config.height];
+            let size = [texture.width(), texture.height()];
             // The 16-bit frame is read through an 8-bit copy in the swapchain's format.
             let copy = (texture.format() != self.config.format.remove_srgb_suffix()
                 && texture.format() == self.frame_format)
@@ -11775,7 +11788,11 @@ impl Renderer {
                         .unorm_copy(&self.device, encoder, texture, format)
                 });
             let texture = copy.as_ref().unwrap_or(texture);
-            Some((request, copy_frame(&self.device, encoder, texture, size)))
+            Some((
+                request,
+                copy_frame(&self.device, encoder, texture, size),
+                size,
+            ))
         } else {
             self.screenshot_result = Some(Err(format!(
                 "screenshots need a 32-bit surface format, not {:?}",
@@ -11785,7 +11802,7 @@ impl Renderer {
         }
     }
     /// The pixels `copy_frame` read back into `buffer`, 4 bytes each, row after row.
-    fn read_frame(&self, buffer: &wgpu::Buffer) -> Result<Vec<[u8; 4]>> {
+    fn read_frame(&self, buffer: &wgpu::Buffer, [width, height]: [u32; 2]) -> Result<Vec<[u8; 4]>> {
         let (sender, receiver) = std::sync::mpsc::channel();
         buffer.map_async(wgpu::MapMode::Read, .., move |r| {
             let _ = sender.send(r);
@@ -11798,9 +11815,9 @@ impl Renderer {
             .map_err(|e| e.to_string())?
             .map_err(|e| e.to_string())?;
         let (width, height, row) = (
-            self.config.width as usize,
-            self.config.height as usize,
-            padded_row(self.config.width) as usize,
+            width as usize,
+            height as usize,
+            padded_row(width) as usize,
         );
         let mut pixels = Vec::with_capacity(width * height);
         {
@@ -11816,25 +11833,26 @@ impl Renderer {
         &self,
         request: &ScreenshotRequest,
         buffer: &wgpu::Buffer,
+        size: [u32; 2],
     ) -> Result<[u32; 2]> {
         let bgra = matches!(
             self.config.format.remove_srgb_suffix(),
             wgpu::TextureFormat::Bgra8Unorm
         );
-        let mut pixels = Vec::with_capacity((self.config.width * self.config.height * 4) as usize);
-        for px in self.read_frame(buffer)? {
+        let mut pixels = Vec::with_capacity((size[0] * size[1] * 4) as usize);
+        for px in self.read_frame(buffer, size)? {
             let (r, b) = if bgra { (px[2], px[0]) } else { (px[0], px[2]) };
             pixels.extend_from_slice(&[r, px[1], b, 255]);
         }
         // NativeImage.resizeSubRectTo on takeAutoScreenshot's grab: the icon
         // is the frame's centre square averaged down to its size.
         let (width, height, pixels) = match request.size {
-            Some(size) => (
-                size[0],
-                size[1],
-                square_downscale(&pixels, self.config.width, self.config.height, size),
+            Some(icon) => (
+                icon[0],
+                icon[1],
+                square_downscale(&pixels, size[0], size[1], icon),
             ),
-            None => (self.config.width, self.config.height, pixels),
+            None => (size[0], size[1], pixels),
         };
         let mut encoder = png::Encoder::new(
             std::io::BufWriter::new(std::fs::File::create(&request.path)?),
@@ -11853,7 +11871,10 @@ impl Renderer {
         let Some(hdr) = &self.hdr else {
             return Ok(());
         };
-        let pixels = hdr10_to_rgb16(&self.read_frame(buffer)?);
+        let pixels = hdr10_to_rgb16(&self.read_frame(
+            buffer,
+            [self.config.width, self.config.height],
+        )?);
         let mut info = png::Info::with_size(self.config.width, self.config.height);
         info.color_type = png::ColorType::Rgb;
         info.bit_depth = png::BitDepth::Sixteen;

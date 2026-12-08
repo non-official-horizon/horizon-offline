@@ -62,8 +62,10 @@ pub enum Event {
     /// A packet that failed to decode (skipped, like vanilla's skippable packets).
     DecodeError(String),
     /// The server sent us back to configuration (`ClientboundStartConfigurationPacket`):
-    /// the game shows `ServerReconfigScreen` until the server logs it in again.
-    Reconfiguring,
+    /// the game clears the old level and acknowledges the switch in packet order.
+    Reconfiguring {
+        acknowledged: Sender<()>,
+    },
     /// The server sent us back to configuration and finished it again.
     Reconfigured(Arc<Dynamic>),
     /// ClientboundResourcePackPushPacket, in configuration or in play.
@@ -396,6 +398,21 @@ impl Session {
             w.shutdown();
         }
     }
+    /// Finish handling StartConfiguration on the game thread. The old play
+    /// listener can still acknowledge chat and pings until this packet.
+    pub fn acknowledge_configuration(&self, acknowledged: Sender<()>) {
+        let mut writer = self.writer.lock().unwrap();
+        if let Some(w) = writer.as_mut() {
+            if w.send(&play::Serverbound::ConfigurationAcknowledged(Empty).encode())
+                .is_err()
+            {
+                w.shutdown();
+                return;
+            }
+            self.configuring.store(true, Ordering::Relaxed);
+            let _ = acknowledged.send(());
+        }
+    }
     /// Far terrain the server samples, as it offered (`Event::FarTerrain`):
     /// biomes named by this client's indices, block states below `states`.
     pub fn far_terrain(
@@ -706,14 +723,25 @@ fn connect_tcp(
     host: &str,
     port: u16,
     relayed: bool,
+    lan: bool,
     read_timeout: Duration,
 ) -> Result<(Connection, String, u16), String> {
-    let (c, host, port) = if relayed {
-        Connection::connect(host, port, Duration::from_secs(10)).map(|c| (c, host.to_owned(), port))
+    let proxy = crate::proxy::current();
+    let (c, host, port) = if proxy.off() || relayed || lan {
+        // The friends tunnel and a direct connection keep their own route.
+        if relayed {
+            Connection::connect(host, port, Duration::from_secs(10))
+                .map(|c| (c, host.to_owned(), port))
+                .map_err(|e| e.to_string())?
+        } else {
+            Connection::connect_server_with_address(host, port, Duration::from_secs(10))
+                .map_err(|e| e.to_string())?
+        }
     } else {
-        Connection::connect_server_with_address(host, port, Duration::from_secs(10))
-    }
-    .map_err(|e| e.to_string())?;
+        let (tunnel, host, port) =
+            crate::proxy::open(host, port, true, Duration::from_secs(10), &proxy)?;
+        (tunnel.into_connection()?, host, port)
+    };
     c.reader
         .set_read_timeout(Some(read_timeout))
         .map_err(|e| e.to_string())?;
@@ -801,7 +829,7 @@ fn run(
             }
         };
         let (mut c, host, port) =
-            connect_tcp(&host, port, address.starts_with(FRIEND), READ_TIMEOUT)
+            connect_tcp(&host, port, address.starts_with(FRIEND), lan, READ_TIMEOUT)
                 .map_err(Reason::plain)?;
         if !address.starts_with(FRIEND)
             && let Some(version) = older_server(address)
@@ -1017,13 +1045,16 @@ fn receive_play(
         {
             rec.record_packet(recorded_id, &recorded_payload);
         }
-        let reply = |p: play::Serverbound| {
-            if let Some(w) = shared_writer.lock().unwrap().as_mut() {
-                let _ = w.send(&p.encode());
-            }
+        let reply = |p: play::Serverbound| -> Result<(), Reason> {
+            let mut writer = shared_writer.lock().unwrap();
+            let w = writer
+                .as_mut()
+                .ok_or_else(|| Reason::plain("Disconnected"))?;
+            w.send(&p.encode())
+                .map_err(|e| Reason::plain(connection_lost(e, lang)))
         };
         match packet {
-            play::Clientbound::KeepAlive(k) => reply(play::Serverbound::KeepAlive(k)),
+            play::Clientbound::KeepAlive(k) => reply(play::Serverbound::KeepAlive(k))?,
             play::Clientbound::BundleDelimiter(_) => {}
             play::Clientbound::ResourcePackPush(p) => {
                 let _ = send.send(Event::PackPush(p));
@@ -1032,10 +1063,20 @@ fn receive_play(
                 let _ = send.send(Event::PackPop(p.id));
             }
             play::Clientbound::StartConfiguration(_) => {
-                let _ = send.send(Event::Reconfiguring);
-                if let Some(w) = shared_writer.lock().unwrap().as_mut() {
-                    let _ = w.send(&play::Serverbound::ConfigurationAcknowledged(Empty).encode());
-                    configuring.store(true, Ordering::Relaxed);
+                let (acknowledged, ack) = channel();
+                if send.send(Event::Reconfiguring { acknowledged }).is_err() {
+                    return Ok(Reason::plain("Disconnected"));
+                }
+                // Do not send configuration replies while the game still
+                // uses the play protocol, even if a proxy sends data early.
+                match ack.recv_timeout(READ_TIMEOUT) {
+                    Ok(()) => {}
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                        return Err(Reason::keyed("disconnect.timeout", lang));
+                    }
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                        return Err(Reason::keyed("disconnect.endOfStream", lang));
+                    }
                 }
                 let registries = configure(
                     reader,
@@ -1055,7 +1096,7 @@ fn receive_play(
                 reply(play::Serverbound::CookieResponse(cfg::CookieResponse {
                     key: q.key,
                     payload,
-                }));
+                }))?;
             }
             play::Clientbound::StoreCookie(p) => {
                 cookies.lock().unwrap().insert(p.key, p.payload);
@@ -1382,9 +1423,26 @@ pub fn load_language(resources: &std::path::Path) -> Language {
 /// Ask a server for its status (ServerStatusPinger): MOTD, players and the
 /// round trip time in milliseconds.
 pub fn ping(address: &str, timeout: Duration) -> Result<(serde_json::Value, u128), String> {
+    ping_with(address, timeout, &crate::proxy::current())
+}
+
+/// [`ping`] through `proxy`: a server list keeps the settings each batch of
+/// pings started with.
+pub fn ping_with(
+    address: &str,
+    timeout: Duration,
+    proxy: &crate::proxy::ProxyConfig,
+) -> Result<(serde_json::Value, u128), String> {
     use horizon_protocol::packets::status;
     let (host, port) = parse_address(address).ok_or("Invalid address")?;
-    let mut c = Connection::connect_server(&host, port, timeout).map_err(|e| e.to_string())?;
+    let mut c = if proxy.off() {
+        Connection::connect_server(&host, port, timeout).map_err(|e| e.to_string())?
+    } else {
+        // A status request keeps the address as typed in its handshake.
+        crate::proxy::open(&host, port, true, timeout, proxy)?
+            .0
+            .into_connection()?
+    };
     c.reader
         .set_read_timeout(Some(timeout))
         .map_err(|e| e.to_string())?;
@@ -1471,8 +1529,23 @@ fn legacy_ping_request(host: &str, port: u16) -> Vec<u8> {
 /// `ServerStatusPinger.pingLegacyServer`: ask a server that does not answer
 /// the status handshake with the pre-1.7 ping.
 pub fn ping_legacy(address: &str, timeout: Duration) -> Result<LegacyStatus, String> {
+    ping_legacy_with(address, timeout, &crate::proxy::current())
+}
+
+/// [`ping_legacy`] through `proxy`.
+pub fn ping_legacy_with(
+    address: &str,
+    timeout: Duration,
+    proxy: &crate::proxy::ProxyConfig,
+) -> Result<LegacyStatus, String> {
     let (host, port) = parse_address(address).ok_or("Invalid address")?;
-    let mut c = Connection::connect_server(&host, port, timeout).map_err(|e| e.to_string())?;
+    let mut c = if proxy.off() {
+        Connection::connect_server(&host, port, timeout).map_err(|e| e.to_string())?
+    } else {
+        crate::proxy::open(&host, port, true, timeout, proxy)?
+            .0
+            .into_connection()?
+    };
     c.reader
         .set_read_timeout(Some(timeout))
         .map_err(|e| e.to_string())?;
@@ -1921,7 +1994,8 @@ mod tests {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
         let held = std::thread::spawn(move || listener.accept().map(|(stream, _)| stream));
-        let (c, _, _) = connect_tcp("127.0.0.1", port, true, Duration::from_millis(300)).unwrap();
+        let (c, _, _) =
+            connect_tcp("127.0.0.1", port, true, false, Duration::from_millis(300)).unwrap();
         let _server = held.join().unwrap().unwrap();
         let (mut reader, writer) = c.split();
         let (done, result) = channel();
@@ -2145,9 +2219,19 @@ mod tests {
     }
 
     #[test]
-    fn play_packets_wait_out_a_reconfiguration() {
+    fn encrypted_reconfiguration_drains_play_replies_before_switching_protocols() {
         let (client, server) = horizon_protocol::connection::Pipe::pair();
-        let (mut reader, writer) = Connection::local(client).split();
+        let mut client = Connection::local(client);
+        let mut server = Connection::local(server);
+        let secret = [0x42; 16];
+        for conn in [&mut client, &mut server] {
+            conn.enable_encryption(&secret);
+            conn.set_compression(0);
+            conn.reader
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+        }
+        let (mut reader, writer) = client.split();
         let (send, events) = channel();
         let session = Session {
             events,
@@ -2181,18 +2265,48 @@ mod tests {
                 &thread_recorder,
             )
         });
-        let mut server = Connection::local(server);
         let tick_end = play::Serverbound::ClientTickEnd(Empty);
+        let ping = cfg::Ping { id: 7 };
+        server
+            .send(&play::Clientbound::Ping(ping.clone()).encode())
+            .unwrap();
         server
             .send(&play::Clientbound::StartConfiguration(Empty).encode())
             .unwrap();
+        assert!(matches!(
+            session.events.recv_timeout(Duration::from_secs(5)).unwrap(),
+            Event::Packet(packet) if *packet == play::Clientbound::Ping(ping.clone())
+        ));
+        let Event::Reconfiguring { acknowledged } =
+            session.events.recv_timeout(Duration::from_secs(5)).unwrap()
+        else {
+            panic!("expected the reconfiguration event");
+        };
+        // This proxy has already sent configuration data. Its reply must
+        // still follow the game's final play packets and the switch.
+        let keep_alive = cfg::KeepAlive { id: 9 };
+        server
+            .send(&cfg::Clientbound::KeepAlive(keep_alive.clone()).encode())
+            .unwrap();
+        let pong = play::Serverbound::Pong(ping);
+        let chat_ack = play::Serverbound::ChatAck(play::ChatAck { offset: 3 });
+        session.send(pong.clone());
+        session.send(chat_ack.clone());
+        session.acknowledge_configuration(acknowledged);
+        for expected in [
+            pong,
+            chat_ack,
+            play::Serverbound::ConfigurationAcknowledged(Empty),
+        ] {
+            let (id, body) = server.recv().unwrap();
+            assert_eq!(play::Serverbound::decode(id, &body).unwrap(), expected);
+        }
+        session.send(tick_end.clone());
         let (id, body) = server.recv().unwrap();
         assert_eq!(
-            play::Serverbound::decode(id, &body).unwrap(),
-            play::Serverbound::ConfigurationAcknowledged(Empty)
+            cfg::Serverbound::decode(id, &body).unwrap(),
+            cfg::Serverbound::KeepAlive(keep_alive)
         );
-        // The game thread still ticks the old level: nothing of it goes out.
-        session.send(tick_end.clone());
         server
             .send(&cfg::Clientbound::FinishConfiguration(Empty).encode())
             .unwrap();

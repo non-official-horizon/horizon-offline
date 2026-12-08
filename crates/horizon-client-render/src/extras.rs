@@ -18,6 +18,66 @@ const OLD_EMOTE_LINE: &str = "key_key.emote";
 pub const MINIMAP_SIZES: [(u8, &str); 3] = [(64, "Small"), (96, "Medium"), (128, "Large")];
 pub const MINIMAP_ZOOMS: [f32; 4] = [0.5, 1.0, 2.0, 4.0];
 
+/// A multiplayer proxy: how the game's TCP connection to a server is carried.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ProxyKind {
+    /// A direct connection.
+    #[default]
+    None,
+    Http,
+    Https,
+    Socks4,
+    Socks4a,
+    Socks5,
+}
+impl ProxyKind {
+    pub const ALL: [Self; 6] = [
+        Self::None,
+        Self::Http,
+        Self::Https,
+        Self::Socks4,
+        Self::Socks4a,
+        Self::Socks5,
+    ];
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Http => "http",
+            Self::Https => "https",
+            Self::Socks4 => "socks4",
+            Self::Socks4a => "socks4a",
+            Self::Socks5 => "socks5",
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::None => "horizon.multiplayer.proxy.none",
+            Self::Http => "horizon.multiplayer.proxy.http",
+            Self::Https => "horizon.multiplayer.proxy.https",
+            Self::Socks4 => "horizon.multiplayer.proxy.socks4",
+            Self::Socks4a => "horizon.multiplayer.proxy.socks4a",
+            Self::Socks5 => "horizon.multiplayer.proxy.socks5",
+        }
+    }
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|kind| kind.name() == text)
+    }
+    /// Whether the proxy takes a user name (SOCKS4's user id too, without a password).
+    pub fn user(self) -> bool {
+        matches!(self, Self::Http | Self::Https | Self::Socks4 | Self::Socks4a | Self::Socks5)
+    }
+    pub fn password(self) -> bool {
+        matches!(self, Self::Http | Self::Https | Self::Socks5)
+    }
+    /// Whether the name may be resolved by the proxy instead of here.
+    pub fn remote_dns(self) -> bool {
+        matches!(self, Self::Socks4a | Self::Socks5)
+    }
+    pub fn off(self) -> bool {
+        self == Self::None
+    }
+}
+
 /// A screen corner for an overlay.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Corner {
@@ -214,9 +274,20 @@ pub struct Extras {
     /// so that `options.txt` stays vanilla's (`Settings::load` hands it over, `save` takes it back).
     pub emote_key: String,
     pub hacks_menu_key: String,
+    /// The module menu's position as fractions (x, y) of the travel it has in
+    /// the window; None on an axis keeps the initial corner.
+    pub hacks_menu_pos: [Option<f32>; 2],
+    /// The multiplayer proxy and where it is: servers.dat stays vanilla's.
+    pub proxy: ProxyKind,
+    pub proxy_host: String,
+    pub proxy_port: u16,
+    /// SOCKS5 resolves the Minecraft server's name at the proxy.
+    pub proxy_dns_remote: bool,
     pub auto_sprint: bool,
     pub inventory_walk: bool,
     pub xray: bool,
+    /// X-Ray's highest world Y to outline, inclusive; None is no limit.
+    pub xray_height: Option<i32>,
     pub fast_tool: bool,
     pub hack_keybinds: [HackKeybind; HackModule::ALL.len()],
     pub hacks_menu_animations: bool,
@@ -317,9 +388,15 @@ impl Default for Extras {
             emote_key: crate::keybinds::KeyBinds::default_of("key.emote").into(),
             hacks_menu_key: crate::keybinds::KeyBinds::default_of(crate::keybinds::HACKS_MENU)
                 .into(),
+            hacks_menu_pos: [None, None],
+            proxy: ProxyKind::None,
+            proxy_host: String::new(),
+            proxy_port: 8080,
+            proxy_dns_remote: false,
             auto_sprint: false,
             inventory_walk: false,
             xray: false,
+            xray_height: None,
             fast_tool: false,
             hack_keybinds: Default::default(),
             hacks_menu_animations: true,
@@ -350,6 +427,14 @@ impl Default for Extras {
 }
 fn bool_text(v: bool) -> &'static str {
     if v { "true" } else { "false" }
+}
+/// A saved fraction of the travel a position has: finite and within it, else None.
+fn fraction(text: &str) -> Option<f32> {
+    text.trim()
+        .parse::<f32>()
+        .ok()
+        .filter(|v| v.is_finite())
+        .map(|v| v.clamp(0.0, 1.0))
 }
 impl Extras {
     pub fn hack_keybind(&self, module: HackModule) -> &HackKeybind {
@@ -442,9 +527,25 @@ impl Extras {
                 {
                     e.hacks_menu_key = value.to_owned();
                 }
+                "hacksMenuPos" => {
+                    let mut parts = value.split(',');
+                    e.hacks_menu_pos =
+                        [parts.next().and_then(fraction), parts.next().and_then(fraction)];
+                }
+                "proxy" => e.proxy = ProxyKind::parse(value).unwrap_or_default(),
+                "proxyHost" => e.proxy_host = value.to_owned(),
+                "proxyPort" => {
+                    if let Ok(port) = value.parse::<u16>()
+                        && port > 0
+                    {
+                        e.proxy_port = port;
+                    }
+                }
+                "proxyDnsRemote" => e.proxy_dns_remote = flag(e.proxy_dns_remote),
                 "autoSprint" => e.auto_sprint = value == "true",
                 "inventoryWalk" => e.inventory_walk = value == "true",
                 "xray" => e.xray = value == "true",
+                "xrayHeight" => e.xray_height = value.parse().ok(),
                 "fastTool" => e.fast_tool = value == "true",
                 "hacksMenuAnimations" => e.hacks_menu_animations = value != "false",
                 "chatAnimation" => e.chat_animation = flag(e.chat_animation),
@@ -567,6 +668,24 @@ impl Extras {
         text.push_str(&format!("autoSprint:{}\n", self.auto_sprint));
         text.push_str(&format!("inventoryWalk:{}\n", self.inventory_walk));
         text.push_str(&format!("xray:{}\n", self.xray));
+        // None is no limit: no numeric value is kept.
+        if let Some(height) = self.xray_height {
+            text.push_str(&format!("xrayHeight:{height}\n"));
+        }
+        if self.hacks_menu_pos.iter().any(Option::is_some) {
+            let [x, y] = self.hacks_menu_pos.map(|v| v.map(|v| v.to_string()).unwrap_or_default());
+            text.push_str(&format!("hacksMenuPos:{x},{y}\n"));
+        }
+        // No proxy, no lines: a saved proxy the player turned off is forgotten.
+        if self.proxy != ProxyKind::None {
+            text.push_str(&format!(
+                "proxy:{}\nproxyHost:{}\nproxyPort:{}\nproxyDnsRemote:{}\n",
+                self.proxy.name(),
+                self.proxy_host,
+                self.proxy_port,
+                self.proxy_dns_remote
+            ));
+        }
         text.push_str(&format!("fastTool:{}\n", self.fast_tool));
         for module in HackModule::ALL {
             let binding = self.hack_keybind(module);
@@ -1191,6 +1310,32 @@ mod tests {
                 .hack_keybind(HackModule::AutoSprint),
             &HackKeybind::default()
         );
+    }
+
+    #[test]
+    fn xray_height_and_menu_position_round_trip_and_reject_bad_values() {
+        let mut extras = Extras::default();
+        assert_eq!(extras.xray_height, None);
+        assert_eq!(extras.hacks_menu_pos, [None, None]);
+        extras.xray_height = Some(-12);
+        extras.hacks_menu_pos = [Some(0.25), Some(1.0)];
+        let again = Extras::parse(&extras.serialize());
+        assert_eq!(again.xray_height, Some(-12));
+        assert_eq!(again.hacks_menu_pos, [Some(0.25), Some(1.0)]);
+        // No limit keeps no numeric value.
+        extras.xray_height = None;
+        assert!(!extras.serialize().contains("xrayHeight"));
+        // A missing or invalid component opens at the initial position, and
+        // an invalid height is no limit.
+        assert_eq!(
+            Extras::parse("hacksMenuPos:0.5").hacks_menu_pos,
+            [Some(0.5), None]
+        );
+        assert_eq!(
+            Extras::parse("hacksMenuPos:nope,2").hacks_menu_pos,
+            [None, Some(1.0)]
+        );
+        assert_eq!(Extras::parse("xrayHeight:12.5").xray_height, None);
     }
 
     #[test]

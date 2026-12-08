@@ -1,0 +1,17 @@
+Agrega al PLAN.md lo siguiente:
+Comandos como /coords de horizon-command-extras
+deben
+funcionar en multijugador
+Al ser un comando local, debe
+traducirlo a otros comandos para
+poder enviarlo al servidor. Comandos
+como msg o mandar un mensaje directo
+
+Como restriccion, si se detecta
+que se envia el comando /coords
+desde el lado del servidor del 
+multiplayer
+al autocompletado o a algun lado,
+no aplicar el comando local, ahi si
+se debe utilizar solo lo que diga el
+multijugador.

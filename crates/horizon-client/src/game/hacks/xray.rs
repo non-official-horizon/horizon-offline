@@ -51,6 +51,7 @@ impl Xray {
         world: &World,
         registry: &BlockRegistry,
         camera: DVec3,
+        height_limit: Option<i32>,
         primitives: &mut WorldPrimitives,
     ) {
         let section_at = |p: DVec3| p.to_array().map(|axis| (axis.floor() as i32) >> 4);
@@ -74,6 +75,12 @@ impl Xray {
                 };
                 let base_y = chunk.min_y() >> 4;
                 for y in ys.clone() {
+                    let origin_y = f64::from(y) * 16.0;
+                    // Every block of a section above the limit is out of it:
+                    // don't even scan the section (its cache stays).
+                    if !within_height(origin_y, height_limit) {
+                        continue;
+                    }
                     let Some(section) = chunk.sections.get((y - base_y) as usize) else {
                         continue;
                     };
@@ -86,10 +93,15 @@ impl Xray {
                     }
                     let origin = DVec3::new(f64::from(x), f64::from(y), f64::from(z)) * 16.0;
                     for &(index, color) in &cached.ores {
+                        // The block's world Y, before the nearest ones are picked.
+                        let local_y = (index >> 8) as f64;
+                        if !within_height(origin_y + local_y, height_limit) {
+                            continue;
+                        }
                         let min = origin
                             + DVec3::new(
                                 (index & 15) as f64,
-                                (index >> 8) as f64,
+                                local_y,
                                 ((index >> 4) & 15) as f64,
                             );
                         let distance = camera.distance_squared(min + DVec3::splat(0.5));
@@ -112,6 +124,11 @@ impl Xray {
     }
 }
 
+/// Whether a block at world Y `y` is within X-Ray's height limit (inclusive).
+fn within_height(y: f64, limit: Option<i32>) -> bool {
+    limit.is_none_or(|limit| y <= f64::from(limit))
+}
+
 fn ore_color(name: &str) -> Option<u32> {
     let name = name.strip_prefix("minecraft:")?;
     let ore = name.strip_prefix("deepslate_").unwrap_or(name);
@@ -128,4 +145,24 @@ fn ore_color(name: &str) -> Option<u32> {
         "ancient_debris" => 0xffcf78aa,
         _ => return None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::within_height;
+
+    /// The limit is inclusive, in world Y: a section spanning it keeps only
+    /// the blocks at or below it, and a negative limit works the same.
+    #[test]
+    fn the_height_limit_is_inclusive_across_section_origins() {
+        assert!(within_height(11.0, Some(11)));
+        assert!(!within_height(12.0, Some(11)));
+        // Section origin -16 holds Y=-1 and Y=0: a limit of -1 keeps one.
+        assert!(within_height(-16.0, Some(-1)));
+        assert!(within_height(-1.0, Some(-1)));
+        assert!(!within_height(0.0, Some(-1)));
+        // Section origin 0 is above a limit of -1: skipped whole.
+        assert!(!within_height(0.0, Some(-1)));
+        assert!(within_height(1e9, None));
+    }
 }

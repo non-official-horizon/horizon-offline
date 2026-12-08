@@ -4,21 +4,33 @@
 //! ServerStatusPinger to show the MOTD, player count and latency.
 use crate::hud::{HudAtlas, HudBatch, rgba};
 use crate::lan::discovery::Scanner;
+use crate::extras::ProxyKind;
 use crate::text::{DARK_GRAY, GRAY, Text, format_translation};
 use crate::title::confirm_top;
 use horizon_protocol::servers::{self, ServerEntry};
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{Duration, Instant},
 };
+
+/// Bumped for each batch of server pings: a reply (or icon) of an older batch
+/// is dropped once the list or the proxy changed.
+static PING_BATCH: AtomicU64 = AtomicU64::new(0);
 
 const SERVER_NAME: crate::clipboard::FieldId = ("server.name", 0);
 const SERVER_ADDRESS: crate::clipboard::FieldId = ("server.address", 0);
 const SERVER_DIRECT: crate::clipboard::FieldId = ("server.direct", 0);
 const FRIEND_CODE: crate::clipboard::FieldId = ("friend.code", 0);
 const FRIEND_RELAY: crate::clipboard::FieldId = ("friend.relay", 0);
+const PROXY_HOST: crate::clipboard::FieldId = ("proxy.host", 0);
+const PROXY_PORT: crate::clipboard::FieldId = ("proxy.port", 0);
+const PROXY_USER: crate::clipboard::FieldId = ("proxy.user", 0);
+const PROXY_PASSWORD: crate::clipboard::FieldId = ("proxy.password", 0);
 
 /// The result of pinging one address.
 #[derive(Clone, Debug)]
@@ -121,6 +133,20 @@ pub enum Screen {
     Direct {
         address: String,
     },
+    /// The multiplayer proxy, edited as a copy of the active settings over
+    /// the server list it returns to (selection and pings kept).
+    Proxy {
+        list: Box<Screen>,
+        kind: ProxyKind,
+        host: String,
+        port: String,
+        user: String,
+        password: String,
+        /// SOCKS5 resolves the server's name at the proxy.
+        dns_remote: bool,
+        /// The focused field: 0 host, 1 port, 2 user, 3 password.
+        focus: u8,
+    },
     /// ConfirmScreen for Delete: the list it returns to, the server's name
     /// and how many lines the warning took when last drawn.
     ConfirmDelete {
@@ -151,6 +177,8 @@ pub enum Outcome {
     None,
     Back,
     Connect { address: String, lan: bool },
+    /// The proxy panel saved these settings: the game persists and applies them.
+    Proxy(crate::proxy::ProxyConfig),
 }
 
 /// The job of [`Screen::buttons`]'s button `id`, for the controller.
@@ -158,8 +186,8 @@ pub fn button_action(id: u8) -> Option<crate::widgets::Action> {
     use crate::widgets::Action;
     match id {
         46 => Some(Action::Back),
-        50 => Some(Action::Done),
-        51 | 53 | 57 | 59 => Some(Action::Cancel),
+        50 | 62 => Some(Action::Done),
+        51 | 53 | 57 | 59 | 63 => Some(Action::Cancel),
         _ => None,
     }
 }
@@ -174,6 +202,7 @@ impl Screen {
             Self::Edit { index: None, .. } => "add_server",
             Self::Edit { index: Some(_), .. } => "edit_server",
             Self::Direct { .. } => "direct_connect",
+            Self::Proxy { .. } => "proxy_settings",
             Self::ConfirmDelete { .. } => "server_delete",
             Self::Friend { .. } => "friends_join",
             Self::Disconnected { .. } => "disconnected",
@@ -230,6 +259,8 @@ fn favicon_bytes(json: &serde_json::Value) -> Option<Vec<u8>> {
     crate::skins::base64_decode(&base64)
 }
 fn ping_all(servers: &[ServerEntry], pings: &Pings, icons: &Icons, file: &Path) {
+    let batch = PING_BATCH.fetch_add(1, Ordering::Relaxed) + 1;
+    let proxy = crate::proxy::current();
     for s in servers {
         let address = s.ip.clone();
         pings.lock().unwrap().insert(address.clone(), Ping::Pinging);
@@ -242,10 +273,11 @@ fn ping_all(servers: &[ServerEntry], pings: &Pings, icons: &Icons, file: &Path) 
             icons.lock().unwrap().insert(address.clone(), pixels);
         }
         let (pings, icons, file) = (pings.clone(), icons.clone(), file.to_owned());
+        let proxy = proxy.clone();
         let _ = std::thread::Builder::new()
             .name("horizon-ping".into())
             .spawn(move || {
-                let result = match crate::net::ping(&address, Duration::from_secs(5)) {
+                let result = match crate::net::ping_with(&address, Duration::from_secs(5), &proxy) {
                     Ok((json, ms)) => {
                         let motd = crate::component::to_text(&json["description"], &mut |s| {
                             Text::literal(s)
@@ -269,8 +301,11 @@ fn ping_all(servers: &[ServerEntry], pings: &Pings, icons: &Icons, file: &Path) 
                             Text::translate("multiplayer.status.old", &[])
                         };
                         // A new favicon replaces the saved one (an invalid one
-                        // clears it) and servers.dat is saved again.
-                        if let Some(png) = favicon_bytes(&json) {
+                        // clears it) and servers.dat is saved again. An older
+                        // batch's reply changes neither.
+                        if PING_BATCH.load(Ordering::Relaxed) == batch
+                            && let Some(png) = favicon_bytes(&json)
+                        {
                             let encoded = crate::lan::base64(&png);
                             let pixels = icon_pixels(&png);
                             match &pixels {
@@ -310,7 +345,11 @@ fn ping_all(servers: &[ServerEntry], pings: &Pings, icons: &Icons, file: &Path) 
                     }
                     // ClientStatusPacketListener.onDisconnect without a
                     // status: pingLegacyServer.
-                    Err(e) => match crate::net::ping_legacy(&address, Duration::from_secs(5)) {
+                    Err(e) => match crate::net::ping_legacy_with(
+                        &address,
+                        Duration::from_secs(5),
+                        &proxy,
+                    ) {
                         Ok(legacy) => Ping::Incompatible {
                             motd: Text::literal(legacy.motd),
                             players: Some((
@@ -323,7 +362,9 @@ fn ping_all(servers: &[ServerEntry], pings: &Pings, icons: &Icons, file: &Path) 
                         Err(_) => Ping::Failed(e),
                     },
                 };
-                pings.lock().unwrap().insert(address, result);
+                if PING_BATCH.load(Ordering::Relaxed) == batch {
+                    pings.lock().unwrap().insert(address, result);
+                }
             });
     }
 }
@@ -633,10 +674,15 @@ fn ping_tooltip(
             "multiplayer.status.incompatible",
             "Incompatible version!",
         )),
-        Some(Ping::Failed(_)) => Text::literal(crate::lang::get_or(
-            "multiplayer.status.no_connection",
-            "(no connection)",
-        )),
+        Some(Ping::Failed(reason)) => {
+            let base = crate::lang::get_or("multiplayer.status.no_connection", "(no connection)");
+            Text::literal(if reason.is_empty() {
+                base
+            } else {
+                // The proxy (or server) failure that is known, beside the status.
+                format!("{base}: {reason}")
+            })
+        }
         _ => Text::literal(crate::lang::get_or(
             "multiplayer.status.pinging",
             "Pinging...",
@@ -799,6 +845,15 @@ impl Screen {
                         true,
                         46,
                     ),
+                    // At the top right of the list, as Horizon's own control.
+                    b(
+                        w - 82.0,
+                        6.0,
+                        74.0,
+                        &label("horizon.multiplayer.proxy", "Proxy"),
+                        true,
+                        61,
+                    ),
                 ]
             }
             Self::Edit { address, packs, .. } => vec![
@@ -869,6 +924,64 @@ impl Screen {
                     53,
                 ),
             ],
+            Self::Proxy {
+                kind,
+                host,
+                port,
+                dns_remote,
+                ..
+            } => {
+                let y0 = quarter(h);
+                let mut buttons = vec![b(
+                    half(w) - 100.0,
+                    y0,
+                    200.0,
+                    &crate::lang::get(kind.label()),
+                    true,
+                    64,
+                )];
+                if *kind == ProxyKind::Socks5 {
+                    let state = crate::lang::get_or(
+                        if *dns_remote { "options.on" } else { "options.off" },
+                        if *dns_remote { "On" } else { "Off" },
+                    );
+                    let label = format!(
+                        "{}: {state}",
+                        crate::lang::get_or(
+                            "horizon.multiplayer.proxy.remote_dns",
+                            "Resolve names at the proxy"
+                        )
+                    );
+                    buttons.push(b(
+                        half(w) - 100.0,
+                        y0 + 108.0,
+                        200.0,
+                        &label,
+                        true,
+                        65,
+                    ));
+                }
+                let valid = *kind == ProxyKind::None
+                    || (crate::proxy::host_error(host).is_none()
+                        && crate::proxy::port_error(port).is_none());
+                buttons.push(b(
+                    half(w) - 100.0,
+                    y0 + 132.0,
+                    200.0,
+                    &crate::lang::get_or("horizon.multiplayer.proxy.save", "Save"),
+                    valid,
+                    62,
+                ));
+                buttons.push(b(
+                    half(w) - 100.0,
+                    y0 + 156.0,
+                    200.0,
+                    &crate::lang::get_or("gui.cancel", "Cancel"),
+                    true,
+                    63,
+                ));
+                buttons
+            }
             Self::Friend { code, .. } => vec![
                 b(
                     half(w) - 100.0,
@@ -949,6 +1062,42 @@ impl Screen {
         // The box's message is its label.
         crate::widgets::name_last_edit_box(|| label.to_owned());
     }
+    /// A labeled text box at an explicit place: the label at `label_at`, the
+    /// box at `rect`. `shown` is what the box displays (a password's mask)
+    /// while `value` is what it edits.
+    #[allow(clippy::too_many_arguments)]
+    fn field_at(
+        atlas: &HudAtlas,
+        batch: &mut HudBatch,
+        caret: &mut crate::ui::Caret,
+        focused_at: Instant,
+        label: &str,
+        value: &str,
+        shown: Option<&str>,
+        id: crate::clipboard::FieldId,
+        max: usize,
+        label_at: (f32, f32),
+        rect: [f32; 4],
+        focused: bool,
+    ) {
+        batch.text(
+            atlas,
+            label,
+            label_at.0 + 1.0,
+            label_at.1,
+            rgba(160, 160, 160, 255),
+            true,
+        );
+        caret.draw(
+            batch,
+            atlas,
+            (id, shown.unwrap_or(value), max),
+            rect,
+            focused,
+            focused_at,
+        );
+        crate::widgets::name_last_edit_box(|| label.to_owned());
+    }
     /// The screen as the narrator reads it: its id and `getNarrationMessage`.
     fn narration(&self) -> crate::widgets::ScreenInfo {
         use crate::widgets::{ScreenInfo, join_for_narration as join};
@@ -968,6 +1117,10 @@ impl Screen {
             Self::Direct { .. } => ScreenInfo::new(
                 "multiplayer/direct",
                 get("selectServer.direct", "Direct Connection"),
+            ),
+            Self::Proxy { .. } => ScreenInfo::new(
+                "multiplayer/proxy",
+                get("horizon.multiplayer.proxy", "Proxy"),
             ),
             // ConfirmScreen: its title and its message.
             Self::ConfirmDelete { name, .. } => {
@@ -1417,6 +1570,113 @@ impl Screen {
                     true,
                 );
             }
+            Self::Proxy {
+                kind,
+                host,
+                port,
+                user,
+                password,
+                dns_remote: _,
+                focus,
+                ..
+            } => {
+                centered(
+                    batch,
+                    &crate::lang::get_or("horizon.multiplayer.proxy", "Proxy"),
+                    20.0,
+                    u32::MAX,
+                );
+                let y0 = quarter(h);
+                let x = half(w) - 100.0;
+                if !kind.off() {
+                    Self::field_at(
+                        atlas,
+                        batch,
+                        caret,
+                        focused_at,
+                        &crate::lang::get_or("horizon.multiplayer.proxy.host", "Proxy address"),
+                        host,
+                        None,
+                        PROXY_HOST,
+                        128,
+                        (x, y0 + 26.0),
+                        [x, y0 + 36.0, 140.0, 18.0],
+                        *focus == 0,
+                    );
+                    Self::field_at(
+                        atlas,
+                        batch,
+                        caret,
+                        focused_at,
+                        &crate::lang::get_or("horizon.multiplayer.proxy.port", "Port"),
+                        port,
+                        None,
+                        PROXY_PORT,
+                        5,
+                        (x + 144.0, y0 + 26.0),
+                        [x + 144.0, y0 + 36.0, 56.0, 18.0],
+                        *focus == 1,
+                    );
+                    // Each field's complaint stays beside it.
+                    let red = rgba(255, 85, 85, 255);
+                    if let Some(key) = crate::proxy::host_error(host) {
+                        batch.text(atlas, &crate::lang::get(key), x, y0 + 56.0, red, true);
+                    }
+                    if let Some(key) = crate::proxy::port_error(port) {
+                        batch.text(
+                            atlas,
+                            &crate::lang::get(key),
+                            x + 144.0,
+                            y0 + 56.0,
+                            red,
+                            true,
+                        );
+                    }
+                    if kind.user() {
+                        Self::field_at(
+                            atlas,
+                            batch,
+                            caret,
+                            focused_at,
+                            &crate::lang::get_or("horizon.multiplayer.proxy.user", "User"),
+                            user,
+                            None,
+                            PROXY_USER,
+                            128,
+                            (x, y0 + 66.0),
+                            [x, y0 + 76.0, 98.0, 18.0],
+                            *focus == 2,
+                        );
+                    }
+                    if kind.password() {
+                        let mask = "*".repeat(password.chars().count());
+                        Self::field_at(
+                            atlas,
+                            batch,
+                            caret,
+                            focused_at,
+                            &crate::lang::get_or(
+                                "horizon.multiplayer.proxy.password",
+                                "Password",
+                            ),
+                            password,
+                            Some(mask.as_str()),
+                            PROXY_PASSWORD,
+                            128,
+                            (x + 102.0, y0 + 66.0),
+                            [x + 102.0, y0 + 76.0, 98.0, 18.0],
+                            *focus == 3,
+                        );
+                    }
+                    if kind.user() {
+                        let hint = crate::lang::get_or(
+                            "horizon.multiplayer.proxy.session",
+                            "Credentials are kept only until the game closes.",
+                        );
+                        batch.text(atlas, &hint, x + 1.0, y0 + 96.0, GRAY, true);
+                    }
+                }
+            }
             Self::ConfirmDelete { name, lines, .. } => {
                 // ConfirmScreen: the title, then the message wrapped to
                 // width - 50, centred as a block.
@@ -1575,6 +1835,23 @@ impl Screen {
                 *self = Self::Direct {
                     address: String::new(),
                 }
+            }
+            (Self::List { .. }, Some(61)) => {
+                // The panel edits a copy of the active settings.
+                let config = crate::proxy::current();
+                let (user, password) = crate::proxy::credentials();
+                let list =
+                    std::mem::replace(self, Self::Direct { address: String::new() });
+                *self = Self::Proxy {
+                    list: Box::new(list),
+                    kind: config.kind,
+                    host: config.host,
+                    port: config.port.to_string(),
+                    user,
+                    password,
+                    dns_remote: config.dns_remote,
+                    focus: 0,
+                };
             }
             (Self::List { .. }, Some(47)) => *self = Self::friend(false),
             (Self::List { .. }, Some(42)) => {
@@ -1802,9 +2079,86 @@ impl Screen {
                     }
                 }
             }
+            (Self::Proxy { kind, .. }, Some(64)) => {
+                *kind = match *kind {
+                    ProxyKind::None => ProxyKind::Http,
+                    ProxyKind::Http => ProxyKind::Https,
+                    ProxyKind::Https => ProxyKind::Socks4,
+                    ProxyKind::Socks4 => ProxyKind::Socks4a,
+                    ProxyKind::Socks4a => ProxyKind::Socks5,
+                    ProxyKind::Socks5 => ProxyKind::None,
+                };
+            }
+            (Self::Proxy { dns_remote, .. }, Some(65)) => *dns_remote = !*dns_remote,
+            (
+                Self::Proxy {
+                    list,
+                    kind,
+                    host,
+                    port,
+                    user,
+                    password,
+                    dns_remote,
+                    ..
+                },
+                Some(62),
+            ) => {
+                if !kind.off()
+                    && (crate::proxy::host_error(host.as_str()).is_some()
+                        || crate::proxy::port_error(port.as_str()).is_some())
+                {
+                    return Outcome::None;
+                }
+                let config = crate::proxy::ProxyConfig {
+                    kind: *kind,
+                    host: host.trim().to_owned(),
+                    port: port.trim().parse().unwrap_or(0),
+                    dns_remote: *dns_remote,
+                    user: user.clone(),
+                    password: password.clone(),
+                };
+                let list =
+                    std::mem::replace(&mut **list, Self::Direct { address: String::new() });
+                *self = list;
+                return Outcome::Proxy(config);
+            }
+            (Self::Proxy { list, .. }, Some(63)) => {
+                let list =
+                    std::mem::replace(&mut **list, Self::Direct { address: String::new() });
+                *self = list;
+            }
+            (Self::Proxy { kind, focus, .. }, None) => {
+                if kind.off() {
+                    return Outcome::None;
+                }
+                let (x, y0) = (half(w) - 100.0, quarter(h));
+                let boxes = [
+                    (0u8, [x, y0 + 36.0, 140.0, 18.0]),
+                    (1, [x + 144.0, y0 + 36.0, 56.0, 18.0]),
+                    (2, [x, y0 + 76.0, 98.0, 18.0]),
+                    (3, [x + 102.0, y0 + 76.0, 98.0, 18.0]),
+                ];
+                for (field, [bx, by, bw, bh]) in boxes {
+                    let shown = field < 2
+                        || (field == 2 && kind.user())
+                        || (field == 3 && kind.password());
+                    if shown && x >= bx && x < bx + bw && y >= by && y < by + bh {
+                        *focus = field;
+                    }
+                }
+            }
             _ => {}
         }
         Outcome::None
+    }
+    /// Pings the servers again, with the proxy now in force.
+    pub fn reping(&mut self, saves: &Path) {
+        if let Self::List {
+            servers, pings, icons, ..
+        } = self
+        {
+            ping_all(servers.as_slice(), pings, icons, &servers_file(saves));
+        }
     }
     /// The mouse wheel over the server list (`scrollRate`: half a row).
     /// Up or Down on the list (`AbstractSelectionList.nextEntry`): the next
@@ -1926,12 +2280,27 @@ impl Screen {
     }
     /// The focused box, in GUI pixels: name at 66, address at 106
     /// (`ManageServerScreen`), direct address at 116, friend fields at 64 and 105.
-    pub fn focused_box(&self, (w, _h): (f32, f32)) -> Option<[f32; 4]> {
+    pub fn focused_box(&self, (w, h): (f32, f32)) -> Option<[f32; 4]> {
         let y = match self {
             Self::Edit { focus: 0, .. } => 66.0,
             Self::Edit { focus: 1, .. } => 106.0,
             Self::Edit { .. } => return None,
             Self::Direct { .. } => 116.0,
+            Self::Proxy {
+                kind, focus, ..
+            } => {
+                if kind.off() {
+                    return None;
+                }
+                let (x, y0) = (half(w) - 100.0, quarter(h));
+                return Some(match *focus {
+                    0 => [x, y0 + 36.0, 140.0, 18.0],
+                    1 => [x + 144.0, y0 + 36.0, 56.0, 18.0],
+                    2 if kind.user() => [x, y0 + 76.0, 98.0, 18.0],
+                    3 if kind.password() => [x + 102.0, y0 + 76.0, 98.0, 18.0],
+                    _ => return None,
+                });
+            }
             Self::Friend { focus: 0, .. } => 64.0,
             Self::Friend { focus: 1, .. } => 105.0,
             Self::Friend { .. } => return None,
@@ -1953,6 +2322,26 @@ impl Screen {
                 _ => None,
             },
             Self::Direct { address } => Some(address),
+            Self::Proxy {
+                kind,
+                host,
+                port,
+                user,
+                password,
+                focus,
+                ..
+            } => {
+                if kind.off() {
+                    return None;
+                }
+                match *focus {
+                    0 => Some(host),
+                    1 => Some(port),
+                    2 if kind.user() => Some(user),
+                    3 if kind.password() => Some(password),
+                    _ => None,
+                }
+            }
             Self::Friend {
                 code, relay, focus, ..
             } => match *focus {
@@ -2028,44 +2417,73 @@ impl Screen {
             Self::Direct { .. } => SERVER_DIRECT,
             Self::Friend { focus: 0, .. } => FRIEND_CODE,
             Self::Friend { .. } => FRIEND_RELAY,
+            Self::Proxy { focus, .. } => match *focus {
+                0 => PROXY_HOST,
+                1 => PROXY_PORT,
+                2 => PROXY_USER,
+                _ => PROXY_PASSWORD,
+            },
             _ => return None,
         };
         let max = self.max_length();
         self.focused_field().map(|f| (id, f, max))
     }
-    /// Invite codes with IPv6 and a relay run past a server address's 128.
+    /// Invite codes with IPv6 and a relay run past a server address's 128;
+    /// a proxy port is five digits.
     fn max_length(&self) -> usize {
-        if matches!(self, Self::Friend { .. }) {
-            256
-        } else {
-            128
+        match self {
+            Self::Friend { .. } => 256,
+            Self::Proxy { focus: 1, .. } => 5,
+            _ => 128,
         }
     }
-    /// Tab (`reverse`: Shift+Tab) through the focus order of `ManageServerScreen`
-    /// and the friend screen: the text fields, then the enabled `buttons`, then
-    /// round to the first field. `button` is the focused button, if any; a field
-    /// has the focus (`focus` below 2) only while no button does.
+    /// Tab (`reverse`: Shift+Tab) through the focus order of `ManageServerScreen`,
+    /// the friend screen and the proxy panel: the text fields, then the enabled
+    /// `buttons`, then round to the first field. `button` is the focused button,
+    /// if any; a field has the focus only while no button does.
     pub fn tab_dir(&mut self, reverse: bool, buttons: &[u8], button: &mut Option<u8>) {
-        let (Self::Edit { focus, .. } | Self::Friend { focus, .. }) = self else {
-            return;
+        let fields = match self {
+            Self::Edit { .. } | Self::Friend { .. } => 2,
+            Self::Proxy { kind, .. } => match kind {
+                ProxyKind::None => 0,
+                kind if kind.password() => 4,
+                kind if kind.user() => 3,
+                _ => 2,
+            },
+            _ => return,
         };
-        let stops = 2 + buttons.len();
-        let at = match *button {
-            Some(id) => buttons.iter().position(|&b| b == id).map(|i| 2 + i),
-            None => Some(usize::from(*focus).min(1)),
+        let focus = match self {
+            Self::Edit { focus, .. } | Self::Friend { focus, .. } | Self::Proxy { focus, .. } => {
+                focus
+            }
+            _ => return,
+        };
+        let stops = fields + buttons.len();
+        if stops == 0 {
+            return;
         }
-        .unwrap_or(0);
+        let at = match *button {
+            Some(id) => match buttons.iter().position(|&b| b == id) {
+                Some(i) => fields + i,
+                // The focused button belongs to the screen we came from: start over.
+                None => stops - 1,
+            },
+            // From a field, or from nothing when there are none (a proxy off has
+            // only buttons): Tab then lands on the first button.
+            None if fields == 0 => stops - 1,
+            None => usize::from(*focus).min(fields - 1),
+        };
         let next = if reverse {
             (at + stops - 1) % stops
         } else {
             (at + 1) % stops
         };
-        if next < 2 {
+        if next < fields {
             *focus = next as u8;
             *button = None;
         } else {
-            *focus = 2;
-            *button = Some(buttons[next - 2]);
+            *focus = fields as u8;
+            *button = Some(buttons[next - fields]);
         }
     }
     /// Escape: back to the list, or out of it (true).
@@ -2075,6 +2493,17 @@ impl Screen {
             | Self::Friend {
                 from_title: true, ..
             } => true,
+            // The proxy panel's Cancel: back to the list as it was.
+            Self::Proxy { list, .. } => {
+                let list = std::mem::replace(
+                    &mut **list,
+                    Self::Direct {
+                        address: String::new(),
+                    },
+                );
+                *self = list;
+                false
+            }
             // ConfirmScreen.keyPressed: Escape answers no.
             Self::ConfirmDelete { list, .. } => {
                 let list = std::mem::replace(
@@ -2328,7 +2757,7 @@ mod tests {
         );
         assert_eq!(
             hover(&pings, 0.0, (349.0, 37.0)).as_deref(),
-            Some("(no connection)")
+            Some("(no connection): private connection error")
         );
     }
 
@@ -2366,6 +2795,45 @@ mod tests {
         // centeredText: `width / 2 - font.width(text) / 2`.
         assert_eq!(centered_x(427.0, 85.0), 171.0);
         assert_eq!(centered_x(320.0, 84.0), 118.0);
+    }
+
+    /// The proxy panel lists its kind above the fields and Save above Cancel;
+    /// no proxy can be saved with empty hidden fields, a bad address cannot.
+    #[test]
+    fn proxy_panel_buttons_follow_its_fields_and_validate() {
+        let proxy = Screen::Proxy {
+            list: Box::new(Screen::Direct {
+                address: String::new(),
+            }),
+            kind: ProxyKind::Socks5,
+            host: "127.0.0.1".into(),
+            port: "1080".into(),
+            user: String::new(),
+            password: String::new(),
+            dns_remote: false,
+            focus: 0,
+        };
+        let buttons = proxy.buttons(427.0, 240.0);
+        let ids: Vec<u8> = buttons.iter().map(|b| b.5).collect();
+        // SOCKS5 offers remote DNS; the others hide it.
+        assert_eq!(ids, [64, 65, 62, 63]);
+        let at = |id: u8| buttons.iter().find(|b| b.5 == id).unwrap().1;
+        assert!(at(64) < at(62) && at(62) < at(63));
+        assert!(buttons.iter().find(|b| b.5 == 62).unwrap().4);
+        let no_proxy = Screen::Proxy {
+            kind: ProxyKind::None,
+            host: String::new(),
+            port: String::new(),
+            ..proxy.clone()
+        };
+        let buttons = no_proxy.buttons(427.0, 240.0);
+        assert_eq!(buttons.iter().map(|b| b.5).collect::<Vec<_>>(), [64, 62, 63]);
+        assert!(buttons.iter().find(|b| b.5 == 62).unwrap().4);
+        let bad = Screen::Proxy {
+            host: "http://proxy".into(),
+            ..proxy
+        };
+        assert!(!bad.buttons(427.0, 240.0).iter().find(|b| b.5 == 62).unwrap().4);
     }
 
     #[test]

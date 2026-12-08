@@ -282,6 +282,27 @@ fn configure_stream(stream: &TcpStream) -> Result<()> {
     Ok(())
 }
 
+/// The Minecraft destination an address names: the host and port its handshake
+/// gives, and the addresses a local connection (or a proxy dialing for it)
+/// connects to. `srv` asks for the `_minecraft._tcp` redirect, as a login does;
+/// without it the address is taken as given. A caller whose proxy resolves the
+/// name itself never calls this.
+pub fn destination(
+    host: &str,
+    port: u16,
+    srv: bool,
+) -> Result<(String, u16, Vec<SocketAddr>)> {
+    if srv {
+        let resolved = crate::resolver::resolve(host, port)?;
+        return Ok((resolved.host, resolved.port, resolved.addresses));
+    }
+    let addresses = (host, port)
+        .to_socket_addrs()
+        .map_err(|e| Error::new(format!("Unknown host {host}: {e}")))?
+        .collect();
+    Ok((host.to_owned(), port, addresses))
+}
+
 impl Connection {
     pub fn connect(host: &str, port: u16, timeout: Duration) -> Result<Self> {
         let addrs: Vec<_> = (host, port)

@@ -533,6 +533,19 @@ impl Game<'_> {
             }
         }
     }
+    /// The Proxy panel's Done: kept in Horizon's extras (never `servers.dat`,
+    /// and never the credentials) and in force for the next connections.
+    pub(super) fn apply_proxy(&mut self, config: horizon_client::proxy::ProxyConfig) {
+        self.settings.extras.proxy = config.kind;
+        self.settings.extras.proxy_host = config.host;
+        self.settings.extras.proxy_port = config.port;
+        self.settings.extras.proxy_dns_remote = config.dns_remote;
+        horizon_client::proxy::set_credentials(config.user, config.password);
+        horizon_client::proxy::sync(&self.settings.extras);
+        if let Some(dir) = Self::options_path().parent() {
+            self.settings.save_extras(dir);
+        }
+    }
     /// Settings that Horizon applies beyond render distance, volume and GUI scale.
     pub(super) fn apply_ui_settings(&mut self) {
         if !self.settings.clumps_guest

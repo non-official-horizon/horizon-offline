@@ -16,14 +16,15 @@ pub struct Readback {
 
 impl Readback {
     /// The texture this frame draws into instead of the swapchain image
-    /// `surface`, in the frame's `format`: `None` unless that differs from the
-    /// swapchain's, or the frame is read back (`screenshot`) and the image
-    /// cannot be copied from.
+    /// `surface`, in the frame's `format`, at the current `size`: `None`
+    /// unless that differs from the swapchain's, or the frame is read back
+    /// (`screenshot`) and the image cannot be copied from.
     pub fn target(
         &mut self,
         device: &wgpu::Device,
         surface: &wgpu::Texture,
         format: wgpu::TextureFormat,
+        size: [u32; 2],
         screenshot: bool,
     ) -> Option<wgpu::Texture> {
         if format == surface.format().remove_srgb_suffix()
@@ -34,11 +35,15 @@ impl Readback {
         if self
             .texture
             .as_ref()
-            .is_none_or(|t| t.size() != surface.size() || t.format() != format)
+            .is_none_or(|t| [t.width(), t.height()] != size || t.format() != format)
         {
             self.texture = Some(device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("Horizon screenshot frame"),
-                size: surface.size(),
+                size: wgpu::Extent3d {
+                    width: size[0].max(1),
+                    height: size[1].max(1),
+                    depth_or_array_layers: 1,
+                },
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
@@ -225,7 +230,7 @@ mod tests {
             let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
             let mut encoder = device.create_command_encoder(&Default::default());
             let frame = readback
-                .target(&device, &surface, F, true)
+                .target(&device, &surface, F, [70, 3], true)
                 .unwrap_or_else(|| surface.clone());
             clear(&mut encoder, &frame, color);
             let buffer = crate::gfx::copy_frame(&device, &mut encoder, &frame, [70, 3]);
@@ -257,9 +262,17 @@ mod tests {
             &device,
             wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
         );
-        assert!(readback.target(&device, &readable, F, true).is_none());
+        assert!(
+            readback
+                .target(&device, &readable, F, [70, 3], true)
+                .is_none()
+        );
         let surface = texture(&device, wgpu::TextureUsages::RENDER_ATTACHMENT);
-        assert!(readback.target(&device, &surface, F, false).is_none());
+        assert!(
+            readback
+                .target(&device, &surface, F, [70, 3], false)
+                .is_none()
+        );
         assert!(readback.texture.is_none() && !readback.drawn);
     }
 
