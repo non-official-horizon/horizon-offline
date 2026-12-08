@@ -11138,7 +11138,7 @@ impl Renderer {
         // With HDR on, a full-frame screenshot gets an HDR10 copy beside it.
         let hdr_readback = readback
             .as_ref()
-            .filter(|(request, _)| request.size.is_none())
+            .filter(|(request, _, _)| request.size.is_none())
             .zip(self.hdr.as_ref())
             .and_then(|(_, hdr)| {
                 let texture = hdr.capture(&self.device, &self.queue, &mut encoder, lifts_world)?;
