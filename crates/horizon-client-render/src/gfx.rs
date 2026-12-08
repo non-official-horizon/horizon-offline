@@ -11323,7 +11323,7 @@ impl Renderer {
         view_target: &wgpu::TextureView,
         target_texture: &wgpu::Texture,
         overlay: &Overlay,
-    ) -> Option<(ScreenshotRequest, wgpu::Buffer)> {
+    ) -> Option<(ScreenshotRequest, wgpu::Buffer, [u32; 2])> {
         // Horizon's own pass timings (#5887) time the real frame's overlay only: a made frame's
         // would count the same passes twice.
         let mut timing = if overlay.real {
