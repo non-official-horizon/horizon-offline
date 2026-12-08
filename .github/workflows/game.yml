@@ -146,6 +146,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - name: Reconcile Cargo.lock with the selected submodules
+        # Nightly uses newer submodule commits than those pinned by this checkout.
+        run: cargo update --workspace
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: game-${{ matrix.name }}-${{ env.BUILD_PROFILE }}
@@ -204,6 +207,8 @@ jobs:
           bash tools/ci/sign_release.sh nightly \
             dist/horizon-client.exe dist/horizon-client-arm64.exe dist/resources.zip
       - uses: dtolnay/rust-toolchain@stable
+      - name: Reconcile Cargo.lock with the selected submodules
+        run: cargo update --workspace
       - name: The signatures, checked as launchers check them
         env:
           DATE: ${{ needs.pick.outputs.date }}
